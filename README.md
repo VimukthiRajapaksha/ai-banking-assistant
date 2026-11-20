@@ -1,30 +1,66 @@
-# AI Banking Assistant
+# Apex Banking AI Assistant
 
-An AI banking assistant for **Apex Bank**. A customer signs in to the bank
-portal and chats with an agent. The agent reads accounts, transactions, payees
-and products, and makes payments for the customer. Each call is delegated from
-the customer's own token, gated by consent, and stepped up with a passkey
-before money moves.
+An AI banking assistant for the fictional **Apex Bank**. A customer signs in to
+the bank portal and chats with an agent that reads their accounts, balances,
+transactions and saved payees, and pays saved payees for them.
 
-This branch holds the version built to run on WSO2 Agent Manager (AMP) Cloud,
-with ThunderID as the identity provider.
+The assistant never holds more access than the customer gave it:
 
-## Layout
+- **Delegated access.** Every call carries the customer's own identity. The
+  agent and the MCP server act *for* the customer, and each hop is recorded in
+  the token's `act` claim.
+- **Consent before data.** The customer approves which data the assistant may
+  read, and can review and withdraw that approval in the consent portal.
+- **A passkey before money moves.** Each payment needs a fresh passkey check
+  and its own approval.
 
-| Path | What it is |
-|---|---|
-| `agents/banking-assistant/` | Chat agent (Python). Exchanges the customer's token for a delegated one and calls the MCP server. |
-| `mcp-servers/banking/` | Banking MCP server (Python). Accounts, transactions, payees, payments; consent gate and payment step-up. |
-| `apps/portal/` | Bank portal and chat widget (React + Vite). |
-| `backends/mock-bank/` | Mock Open Banking-style bank API (Node). |
-| `specs/bank-api.yaml` | OpenAPI spec of the bank API. |
-| `platform/identity/thunderid/` | ThunderID import bundle: resource server, flows, applications, users and roles. |
+```mermaid
+flowchart LR
+  customer([Customer]) --> portal[Bank portal]
+  customer --> cportal[Consent portal]
+  portal -- chat --> agent[Banking agent]
+  agent -- MCP tools --> mcp[Banking MCP server]
+  mcp --> bank[Bank API]
+  portal -- reads --> bank
+  mcp -. consents .-> consent[(Consent store)]
+  cportal -. consents .-> consent
+  idp{{Identity provider}} -. tokens .- portal & agent & mcp & bank
+```
 
-Every component is self-contained: it has its own `Dockerfile`, `.env.example`
-and `README.md`, so each one can be built from its own folder.
+## Components
+
+| Path | Component | Stack |
+|---|---|---|
+| [`apps/portal/`](apps/portal/) | Bank portal with the chat widget | React, Vite |
+| [`apps/consent-portal/`](apps/consent-portal/) | Consent portal: review, approve and withdraw consents | Next.js |
+| [`agents/banking-assistant/`](agents/banking-assistant/) | Chat agent: plans, calls MCP tools, relays approvals | Python, Pydantic AI |
+| [`mcp-servers/banking/`](mcp-servers/banking/) | Banking MCP server: tools, consent gate, payment step-up | Python, MCP SDK |
+| [`backends/mock-bank/`](backends/mock-bank/) | Mock bank API | Node.js, Express |
+| [`platform/identity/thunderid/`](platform/identity/thunderid/) | Identity bundle: apps, agent, roles, scopes, sign-in flows | ThunderID |
+| [`platform/consent/asgardeo/`](platform/consent/asgardeo/) | Consent model seed: elements and purposes | Asgardeo Consent Management |
+
+Each component builds on its own: it has a `Dockerfile`, a `.env.example` and a
+README. A component that serves an interface keeps its spec beside its code:
+`agents/banking-assistant/openapi.yaml` (chat API),
+`mcp-servers/banking/mcp-tools.json` (MCP tools) and
+`backends/mock-bank/openapi.yaml` (bank API).
 
 ## Getting started
 
-1. Provision ThunderID from `platform/identity/thunderid/` (see its README).
-2. For each component, copy `.env.example` to `.env` and fill it in. The
-   component's README covers its settings.
+- **Try it:** [Your first conversation](docs/tutorials/first-conversation.md)
+- **Run it on your machine:** [Run locally](docs/how-to/run-locally.md)
+- **Deploy it:** [Deploy to WSO2 Cloud](docs/how-to/deploy-to-wso2-cloud.md)
+- **Understand it:** [Overview](docs/explanation/overview.md) and
+  [Architecture](docs/explanation/architecture.md)
+
+The full map of the documentation is in [docs/index.md](docs/index.md).
+Coding agents should start with [AGENTS.md](AGENTS.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see
+[SECURITY.md](SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE)

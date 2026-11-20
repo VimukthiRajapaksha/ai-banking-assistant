@@ -1,0 +1,197 @@
+{
+  "$comment": "Snapshot of the Apex Bank MCP server tool list (MCP tools/list, protocol 2025-06-18). The server is the source of truth; regenerate it after changing a tool (AGENTS.md, Interface specs).",
+  "protocolVersion": "2025-06-18",
+  "server": "AI banking MCP server",
+  "tools": [
+    {
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Return every bank account the signed-in customer holds, with its current balance.\n\n        Returns a list with one object per account: `id` (the account's\n        identifier, which get_transactions takes as `account_id`),\n        `accountNumber` (the number the customer knows the account by), `name`,\n        `type` (for example CURRENT or SAVINGS), `currency` (an ISO 4217 code)\n        and `balance` (a number in that currency). This is the only source of\n        account ids. It does not return transactions or payees.\n\n        Read-only and safe to repeat. Takes no arguments. The customer may\n        first be asked to approve account access; that happens outside this\n        conversation, and later calls in the session reuse the approval.\n        ",
+      "inputSchema": {
+        "properties": {},
+        "type": "object",
+        "title": "get_accountsArguments"
+      },
+      "name": "get_accounts",
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "title": "get_accountsOutput"
+      },
+      "title": "Get bank accounts"
+    },
+    {
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Return transactions on one of the customer's accounts, newest first.\n\n        Reads a single account per call, so covering several accounts takes\n        one call each. Returns a list with one object per transaction: `id`,\n        `accountId`, `accountName`, `accountNumber`, `date` (YYYY-MM-DD),\n        `description` (the merchant or counterparty), `category`, `amount`\n        (negative for money out, positive for money in) and `currency`. An empty list means the\n        account has no transactions. There is no filtering by date, merchant,\n        category or amount; request enough rows with `limit` and filter the\n        result.\n\n        Read-only and safe to repeat. Transaction history is a separate\n        permission from balances, so the customer may first be asked to\n        approve access; that happens outside this conversation.\n        ",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "The `id` of the account, exactly as returned by get_accounts, for example \"acc-sav-8842\". An account's name or type is not accepted.",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "limit": {
+            "default": 10,
+            "description": "The maximum number of transactions to return, newest first. Defaults to 10; values outside 1 to 100 are clamped to that range.",
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "type": "object",
+        "title": "get_transactionsArguments"
+      },
+      "name": "get_transactions",
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "title": "get_transactionsOutput"
+      },
+      "title": "Get account transactions"
+    },
+    {
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Return the customer's saved payees: the people and organisations they can pay.\n\n        Returns a list with one object per payee, most recently paid first:\n        `id`, `name` (the value make_payment takes as `payee`), `type` (for\n        example friend, utility or landlord), `bank`, `accountNumber`,\n        `currency` and `lastPaidOn` (YYYY-MM-DD). `accountNumber` may arrive\n        as a masked placeholder and is never needed to make a payment. This\n        is the only source of valid payee names. It returns no balances and\n        no payment history.\n\n        Read-only, safe to repeat, and needs no approval from the customer.\n        ",
+      "inputSchema": {
+        "properties": {},
+        "type": "object",
+        "title": "get_payeesArguments"
+      },
+      "name": "get_payees",
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "title": "get_payeesOutput"
+      },
+      "title": "Get saved payees"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Send money from the customer's account to one of their saved payees.\n\n        Moves real money and cannot be undone. Each call is exactly one\n        payment, so a repeated call is a second payment, not a retry.\n\n        Before anything is paid, the customer confirms their identity (passkey\n        or password) and then approves the payee, amount, reason and the\n        account to pay from. The funding account is chosen by the customer\n        during that approval, so it is not a parameter. Every payment needs its\n        own approval; an earlier approval never covers another payment. Both\n        steps happen outside this conversation, and only the outcome is\n        returned.\n\n        On success, returns the bank's payment record: `paymentId`, `status`,\n        `payee`, `amount`, `reference`, `debtorAccount` (the account paid\n        from), `balanceAfter`, `currency` and `executedAt`. Otherwise returns a\n        message stating whether a payment was made and what to do next.\n        ",
+      "inputSchema": {
+        "properties": {
+          "payee": {
+            "description": "The `name` of a saved payee, exactly as returned by get_payees, for example \"Dana Lee\".",
+            "title": "Payee",
+            "type": "string"
+          },
+          "amount": {
+            "description": "The amount to pay as a plain positive number with at most two decimal places, for example \"100\" or \"1250.50\". A leading currency symbol or code and thousands separators are accepted and removed. The amount is never converted or rounded.",
+            "title": "Amount",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "description": "A short statement of what the payment is for, for example \"Rent\" or \"Dinner last week\". Pass it whenever the customer has said what the payment is for: it is shown on the approval they sign and written onto their statement, so omitting it means they approve a payment with no stated purpose. Leave it empty when they have not said; never invent one.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payee",
+          "amount"
+        ],
+        "type": "object",
+        "title": "make_paymentArguments"
+      },
+      "name": "make_payment",
+      "outputSchema": {
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "type": "object",
+        "title": "make_paymentOutput"
+      },
+      "title": "Make a payment"
+    }
+  ]
+}

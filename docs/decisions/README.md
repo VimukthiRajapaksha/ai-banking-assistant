@@ -1,0 +1,26 @@
+---
+title: Architecture decision records
+description: Index of the decisions that shaped the assistant, in MADR format.
+audience: [developers, agents]
+last_reviewed: 2026-11-20
+---
+
+# Architecture decision records
+
+Each record explains one decision: the context, the options considered, the
+choice, and its consequences. Records use the [MADR](https://adr.github.io/madr/)
+format. Read the relevant record before changing a design it covers; if you
+change the decision, add a new record that supersedes it.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-one-resource-server.md) | One identity resource server for every hop | Accepted |
+| [0002](0002-mcp-server-records-approvals.md) | The MCP server records consent approvals | Accepted |
+| [0003](0003-consent-in-asgardeo.md) | Store consents in Asgardeo Consent Management | Accepted |
+| [0004](0004-payment-step-up-in-mcp.md) | Payment step-up runs inside the MCP tool | Accepted |
+| [0005](0005-tools-defined-by-mcp-server.md) | Tools are defined only by the MCP server | Accepted |
+| [0006](0006-mcp-through-proxy.md) | The agent reaches the MCP server through an MCP proxy | Accepted |
+| [0007](0007-guardrails-on-agent-binding.md) | Guardrails on the agent's model binding, not the provider | Accepted |
+| [0008](0008-agent-bypass-accepted.md) | Accept that the agent can exchange for bank scopes | Accepted |
+
+To add a record, copy [template.md](template.md) to the next number.

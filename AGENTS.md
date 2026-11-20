@@ -1,0 +1,106 @@
+# AGENTS.md
+
+Orientation for coding agents (and people) working in this repository. Read
+this first; it tells you where things live, how to build and check them, and
+the rules that are easy to break.
+
+## What this repository is
+
+The Apex Banking AI Assistant: a customer chats with an agent that reads their
+bank data and makes payments through an MCP server, with delegated tokens,
+consent, and a passkey step-up for payments. Start with
+[docs/explanation/overview.md](docs/explanation/overview.md) and
+[docs/explanation/architecture.md](docs/explanation/architecture.md).
+
+## Layout
+
+| Path | What | Language |
+|---|---|---|
+| `agents/banking-assistant/` | Chat agent (`/chat` API) | Python 3.12, Pydantic AI, `uv` |
+| `mcp-servers/banking/` | Banking MCP server (tools, consent gate, step-up) | Python, MCP SDK, `uv` |
+| `apps/portal/` | Bank portal and chat widget | TypeScript, React, Vite |
+| `apps/consent-portal/` | Consent portal | TypeScript, Next.js |
+| `backends/mock-bank/` | Mock bank API | JavaScript, Express |
+| `platform/identity/thunderid/` | Identity bundle (YAML, imported into ThunderID) | YAML |
+| `platform/consent/asgardeo/` | Consent model seed scripts | Bash |
+| `docs/` | Documentation ([map](docs/index.md)) | Markdown |
+
+## Commands
+
+Run each from the component's folder. Every component reads its settings from a
+`.env` copied from `.env.example`.
+
+| Component | Install | Run | Check |
+|---|---|---|---|
+| Agent | `uv sync` | `uv run ai-banking-agent` | `uv run python -m compileall -q src` |
+| MCP server | `uv sync` | `uv run ai-banking-mcp-server` | `uv run python -m compileall -q src` |
+| Bank portal | `npm ci` | `npm run dev` | `npm run lint && npm run build` |
+| Consent portal | `npm ci` | `npm run dev` | `npm run lint && npm run typecheck && npm test` |
+| Mock bank | `npm ci` | `npm run dev` | — |
+| Docs | — | — | `markdownlint-cli2 "**/*.md"` and `vale docs` |
+
+Ports, as set in each `.env.example`: portal 18000, MCP server 18010, agent 18020, mock bank 18030,
+consent portal 18060.
+
+## Where facts live
+
+Put a fact in one place and link to it. Do not copy it.
+
+| Fact | Single source |
+|---|---|
+| Environment variables | Each component's `settings` module and `.env.example`; indexed in [docs/reference/configuration.md](docs/reference/configuration.md) |
+| Scopes, roles, apps, agent | `platform/identity/thunderid/*.yaml`; explained in [docs/reference/scopes-and-roles.md](docs/reference/scopes-and-roles.md) |
+| MCP tools | `mcp-servers/banking/src/ai_banking_mcp_server/tools/`; documented in [docs/reference/mcp-tools.md](docs/reference/mcp-tools.md) |
+| Bank API | `backends/mock-bank/openapi.yaml`; summarised in [docs/reference/bank-api.md](docs/reference/bank-api.md) |
+| Consent model | `platform/consent/asgardeo/seed.sh`; documented in [docs/reference/consent-model.md](docs/reference/consent-model.md) |
+| Why something is built a certain way | [docs/decisions/](docs/decisions/) |
+| Known limitations | [docs/known-issues.md](docs/known-issues.md) |
+| Fixes for known failures | [docs/how-to/troubleshoot.md](docs/how-to/troubleshoot.md) |
+
+## Interface specs
+
+Each interface's spec sits beside the component that serves it. The code is the
+source of truth; regenerate the spec in the same change that alters the
+interface.
+
+| Interface | Spec | How to regenerate |
+|---|---|---|
+| Chat API | `agents/banking-assistant/openapi.yaml` (OpenAPI 3.1) | Start the agent and save `GET /openapi.json` as YAML, keeping the header comment. Agent Manager reads this file when it registers the agent. |
+| MCP tools | `mcp-servers/banking/mcp-tools.json` (MCP `tools/list`, protocol 2025-06-18) | Connect an MCP client with a customer token, call `initialize` then `tools/list`, and save the `tools` array. An MCP server has no OpenAPI: its contract is the tool list. |
+| Bank API | `backends/mock-bank/openapi.yaml` (OpenAPI 3) | Hand-written. Edit it with the mock bank, and re-import it on the API gateway. |
+
+## Rules
+
+- **Never commit secrets.** `.env`, `*.env`, `*.har`, `Config.toml` and `.tmp/`
+  are ignored. Never print tokens, cookies or secrets in logs or output. HAR
+  files hold session tokens: keep them under `.tmp/`.
+- **Tool descriptions are generic.** Describe what a tool does, its inputs,
+  outputs and limits. Do not script a single use case into a tool description
+  or the system prompt.
+- **The username comes from the verified token, never from tool arguments.**
+  It decides whose data is read and whose passkey approves a payment.
+- **Define a tool only in the MCP server.** The agent builds its tools from the
+  server's `tools/list` (`chat_agent.py`, `mcp_tools`), so the name,
+  description and input schema come from the server. Do not add hand-written
+  tool wrappers to the agent.
+- **Do not weaken a control to make something work.** Consent, step-up, scope
+  checks and guardrails are the product. If one blocks you, find out why; see
+  [docs/explanation/security-model.md](docs/explanation/security-model.md).
+- **Record decisions.** A change to the design gets an ADR in
+  [docs/decisions/](docs/decisions/).
+
+## Commits
+
+Conventional prefix and an imperative summary, for example
+`Fix: Fail a turn that has no MCP tools instead of running the model without them`.
+Prefixes in use: `Feat`, `Fix`, `Perf`, `Build`, `Docs`, `Refactor`, `Test`.
+Commit only what the task changed; leave unrelated work in the tree alone.
+
+## Before you say a task is done
+
+1. The component builds and its checks pass (see Commands).
+2. You exercised the change: run the flow, or the closest check in
+   [docs/how-to/verify-deployment.md](docs/how-to/verify-deployment.md).
+3. Docs that describe the changed behaviour are updated, including
+   `last_reviewed`.
+4. No secret is in the diff.

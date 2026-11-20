@@ -1,0 +1,300 @@
+---
+title: Deploy to WSO2 Cloud
+description: Deploy every Apex Banking AI Assistant component to a WSO2 Cloud organization, in dependency order.
+audience: [developers, operators, agents]
+last_reviewed: 2026-11-20
+---
+
+# Deploy to WSO2 Cloud
+
+This guide deploys the assistant to one WSO2 Cloud organization and its
+development environment. Follow the steps in order: each step needs a host or
+credential that an earlier step creates.
+
+For what each component does, see [Architecture](../explanation/architecture.md).
+To run everything on your laptop instead, see [Run locally](run-locally.md).
+
+## Where each component runs
+
+| Component | Source | Runs on | Component type |
+|---|---|---|---|
+| Mock bank | `backends/mock-bank/` | WSO2 Integration Platform | `deployment/integration-as-api` |
+| Banking MCP server | `mcp-servers/banking/` | WSO2 Integration Platform | `deployment/mcp-server` |
+| Identity | `platform/identity/thunderid/` | Identity Platform (ThunderID Control Plane and Data Plane) | Import bundle |
+| Consent store | `platform/consent/asgardeo/` | Asgardeo Consent Management API v2 | Seed script |
+| Bank API, agent API, MCP route | `backends/mock-bank/openapi.yaml`, `agents/banking-assistant/openapi.yaml` | API Platform gateway | REST APIs |
+| Agent | `agents/banking-assistant/` | WSO2 Agent Manager | Platform-hosted Custom API agent |
+| MCP proxy | none (configuration only) | Agent Manager gateway | MCP proxy |
+| Bank portal | `apps/portal/` | Web App Hosting | Web app, Docker preset |
+| Consent portal | `apps/consent-portal/` | Web App Hosting | Web app, Docker preset |
+
+## Before you begin
+
+- A WSO2 Cloud organization with a **WSO2 Integration** subscription. Create
+  the mock bank and the MCP server from the **Integration Platform** console:
+  quota is checked against the plan of the console you create a component
+  from, and the WSO2 Cloud plan alone allows no services (`402`).
+- This repository on GitHub, public or connected to the organization. The
+  examples use the `development` branch.
+- `platform/identity/thunderid/apex-thunderid.env`, created from
+  `apex-thunderid.env.example`. It holds secrets, so keep it out of git.
+
+Write down these hosts as you find them. The rest of the guide uses these names:
+
+| Placeholder | What it is |
+|---|---|
+| `<IAM_HOST>` | The identity Data Plane that issues tokens (its `/.well-known/openid-configuration` returns it as `issuer`) |
+| `<API_GATEWAY_HOST>` | The API Platform gateway of the development environment |
+| `<AMP_GATEWAY_HOST>` | The Agent Manager gateway of the development environment |
+| `<BANK_PORTAL_URL>`, `<CONSENT_PORTAL_URL>` | Each web app's default URL |
+
+## 1. Create the project
+
+Create a project named **Apex Digital Banking** (handle `apex-digital-banking`).
+Every component goes in it.
+
+## 2. Deploy the mock bank
+
+The mock bank is a Node service on port `18030`. It runs as UID `10014`,
+because the platform requires a numeric, non-root UID between 10000 and 20000.
+
+1. In the Integration Platform console, create a component:
+
+   | Setting | Value |
+   |---|---|
+   | Name | `apex-bank-backend` (display name *Apex Bank Backend*) |
+   | Type | `deployment/integration-as-api` |
+   | Repository and branch | this repository, `development` |
+   | App path | `/backends/mock-bank` |
+   | Docker context and Dockerfile | `backends/mock-bank`, `backends/mock-bank/Dockerfile` |
+
+2. Build it and deploy the build to **development**.
+3. Note its internal service address (`http://<service>.svc.cluster.local:18030`).
+   An `integration-as-api` component has no public route, so only the gateway
+   in step 4 reaches it.
+
+## 3. Provision identity
+
+Identity lives in the Identity Platform. The **Control Plane** keeps the
+configuration per project. The **Data Plane** (`<IAM_HOST>`) issues the tokens.
+You import into the Control Plane, then apply to the Data Plane. For the
+bundle's contents, see [Configure identity](configure-identity.md).
+
+1. In `apex-thunderid.env`, set `APEX_IAM_PROJECT_ID` and the secrets. Leave the
+   portal origins for step 9.
+2. Import `01-foundation.yaml`, `02-applications.yaml` and
+   `03-users-and-roles.yaml`, in that order, with `POST /_api/iam/import`
+   (body: the file as `content`, the `.env` values as `variables`).
+3. Capture a configuration version with `POST /_api/iam/configuration-versions`.
+4. List the pending changes with a dry run of
+   `POST /_api/iam/gateways/{dataPlaneId}/apply`, then **apply them one change
+   key at a time**. Applying everything at once times out with
+   `502 GTW-5001`.
+
+The bundle creates one resource server, `urn:apex`, which holds every scope the
+bank, the MCP server, the agent and the consent portal check. See
+[Scopes and roles](../reference/scopes-and-roles.md).
+
+## 4. Publish the bank API on the gateway
+
+The mock bank does no authorization itself. The API Platform gateway checks
+the token before a request reaches it.
+
+1. In API Management, create a REST API by importing `backends/mock-bank/openapi.yaml`:
+
+   | Setting | Value |
+   |---|---|
+   | Name and ID | *Apex Bank API*, `apex-bank-api` |
+   | Context and version | `/apex-bank`, `v1.0` |
+   | Upstream | the mock bank's internal address from step 2 |
+
+2. Add a `jwt-auth` policy to every secured operation, with audience
+   `urn:apex` and the scopes under **all of**:
+
+   | Operation | Scopes |
+   |---|---|
+   | `GET /accounts` | `apex:bank:accounts:read`, `apex:bank:accounts:balances:read` |
+   | `GET /transactions` | `apex:bank:accounts:read`, `apex:bank:accounts:transactions:read` |
+   | `GET /payees` | `apex:bank:payees:read` |
+   | `POST /accounts/{accountId}/payments` | `apex:bank:payments:write` |
+
+   The gateway does not enforce the spec's `security` section, so without these
+   policies every operation is open. `/health` and `/products` stay public.
+3. Deploy the API to the development gateway.
+
+## 5. Seed the consent store
+
+Consents live in an Asgardeo organization's Consent Management API v2.
+
+1. Create a machine-to-machine application in Asgardeo, authorized for the
+   Consent Management API (element and purpose view and create; consent view,
+   create and update).
+2. Run `platform/consent/asgardeo/seed.sh`. It prints the two purpose IDs the
+   MCP server needs. See [Change consent purposes](change-consent-purposes.md).
+
+## 6. Deploy the MCP server
+
+The MCP server is a Python service on port `18010`.
+
+1. In the Integration Platform console, create a component:
+
+   | Setting | Value |
+   |---|---|
+   | Name | `apex-bank-mcp` (display name *Apex Bank MCP Server*) |
+   | Type | `deployment/mcp-server` |
+   | App path | `/mcp-servers/banking` |
+   | Docker context and Dockerfile | `mcp-servers/banking`, `mcp-servers/banking/Dockerfile` |
+
+2. Build and deploy it. It cannot start until step 3 below is done.
+3. On the development environment, add two environment groups:
+   - A plain group with the settings that point at your organization:
+     the identity discovery URL, the bank API
+     (`https://<API_GATEWAY_HOST>/apex-bank`), the consent store and its
+     purpose IDs, and `MCP_ALLOWED_HOSTS` with the service's internal host.
+   - A group **marked sensitive**, which the platform stores as a secret:
+     `MCP_OUTBOUND_OAUTH__CLIENT_SECRET`, `MCP_STEPUP__FLOW_SECRET`,
+     `MCP_CONSENT__CLIENT_SECRET` and `MCP_REQUEST_STATE__KEYS`.
+
+   You can save environment groups only after the first deployment. For every
+   setting, see [Configuration](../reference/configuration.md).
+
+## 7. Put the MCP server behind the gateways
+
+The agent reaches the MCP server through two hops. The MCP server has only an
+internal address, and Agent Manager cannot resolve internal addresses.
+
+1. **API Platform route.** Create a REST API `apex-bank-mcp-api` with context
+   `/apex-bank-mcp` and the MCP server's internal address as upstream. Add
+   operations `POST`, `GET` and `DELETE` on `/mcp`, each with `jwt-auth`
+   (audience `urn:apex`, `forwardToken: true`,
+   `forwardedTokenHeader: Authorization`). Add a public
+   `GET /.well-known/oauth-protected-resource`. Deploy it.
+
+   Without `forwardToken`, the gateway removes the `Authorization` header and
+   the MCP server answers `401`.
+
+2. **Agent Manager MCP proxy.** In Agent Manager, create an MCP proxy:
+
+   | Setting | Value |
+   |---|---|
+   | ID and name | `apex-bank-mcp-proxy`, *Apex Bank MCP Proxy* |
+   | Context | `/apex-bank-mcp-proxy` |
+   | Upstream | `https://<API_GATEWAY_HOST>/apex-bank-mcp/mcp`, including `/mcp` |
+   | Security | off (the policies below do it) |
+   | Environment | development |
+
+   Add two policies to the endpoint:
+   - `mcp-auth`: issuer `ThunderKeyManager`, `forwardToken: true`,
+     `forwardedTokenHeader: Authorization`. `ThunderKeyManager` is the
+     organization's identity Data Plane, so the proxy accepts customer tokens.
+   - `mcp-authz`: one rule per tool with its scope under `scopes.allOf`, for
+     example `make_payment` needs `apex:mcp:payments:write`. See
+     [MCP tools](../reference/mcp-tools.md).
+
+## 8. Deploy the agent
+
+The agent is a platform-hosted **Custom API** agent on port `18020`.
+
+1. Add an Anthropic LLM provider in Agent Manager. Its gateway takes the key in
+   an `API-Key` header.
+2. Create the agent:
+
+   | Setting | Value |
+   |---|---|
+   | Name | `apex-banking-assistant` (display name *Apex Bank AI Assistant*) |
+   | App path | `/agents/banking-assistant` |
+   | Build | Docker, Dockerfile `/Dockerfile` |
+   | Endpoint | HTTP, port `18020`, base path `/`, schema `/openapi.yaml` |
+   | LLM | the Anthropic provider, exposed as `AGENT_LLM__BASE_URL` and `AGENT_LLM__ANTHROPIC_API_KEY` |
+   | Endpoint security | API key |
+
+3. Set the environment variables, with secrets marked sensitive. The key ones:
+
+   | Variable | Value |
+   |---|---|
+   | `AGENT_IDENTITY__DISCOVERY_URL` | `https://<IAM_HOST>/.well-known/openid-configuration` |
+   | `AGENT_IDENTITY__CLIENT_ID`, `AGENT_IDENTITY__AGENT_ID` | `apex-banking-agent` |
+   | `AGENT_IDENTITY__CLIENT_SECRET`, `AGENT_IDENTITY__AGENT_SECRET` | `APEX_AGENT_IDENTITY_SECRET` (sensitive) |
+   | `AGENT_MCP__SERVER_URL` | `https://<AMP_GATEWAY_HOST>/apex-bank-mcp-proxy` (the agent appends `/mcp`) |
+   | `AGENT_MCP__AUDIENCE` | `urn:apex` |
+   | `AGENT_LLM__API_KEY_HEADER` | `API-Key` |
+   | `AGENT_FRONTEND__ORIGIN` | `<BANK_PORTAL_URL>` |
+
+   For the full list, see [Configuration](../reference/configuration.md).
+
+4. Check the deployment's endpoint security. A redeploy that sets security
+   fields replaces the environment variables, so after any such redeploy, set
+   them again in one update.
+
+## 9. Publish the agent on the gateway
+
+Customers call the agent through the API Platform gateway, which checks their
+token. The agent's own endpoint accepts only the gateway's API key.
+
+1. Create a REST API `apex-agent-api` with context `/apex-agent`, imported from
+   `agents/banking-assistant/openapi.yaml`, with the agent's Agent Manager URL
+   as upstream.
+2. On `POST /chat`, add `jwt-auth` (audience `urn:apex`, scope
+   `apex:agent:chat:write`) and `set-headers` with the agent's API key as
+   `X-API-Key`. On the two `/security/passkey/*` operations, add the same
+   policies without the scope. The REST API's upstream `auth` setting is
+   ignored on deploy, so `set-headers` is what sends the key.
+3. Deploy it.
+
+## 10. Deploy the portals
+
+Both portals run as **Docker preset** web apps in Web App Hosting. Each gets a
+host of its own and is served from the root path.
+
+> Don't use the React preset for the bank portal: its nginx base image fails
+> the platform's security scan.
+
+1. In the web-app console, create two web apps from this repository:
+
+   | Web app | Component directory | Port |
+   |---|---|---|
+   | `apex-bank-web` (*Apex Bank Portal*) | `/apps/portal` | `18000` |
+   | `apex-consent-web` (*Apex Consent Portal*) | `/apps/consent-portal` | `18060` |
+
+2. Build both. Note each default URL.
+3. Add the bank portal's settings as a config: the `VITE_*` variables from
+   `apps/portal/.env.example`. The portal serves them to the browser as
+   `config.js`, so none may be secret.
+4. Add the consent portal's settings as a config, from
+   `apps/consent-portal/.env.example`. Store `AUTH__CLIENT_SECRET`,
+   `ASGARDEO__CLIENT_SECRET` and `SESSION__SECRET` as a **Secret** if your plan
+   allows it.
+5. Redeploy both.
+
+## 11. Point identity and CORS at the portals
+
+1. In `apex-thunderid.env`, set `APEX_PORTAL_ORIGIN` and
+   `APEX_CONSENT_PORTAL_ORIGIN` to the two web app URLs, and
+   `APEX_PASSKEY_RP_ID` to the bank portal's host.
+2. Re-import `02-applications.yaml`, then capture and apply the changed keys.
+3. Add both origins to the identity server's CORS list
+   (`PUT /_api/iam/server-config/cors`). The `writable.allowedOrigins` list is
+   replaced as a whole. **Then capture a version and apply
+   `server_config/cors`.** Until you apply it, the browser gets no CORS headers
+   and sign-in fails with "Invalid well-known response".
+4. On `apex-bank-api` and `apex-agent-api`, add an API-level `cors` policy that
+   allows the bank portal's origin, methods `GET`, `POST`, `OPTIONS` and headers
+   `authorization`, `content-type`, `traceparent`, `baggage`. Add an `OPTIONS`
+   operation, without policies, for every path. Without it the preflight gets
+   `404`. Redeploy both APIs.
+
+## 12. Add guardrails and monitors
+
+Add the agent's guardrails and evaluation monitors. See
+[Add guardrails and monitors](add-guardrails-and-monitors.md).
+
+## Verify
+
+Run the checks in [Verify a deployment](verify-deployment.md). Payments don't
+work yet on WSO2 Cloud. See [Known issues](../known-issues.md).
+
+## Related
+
+- [Troubleshoot](troubleshoot.md)
+- [Architecture](../explanation/architecture.md)
+- [Security model](../explanation/security-model.md)

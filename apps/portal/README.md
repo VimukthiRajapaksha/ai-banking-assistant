@@ -1,67 +1,76 @@
-# AI Banking UI
+# Apex Bank Portal
 
-The customer-facing dashboard, and the only place a human is ever asked to
-approve anything. It signs the customer in with Asgardeo, shows their accounts,
-and hosts the chat widget that talks to the AI banking agent.
+The customer-facing bank portal: sign-in, account dashboard, and the chat
+widget that talks to the AI banking agent.
 
-When the agent needs consent, this app renders the request and — importantly —
-approves it against the consent service under the customer's *own* token. No
-other service in the system is able to do that.
+It signs the customer in with ThunderID, reads accounts and transactions from
+the bank API with the customer's own token, and sends chat messages to the
+agent. When the agent returns a form (account consent, payment step-up or
+payment confirmation), the chat widget renders it inline and returns the
+customer's answer. For a passkey step-up it runs the WebAuthn ceremony in the
+browser.
 
-## Directory structure
+## Install
 
-```
-src/
-  api/            Outbound calls, one client per audience
-    bankClient.ts     bank APIs, using the sign-in token
-    chatClient.ts     the agent's /chat, using the exchanged token
-    consentClient.ts  approves the customer's own pending consent
-    httpClient.ts     shared authed fetch; mints the W3C traceparent
-    session.ts        browser-minted session id, sent as W3C baggage
-  auth/
-    tokenExchange.ts     RFC 8693 exchange for an agent-audience token
-    useIdTokenProfile.ts name and subject, read from the ID token
-  chat-widget/    The chat panel, including the inline consent form
-  components/     Dashboard tables, glass surfaces, nav and app bar
-  hooks/          Bank data fetching, one hook per resource
-  format.ts       Money and date formatting, shared by every table
-  pages/          Dashboard
-  config.ts       Reads and validates VITE_* environment variables
-  theme.ts        Oxygen UI theme
-```
-
-## Environment variables
-
-Locally, copy `.env.example` to `.env`. On the WSO2 Developer Platform, mount
-`config.js` per environment from `config.js.example`: Vite bakes `.env` in at
-build time, which the platform does not support for SPAs, so `src/config.ts`
-reads `window.configs` from `config.js` first and `.env` as the fallback. Same
-keys in both.
-
-| Variable | Required | Used for |
-|---|---|---|
-| `VITE_AUTH__BASE_URL` | yes | ThunderID's base URL: sign-in, tokens, and sign-out (`/oauth2/logout`) |
-| `VITE_AUTH__CLIENT_ID` | yes | The portal's ThunderID application (`apex-portal-client`) |
-| `VITE_AUTH__AFTER_SIGN_IN_URL` | yes | Where ThunderID returns after sign-in; registered byte-identically on the app. Its path is the route that completes sign-in |
-| `VITE_AUTH__AFTER_SIGN_OUT_URL` | yes | Where ThunderID returns after sign-out |
-| `VITE_AUTH__LOGIN_SCOPES` | yes | Every permission requested at sign-in. A delegated exchange narrows but never widens, so each scope a downstream hop needs must be granted here |
-| `VITE_AUTH__AUDIENCE` | yes | Resource indicator sent at sign-in (`urn:apex`); the token's audience |
-| `VITE_BANK_API__BASE_URL` | yes | Root of the bank's API, called directly with the sign-in token |
-| `VITE_AGENT__BASE_URL` | no | The agent's root. The app calls `<base>/chat` (assistant) and `<base>/security/passkey` (passkey enrolment). Empty means the portal's own origin |
-| `VITE_CONSENT__PORTAL_URL` | no | Link to the consent portal in the account menu; hidden when unset |
-
-## Running
+Requires Node.js 22.
 
 ```bash
 npm install
+```
+
+## Configuration
+
+Locally, copy `.env.example` to `.env`. In a container, set the same `VITE_*`
+names as environment variables: `server.mjs` serves them to the browser as
+`/config.js`, so one image serves every environment. `config.js.example`
+shows the shape. Every variable is listed in
+[docs/reference/configuration.md#bank-portal](../../docs/reference/configuration.md#bank-portal).
+
+## Run
+
+Development server:
+
+```bash
 npm run dev -- --port 18000
 ```
 
-Then open `http://localhost:18000`.
-
-To build and serve the production bundle instead:
+Production build, served by `server.mjs`:
 
 ```bash
 npm run build
-npm run preview -- --port 18000
+PORT=18000 node server.mjs
 ```
+
+The `Dockerfile` builds the same thing. Pass `--build-arg BASE_PATH=/<prefix>`
+to serve under a path prefix.
+
+## Test
+
+```bash
+npm run lint
+npm run build    # type-checks with tsc -b
+```
+
+There are no unit tests.
+
+## Source layout
+
+```text
+src/
+  api/            bankClient, chatClient, httpClient (W3C traceparent), session (baggage)
+  auth/           Sign-in, sign-out, ID-token profile, and passkey.ts (WebAuthn step-up)
+  chat-widget/    Chat panel, messages, inline forms
+  components/     Dashboard, glass surfaces, layout, settings (passkey enrolment)
+  hooks/          useBankData
+  pages/          Dashboard
+  bankEvents.ts   Refreshes the dashboard after a payment in chat
+  config.ts       Reads and validates the VITE_* settings
+  theme.ts        Apex theme; keep in sync with apps/consent-portal/src/theme/theme.ts
+server.mjs        Static server for dist/, serves /config.js from VITE_* env
+```
+
+## Documentation
+
+- [Chat API](../../docs/reference/chat-api.md)
+- [Payment step-up](../../docs/explanation/payment-step-up.md)
+- [Documentation index](../../docs/index.md)

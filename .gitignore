@@ -22,3 +22,17 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+# Local scratch, including HAR captures: they hold console session tokens.
+.tmp/
+*.har
+
+# Ballerina configs hold secrets
+Config.toml
+
+# Build output
+.next/
+
+# Vale downloads styles here
+.vale/styles/*
+!.vale/styles/config/
