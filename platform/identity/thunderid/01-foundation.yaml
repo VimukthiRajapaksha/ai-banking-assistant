@@ -2,6 +2,7 @@
 # Import with apex-thunderid.env. Order: README.md.
 ---
 resource_type: organization_unit
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: "fe34718f-3844-5d09-9abb-fde9cfee972a"
 # A root OU, independent of the instance's `default`. That rules out the
 # built-in Person user type (it belongs to `default`, and a user must be in the
@@ -13,6 +14,7 @@ description: Customers and applications of Apex Bank
 # Apex Bank's customers. Modelled on the built-in Person type; no
 # self-registration, because customers are onboarded by the bank.
 resource_type: user_type
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: "41c99490-fa25-533f-b155-68c9b7d7f56e"
 category: user
 handle: apex-customer
@@ -56,6 +58,39 @@ schema:
     required: false
     credential: true
 ---
+# The agent's type. The built-in `default` agent type belongs to the
+# instance's `default` OU, and an agent must be in its type's OU or below it
+# (AGT-1053), so Apex defines its own. Its schema adds the two attributes the
+# agent carries besides the built-in `name` and `modelProvider`.
+resource_type: agent_type
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
+# Fixed, so a re-import updates this type instead of conflicting on its handle.
+id: "01a1ee07-0e93-73b9-855d-1e212092cf37"
+ouId: "fe34718f-3844-5d09-9abb-fde9cfee972a"
+handle: apex-agent
+displayName: Apex Agent
+systemAttributes:
+  display: name
+schema:
+  name:
+    type: string
+    displayName: Name
+    required: true
+    unique: true
+  modelProvider:
+    type: string
+    displayName: Model Provider
+    required: false
+    enum: [openai, anthropic, gemini, mistral, custom]
+  model:
+    type: string
+    displayName: Model
+    required: false
+  function:
+    type: string
+    displayName: Function
+    required: false
+---
 # Apex branding for ThunderID's hosted sign-in page (the Gate).
 #
 # A theme (colours, type, radius) and a layout (page structure plus inline
@@ -74,6 +109,7 @@ schema:
 # and a few WSO2/Google hosts, so http://portal.apex.localhost/... is blocked
 # and rendered as a broken image. Inlining it needs no change to that policy.
 resource_type: theme
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: apex-theme
 handle: apex
 displayName: Apex Bank Theme
@@ -103,6 +139,7 @@ theme:
         text: { primary: "#e6ecf7", secondary: "#b3bdd1" }
 ---
 resource_type: layout
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: "ba37e552-00e8-5c59-8b67-5c00a29d191c"
 handle: apex
 displayName: Apex Bank Layout
@@ -156,6 +193,7 @@ layout:
 # handle to its parent's, so apex > bank > accounts > read is
 # "apex:bank:accounts:read". Every leaf is an action (a verb).
 resource_type: resource_server
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: apex-resource-server
 name: Apex API
 description: Every Apex permission -- bank, assistant, tool surface and consent portal
@@ -279,6 +317,8 @@ resources:
 # binds to this value permanently, so changing it later means re-enrolling
 # everyone.
 resource_type: flow
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
+ouId: "fe34718f-3844-5d09-9abb-fde9cfee972a"
 id: "ddda5996-7a78-5885-8d0a-f5d9fd363cae"
 name: Apex Passkey Enrolment Flow
 handle: apex-passkey-enrol
@@ -346,6 +386,8 @@ nodes:
 # lets a passkey enrolled through the portal's Security page satisfy a step-up
 # driven by the MCP server. Any mismatch here reads as "no credentials found".
 resource_type: flow
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
+ouId: "fe34718f-3844-5d09-9abb-fde9cfee972a"
 id: "ea2fb42c-d506-587c-9c0f-109b5363355a"
 name: Apex Payment Step-Up Flow
 handle: apex-payment-stepup
@@ -468,8 +510,14 @@ nodes:
 # flow fails to save with APP-1007 "Invalid auth flow ID". Customers are
 # onboarded by the bank, so there is no self sign-up; recovery can come back
 # by pointing a CALL node at a recovery flow that exists on this instance.
+#
+# The form's text is written out, not `{{ t(signin:...) }}` keys: the hosted
+# instance has no translations for them, so the page showed the raw keys
+# ("forms.credentials.title").
 {
   "resource_type": "flow",
+  "projectId": "{{.APEX_IAM_PROJECT_ID}}",
+  "ouId": "fe34718f-3844-5d09-9abb-fde9cfee972a",
   "id": "8cf50a09-7053-53dd-891d-7d60531114d9",
   "name": "Apex Customer Login Flow",
   "handle": "apex-login",
@@ -518,7 +566,7 @@ nodes:
       "meta": {
         "components": [
           {
-            "alt": "{{ t(signin:images.app_logo.alt) }}",
+            "alt": "ApexBank",
             "category": "DISPLAY",
             "height": "60",
             "id": "image",
@@ -530,7 +578,7 @@ nodes:
           {
             "align": "center",
             "id": "text_001",
-            "label": "{{ t(signin:forms.credentials.title) }}",
+            "label": "Sign in to ApexBank",
             "type": "TEXT",
             "variant": "HEADING_1"
           },
@@ -538,16 +586,16 @@ nodes:
             "components": [
               {
                 "id": "input_001",
-                "label": "{{ t(signin:forms.credentials.fields.username.label) }}",
-                "placeholder": "{{ t(signin:forms.credentials.fields.username.placeholder) }}",
+                "label": "Username",
+                "placeholder": "Enter your username",
                 "ref": "username",
                 "required": true,
                 "type": "TEXT_INPUT"
               },
               {
                 "id": "input_002",
-                "label": "{{ t(signin:forms.credentials.fields.password.label) }}",
-                "placeholder": "{{ t(signin:forms.credentials.fields.password.placeholder) }}",
+                "label": "Password",
+                "placeholder": "Enter your password",
                 "ref": "password",
                 "required": true,
                 "type": "PASSWORD_INPUT"
@@ -555,7 +603,7 @@ nodes:
               {
                 "eventType": "SUBMIT",
                 "id": "action_001",
-                "label": "{{ t(signin:forms.credentials.actions.submit.label) }}",
+                "label": "Sign in",
                 "type": "ACTION",
                 "variant": "PRIMARY"
               }

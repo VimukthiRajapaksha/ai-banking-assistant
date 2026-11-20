@@ -2,6 +2,7 @@
 # Import with apex-thunderid.env. Order: README.md.
 ---
 resource_type: user
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 # Opaque on purpose: the user id is the `sub` of every token, and so lands in
 # consent records, audit logs and traces. A name there is personal data, and
 # would be wrong the day the customer changes it.
@@ -18,6 +19,7 @@ attributes:
 # Roles go to groups, not to people, so a new customer is one membership away
 # from everything a customer gets.
 resource_type: group
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: "d20a9174-5818-59b2-b626-6de949a63674"
 name: Apex Bank Customers
 description: Every Apex Bank customer
@@ -29,6 +31,7 @@ members:
 # Separate from Apex Bank Customers so the assistant can be switched off for
 # one customer -- remove them from this group -- without touching their banking.
 resource_type: group
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: "a1c05562-8359-5812-be68-937fd81e0f96"
 name: Apex Bank AI Assistant Users
 description: Customers who may use the AI banking assistant
@@ -39,6 +42,7 @@ members:
 ---
 # Roles are named for who holds them, not for the API they open.
 resource_type: role
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: apex-role-customer
 name: Apex Bank Customer
 description: What a customer may do with their own accounts
@@ -63,6 +67,7 @@ assignments:
 # customer without touching their banking. It is held by the CUSTOMER, not the
 # agent: a delegated exchange only narrows what the customer's token carries.
 resource_type: role
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: apex-role-agent
 name: Apex Bank AI Assistant User
 description: Customers who may use the AI banking assistant
@@ -79,6 +84,7 @@ assignments:
     type: group
 ---
 resource_type: role
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: apex-role-mcp
 name: Apex Bank MCP Client
 description: Bank API access for the MCP server
@@ -94,3 +100,20 @@ permissions:
 assignments:
   - id: apex-mcp-client
     type: app
+---
+resource_type: role
+projectId: "{{.APEX_IAM_PROJECT_ID}}"
+id: apex-role-banking-agent
+name: Apex Bank AI Assistant Agent
+description: The MCP tools the AI assistant may call for a customer
+ouId: "fe34718f-3844-5d09-9abb-fde9cfee972a"
+permissions:
+  - resourceServerId: apex-resource-server
+    permissions:
+      - "apex:mcp:accounts:read"
+      - "apex:mcp:transactions:read"
+      - "apex:mcp:payees:read"
+      - "apex:mcp:payments:write"
+assignments:
+  - id: apex-banking-agent
+    type: agent
