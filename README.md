@@ -53,6 +53,19 @@ README. A component that serves an interface keeps its spec beside its code:
 - **Understand it:** [Overview](docs/explanation/overview.md) and
   [Architecture](docs/explanation/architecture.md)
 
+### Demo sign-in
+
+The identity bundle creates one demo customer, used for both portals:
+
+| Field | Value |
+|---|---|
+| Username | `alex.morgan` |
+| Email | `alex@apexbank.com` |
+| Password | The value of `APEX_USER_PASSWORD` in `platform/identity/thunderid/apex-thunderid.env`, set when you provision identity |
+
+The password is not a fixed default: each deployment sets its own, so it
+never appears in the repository. See [Configure identity](docs/how-to/configure-identity.md).
+
 The full map of the documentation is in [docs/index.md](docs/index.md).
 Coding agents should start with [AGENTS.md](AGENTS.md).
 
