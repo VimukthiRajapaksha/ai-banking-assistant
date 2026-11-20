@@ -13,10 +13,9 @@ import { createOxygenTheme, OxygenTheme } from '@wso2/oxygen-ui';
  * of WSO2's orange and violet, in light and dark. The consent portal wears the same theme, so moving between the two
  * reads as one product.
  *
- * KEEP IN SYNC with external-services/consent/apex-theme/apexTheme.ts. That
- * copy is built against the consent portal's Oxygen UI 0.8.3, which has no
- * createOxygenTheme; only the last few lines differ. Change a value here,
- * change it there.
+ * KEEP IN SYNC with apps/consent-portal/src/theme/theme.ts, an identical copy
+ * (both build against Oxygen UI 0.13.1). Change a value here, change it
+ * there.
  */
 
 /** M3 surface containers and the tertiary ("rewards") hue -- real palette
