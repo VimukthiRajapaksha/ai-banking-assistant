@@ -1,0 +1,290 @@
+openapi: 3.0.3
+info:
+  version: v1.0
+  title: Apex Bank API
+  description: |
+    The bank's own APIs, published on the WSO2 Cloud API gateway in front of the
+    mock bank backend (backends/mock-bank).
+
+    The backend performs no authorization of its own. The gateway validates the
+    bearer token before anything reaches it: issued by the Apex identity
+    platform (ThunderID), for the `urn:apex` resource server, carrying the
+    scopes each operation lists below. All scopes listed on an operation are
+    required.
+
+    Callers:
+      * the MCP server, with a token exchanged per tool and narrowed to just
+        that tool's scopes (mcp-servers/banking/.../tools/catalog.py)
+      * the customer portal, with the customer's own sign-in token
+servers:
+  - url: http://127.0.0.1:18030
+    description: Mock bank backend (local)
+tags:
+  - name: Accounts
+  - name: Transactions
+  - name: Payees
+  - name: Payments
+  - name: Products
+  - name: Health
+security:
+  - ApexOAuth2: []
+paths:
+  /accounts:
+    get:
+      summary: List the customer's accounts and balances
+      operationId: accounts-GET
+      tags: [Accounts]
+      security:
+        - ApexOAuth2: [apex:bank:accounts:read, apex:bank:accounts:balances:read]
+      responses:
+        '200':
+          description: The customer's accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Account' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /transactions:
+    get:
+      summary: List transactions, newest first
+      description: Omit `accountId` for activity across every account.
+      operationId: transactions-GET
+      tags: [Transactions]
+      security:
+        - ApexOAuth2: [apex:bank:accounts:read, apex:bank:accounts:transactions:read]
+      parameters:
+        - in: query
+          name: accountId
+          schema: { type: string, example: acc-chk-1120 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10, minimum: 1, maximum: 100 }
+        - in: query
+          name: offset
+          schema: { type: integer, default: 0, minimum: 0 }
+      responses:
+        '200':
+          description: A page of transactions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransactionPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/AccountNotFound' }
+  /payees:
+    get:
+      summary: List the customer's saved payees
+      operationId: payees-GET
+      tags: [Payees]
+      security:
+        - ApexOAuth2: [apex:bank:payees:read]
+      responses:
+        '200':
+          description: Saved payees, most recently paid first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Payee' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /accounts/{accountId}/payments:
+    post:
+      summary: Execute a payment from an account
+      operationId: payments-POST
+      tags: [Payments]
+      security:
+        - ApexOAuth2: [apex:bank:payments:write]
+      parameters:
+        - in: path
+          name: accountId
+          required: true
+          schema: { type: string, example: acc-chk-1120 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentRequest' }
+      responses:
+        '200':
+          description: Payment executed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/AccountNotFound' }
+        '422':
+          description: The account cannot cover the payment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsufficientFunds' }
+  /products:
+    get:
+      summary: List the product catalogue
+      description: Not customer data, so no token is required.
+      operationId: products-GET
+      tags: [Products]
+      security: []
+      responses:
+        '200':
+          description: The product catalogue
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Product' }
+  /health:
+    get:
+      summary: Liveness probe
+      operationId: health-GET
+      tags: [Health]
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  timestamp: { type: string, format: date-time }
+components:
+  securitySchemes:
+    ApexOAuth2:
+      type: oauth2
+      description: |
+        Tokens from the Apex identity platform (ThunderID) for the `urn:apex`
+        resource server. JWKS:
+        https://idp.example.com/oauth2/jwks
+      flows:
+        authorizationCode:
+          authorizationUrl: https://idp.example.com/oauth2/authorize
+          tokenUrl: https://idp.example.com/oauth2/token
+          scopes:
+            apex:bank:accounts:read: List accounts and their details
+            apex:bank:accounts:balances:read: Read account balances
+            apex:bank:accounts:transactions:read: Read transaction history
+            apex:bank:payees:read: List saved payees
+            apex:bank:payments:write: Initiate a payment
+  responses:
+    BadRequest:
+      description: The request body is invalid
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Missing, expired or invalid token (returned by the gateway)
+    Forbidden:
+      description: The token lacks a scope this operation requires (returned by the gateway)
+    AccountNotFound:
+      description: No account has this id
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+    Account:
+      type: object
+      properties:
+        id: { type: string, example: acc-chk-1120 }
+        accountNumber: { type: string, example: '50318021120' }
+        name: { type: string, example: Everyday Checking }
+        type: { type: string, enum: [CURRENT, SAVINGS] }
+        currency: { type: string, example: USD }
+        balance: { type: number, example: 8450.32 }
+    Transaction:
+      type: object
+      properties:
+        id: { type: string, example: txn-1120-1 }
+        accountId: { type: string }
+        accountName: { type: string }
+        accountNumber: { type: string }
+        date: { type: string, format: date }
+        description: { type: string, example: Whole Foods Market }
+        category: { type: string, example: Groceries }
+        amount:
+          type: number
+          description: Negative for money out, positive for money in
+          example: -86.42
+        currency: { type: string, example: USD }
+    TransactionPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Transaction' }
+        total: { type: integer, description: 'Every matching transaction, not the page size' }
+        limit: { type: integer }
+        offset: { type: integer }
+    Payee:
+      type: object
+      properties:
+        id: { type: string, example: pye-4417 }
+        name: { type: string, example: Dana Lee }
+        type: { type: string, example: friend }
+        accountNumber: { type: string }
+        bank: { type: string }
+        currency: { type: string, example: USD }
+        lastPaidOn: { type: string, format: date }
+    PaymentRequest:
+      type: object
+      required: [payee, amount]
+      properties:
+        payee: { type: string, example: Dana Lee }
+        amount:
+          description: |
+            Positive amount in the account's currency. The MCP server sends it
+            as a decimal string, so the exact value the customer authorised
+            reaches the bank without being re-rounded.
+          oneOf:
+            - { type: string, pattern: '^\d+(\.\d{1,2})?$', example: '75.00' }
+            - { type: number, minimum: 0.01, example: 75.0 }
+        reference: { type: string, example: Dinner }
+    Payment:
+      type: object
+      properties:
+        paymentId: { type: string, example: pmt-1a2b3c4d }
+        status: { type: string, enum: [EXECUTED] }
+        payee: { type: string }
+        amount: { type: number }
+        reference: { type: string, nullable: true }
+        debtorAccount: { type: string }
+        balanceAfter: { type: number }
+        currency: { type: string }
+        executedAt: { type: string, format: date-time }
+    InsufficientFunds:
+      type: object
+      properties:
+        error: { type: string, example: Insufficient funds }
+        balance: { type: number }
+        currency: { type: string }
+    Product:
+      type: object
+      properties:
+        id: { type: string, example: personal-loan }
+        name: { type: string }
+        type: { type: string, enum: [LOAN, MORTGAGE, SAVINGS] }
+        description: { type: string }
+        interestRate: { type: number, description: Annual rate in percent }
+        rateType: { type: string, enum: [FIXED, VARIABLE] }
+        minAmount: { type: number }
+        maxAmount:
+          type: number
+          nullable: true
+          description: Null when the product has no upper limit (savings)
+        termMonths:
+          type: object
+          nullable: true
+          description: Null when the product has no term (savings)
+          properties:
+            min: { type: integer }
+            max: { type: integer }
+        currency: { type: string }
