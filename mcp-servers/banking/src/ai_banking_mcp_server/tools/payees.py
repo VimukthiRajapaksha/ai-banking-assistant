@@ -42,7 +42,7 @@ def register(
         """Return the customer's saved payees: the people and organisations they can pay.
 
         Returns a list with one object per payee, most recently paid first:
-        `id`, `name` (the value make_payment takes as `payee`), `type` (for
+        `id`, `name` (the name to use when paying them), `type` (for
         example friend, utility or landlord), `bank`, `accountNumber`,
         `currency` and `lastPaidOn` (YYYY-MM-DD). `accountNumber` may arrive
         as a masked placeholder and is never needed to make a payment. This

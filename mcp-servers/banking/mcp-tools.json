@@ -102,7 +102,7 @@
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Return the customer's saved payees: the people and organisations they can pay.\n\n        Returns a list with one object per payee, most recently paid first:\n        `id`, `name` (the value make_payment takes as `payee`), `type` (for\n        example friend, utility or landlord), `bank`, `accountNumber`,\n        `currency` and `lastPaidOn` (YYYY-MM-DD). `accountNumber` may arrive\n        as a masked placeholder and is never needed to make a payment. This\n        is the only source of valid payee names. It returns no balances and\n        no payment history.\n\n        Read-only, safe to repeat, and needs no approval from the customer.\n        ",
+      "description": "Return the customer's saved payees: the people and organisations they can pay.\n\n        Returns a list with one object per payee, most recently paid first:\n        `id`, `name` (the name to use when paying them), `type` (for\n        example friend, utility or landlord), `bank`, `accountNumber`,\n        `currency` and `lastPaidOn` (YYYY-MM-DD). `accountNumber` may arrive\n        as a masked placeholder and is never needed to make a payment. This\n        is the only source of valid payee names. It returns no balances and\n        no payment history.\n\n        Read-only, safe to repeat, and needs no approval from the customer.\n        ",
       "inputSchema": {
         "properties": {},
         "type": "object",
