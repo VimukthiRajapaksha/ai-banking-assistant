@@ -34,6 +34,13 @@ export function TypingIndicator() {
           alignItems: 'center',
         }}
       >
+        {/* What it is doing, then the dots: the step reads as the subject and
+            the dots as "still at it", so no ellipsis on the text. */}
+        {step && (
+          <Typography variant="body2" color="text.secondary" sx={{ mr: 0.5 }}>
+            {step}
+          </Typography>
+        )}
         {[0, 1, 2].map((i) => (
           <Box
             key={i}
@@ -54,11 +61,6 @@ export function TypingIndicator() {
             }}
           />
         ))}
-        {step && (
-          <Typography variant="body2" color="text.secondary" sx={{ ml: 0.75 }}>
-            {step}…
-          </Typography>
-        )}
       </Paper>
     </Box>
   );
