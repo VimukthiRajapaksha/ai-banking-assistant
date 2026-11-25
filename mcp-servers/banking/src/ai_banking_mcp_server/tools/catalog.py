@@ -37,6 +37,9 @@ class ToolRequirement:
     bank_scope: str
     #: Fine-grained consent permissions, including transitive needs.
     permissions: frozenset[str] = field(default_factory=frozenset)
+    #: Whether the tool changes anything (moves money, edits a record), as
+    #: opposed to only reading. Read-only mode leaves such tools out.
+    writes: bool = False
 
 
 #: Permissions sensitive enough that a plan may only reach them by naming the
@@ -73,6 +76,7 @@ CATALOG: dict[str, ToolRequirement] = {
         bank_scope="apex:bank:payments:write",
         # Payments carry their own per-transaction consent, not these.
         permissions=frozenset(),
+        writes=True,
     ),
 }
 

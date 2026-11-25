@@ -222,6 +222,12 @@ class RuntimeSettings(BaseSettings):
     #: and an allow-list we maintain is worth more than one we lose by
     #: accident. Comma-separated; `*` is allowed as a port wildcard.
     allowed_hosts: list[str] = ["localhost:*", "127.0.0.1:*", "[::1]:*"]
+    #: Offer only tools that read. Tools that change anything -- today, the
+    #: payment tool -- are not registered, so they are absent from tools/list
+    #: rather than present and failing. For when a write path cannot work (for
+    #: example, while the payment step-up is unavailable) and the assistant
+    #: should say so instead of trying.
+    read_only: bool = False
 
 
 class Settings:

@@ -17,8 +17,27 @@ from ai_banking_mcp_server.tools.accounts import register as register_accounts
 from ai_banking_mcp_server.tools.payees import register as register_payees
 from ai_banking_mcp_server.tools.payments import register as register_payments
 from ai_banking_mcp_server.tools.transactions import register as register_transactions
+from ai_banking_mcp_server.tools.catalog import CATALOG, GET_ACCOUNTS, GET_PAYEES, GET_TRANSACTIONS, MAKE_PAYMENT
 
 logger = logging.getLogger(__name__)
+
+
+#: Each tool's registration function, keyed by the tool it registers.
+REGISTRATIONS = {
+    GET_ACCOUNTS: register_accounts,
+    GET_TRANSACTIONS: register_transactions,
+    GET_PAYEES: register_payees,
+    MAKE_PAYMENT: register_payments,
+}
+
+
+def tools_to_register(*, read_only: bool) -> list:
+    """The registration functions to run: every tool, or only those that read."""
+    return [
+        register
+        for tool, register in REGISTRATIONS.items()
+        if not (read_only and CATALOG[tool].writes)
+    ]
 
 
 def build(settings: Settings) -> MCPServer:
@@ -80,7 +99,10 @@ def build(settings: Settings) -> MCPServer:
         application_name=consent.application_name,
     )
 
-    for register_tool in (register_accounts, register_transactions, register_payees, register_payments):
+    registrations = tools_to_register(read_only=settings.runtime.read_only)
+    if settings.runtime.read_only:
+        logger.warning("Read-only mode: tools that change anything are not offered")
+    for register_tool in registrations:
         register_tool(
             mcp,
             settings=settings,

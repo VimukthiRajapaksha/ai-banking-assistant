@@ -2,7 +2,7 @@
 title: Configuration
 description: Every environment variable each component reads, with whether it is required, its default, and what it does.
 audience: [developers, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-11-25
 ---
 
 # Configuration
@@ -100,6 +100,7 @@ namespaced `AGENT_<GROUP>__<FIELD>`. `AGENT_ENV` selects the env file:
 | `MCP_HOST` | No | `0.0.0.0` | Listen address. |
 | `MCP_PORT` | No | `18010` | Listen port. |
 | `MCP_ALLOWED_HOSTS` | No | `["localhost:*","127.0.0.1:*","[::1]:*"]` | JSON array of `Host` values the server answers (DNS-rebinding protection). `*` matches any port. Add every name callers use. |
+| `MCP_READ_ONLY` | No | `false` | Offer only tools that read. Tools that change anything (`make_payment`) are not registered, so they are absent from the tool list. |
 | `MCP_TRACE_CONTENT` | No | `true` | Put tool inputs and outputs on trace spans. |
 | `AMP_OTEL_ENDPOINT`, `AMP_AGENT_API_KEY` | No | none | Trace export, as for the agent. |
 
