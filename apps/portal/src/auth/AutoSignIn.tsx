@@ -134,7 +134,9 @@ export function AutoSignIn() {
         <>
           <CircularProgress />
           <Typography variant="body2" color="text.secondary">
-            Taking you to sign in...
+            {/* Back from the IdP, the customer has already signed in; only the
+                code exchange is left. */}
+            {ARRIVED_WITH_CODE ? 'Signing you in...' : 'Taking you to sign in...'}
           </Typography>
         </>
       )}
