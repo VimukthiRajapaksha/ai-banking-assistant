@@ -58,14 +58,15 @@ export function Dashboard() {
           mb: 5,
         }}
       >
-        <Typography variant="h4" sx={{ fontWeight: 800 }}>
+        <Typography variant="h3" sx={{ fontWeight: 800, fontSize: { xs: '2rem', md: '2.75rem' } }}>
           Welcome back{givenName ? `, ${givenName}` : ''}
         </Typography>
 
         <Box
           sx={{
-            px: 4,
-            py: 3,
+            px: { xs: 4, md: 5 },
+            py: { xs: 3, md: 4 },
+            minWidth: { md: 320 },
             borderRadius: 1,
             bgcolor: 'glass.fill',
             backdropFilter: 'blur(12px)',
@@ -74,13 +75,16 @@ export function Dashboard() {
           }}
         >
           <Typography
-            variant="caption"
+            variant="body2"
             color="primary.main"
             sx={{ fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase' }}
           >
             Total balance
           </Typography>
-          <Typography variant="h3" sx={{ fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>
+          <Typography
+            variant="h2"
+            sx={{ fontWeight: 900, fontVariantNumeric: 'tabular-nums', fontSize: { xs: '2.5rem', md: '3.25rem' } }}
+          >
             {/* Nothing is shown until the accounts are in: a total that starts
                 at zero and jumps is worse than one that arrives late. */}
             {(accounts.loading && !accounts.data) || accounts.error ? '—' : money(netWorth, currency)}
