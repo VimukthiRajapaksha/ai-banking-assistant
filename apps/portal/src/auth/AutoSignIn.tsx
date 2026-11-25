@@ -23,6 +23,25 @@ import { clearSignInMarker, markSignInAttempt, signInAttemptPending } from './si
  * offered a way out. Generous: it is a network round trip on a cold page. */
 const EXCHANGE_TIMEOUT_MS = 15_000;
 
+/** Whether this page load arrived on the callback with an authorization code.
+ *
+ * Remembered rather than re-read from the URL: the SDK deletes `code` and
+ * `state` from the address bar while it exchanges the code, before it reports
+ * the customer as signed in. Re-reading the URL in that gap made a sign-in in
+ * progress look like a failed one ("We could not complete sign-in") for a
+ * second or two on every first login. Module scope, so a re-render or a
+ * remount during the exchange still knows. */
+let arrivedWithCode: boolean | undefined;
+
+function arrivedOnCallbackWithCode(): boolean {
+  if (arrivedWithCode === undefined) {
+    arrivedWithCode =
+      window.location.pathname === config.auth.callbackPath &&
+      new URLSearchParams(window.location.search).has('code');
+  }
+  return arrivedWithCode;
+}
+
 export function AutoSignIn() {
   const { signIn } = useAsgardeo();
   const [error, setError] = useState<string | null>(null);
@@ -56,8 +75,7 @@ export function AutoSignIn() {
     // sign-out returns to the root as `/?state=sign_out_success`, and treating
     // that as an exchange in flight left the customer on a spinner instead of
     // sending them back to sign in.
-    const onCallbackRoute = window.location.pathname === config.auth.callbackPath;
-    if (onCallbackRoute && params.has('code')) {
+    if (arrivedOnCallbackWithCode()) {
       const timer = setTimeout(() => {
         started.current = true;
         clearSignInMarker();
