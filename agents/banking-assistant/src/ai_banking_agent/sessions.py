@@ -18,9 +18,10 @@ identity/token_exchange.py), so there is nothing to wait for.
 from __future__ import annotations
 
 import asyncio
+import secrets
 import time
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ai_banking_agent.identity.token_exchange import DelegatedToken
 
@@ -33,6 +34,13 @@ if TYPE_CHECKING:
 # Sessions are held only as long as a conversation is plausibly live; without
 # this the store grows one entry per session for the life of the process.
 SESSION_IDLE_TTL_SECONDS = 3600.0
+
+# A finished turn is kept long enough for the client's next poll to collect it.
+TURN_RESULT_TTL_SECONDS = 300.0
+
+# A turn still running after this long is abandoned: nothing legitimate takes
+# ten minutes, and a stuck one must not block its session forever.
+TURN_MAX_RUNNING_SECONDS = 600.0
 
 
 @dataclass
@@ -157,3 +165,82 @@ class SessionStore:
             raise PermissionError("Session does not belong to this user")
         runtime.touch()
         return runtime
+
+
+class TurnInProgress(Exception):
+    """The session already has a turn running; a second one is refused.
+
+    Two turns at once would race on the session's history and its pending
+    forms -- and a double-clicked "pay" must never become two payments."""
+
+
+@dataclass
+class ChatTurn:
+    """One /chat turn run in the background, for a client that polls for it.
+
+    Exists only because a gateway in front of this service cuts any request
+    that takes longer than its route timeout: the turn outlives the request
+    that started it, and the client collects the result with short polls.
+    """
+
+    turn_id: str
+    session_id: str
+    # Same binding as SessionRuntime.subject: a turn id is otherwise a bearer
+    # handle on another customer's reply.
+    subject: str
+    started: float = field(default_factory=time.monotonic)
+    finished: float | None = None
+    # The ChatResponse once the turn is done. Typed loosely to keep this
+    # module free of the HTTP models.
+    response: Any = None
+
+    @property
+    def running(self) -> bool:
+        return self.finished is None
+
+    def finish(self, response: Any) -> None:
+        self.response = response
+        self.finished = time.monotonic()
+
+    @property
+    def expired(self) -> bool:
+        now = time.monotonic()
+        if self.finished is not None:
+            return now - self.finished > TURN_RESULT_TTL_SECONDS
+        return now - self.started > TURN_MAX_RUNNING_SECONDS
+
+
+class TurnStore:
+    """Process-local, like SessionStore: background turns die with the process,
+    and a client polling a lost turn gets a 404 and starts again."""
+
+    def __init__(self) -> None:
+        self._turns: dict[str, ChatTurn] = {}
+
+    def _sweep(self) -> None:
+        for turn_id in [t for t, turn in self._turns.items() if turn.expired]:
+            self._turns.pop(turn_id, None)
+
+    def start(self, session_id: str, subject: str) -> ChatTurn:
+        """Register a new running turn for the session.
+
+        Raises TurnInProgress if the session already has one running.
+        """
+        self._sweep()
+        if any(t.session_id == session_id and t.running for t in self._turns.values()):
+            raise TurnInProgress(session_id)
+        turn = ChatTurn(turn_id=secrets.token_urlsafe(16), session_id=session_id, subject=subject)
+        self._turns[turn.turn_id] = turn
+        return turn
+
+    def get(self, turn_id: str, subject: str) -> ChatTurn | None:
+        """The turn, if it exists and belongs to `subject`.
+
+        Someone else's turn is reported exactly like a missing one, so a turn
+        id reveals nothing to a caller who does not own it.
+        """
+        self._sweep()
+        turn = self._turns.get(turn_id)
+        if turn is None or turn.subject != subject:
+            return None
+        return turn
