@@ -25,22 +25,16 @@ const EXCHANGE_TIMEOUT_MS = 15_000;
 
 /** Whether this page load arrived on the callback with an authorization code.
  *
- * Remembered rather than re-read from the URL: the SDK deletes `code` and
- * `state` from the address bar while it exchanges the code, before it reports
- * the customer as signed in. Re-reading the URL in that gap made a sign-in in
- * progress look like a failed one ("We could not complete sign-in") for a
- * second or two on every first login. Module scope, so a re-render or a
- * remount during the exchange still knows. */
-let arrivedWithCode: boolean | undefined;
-
-function arrivedOnCallbackWithCode(): boolean {
-  if (arrivedWithCode === undefined) {
-    arrivedWithCode =
-      window.location.pathname === config.auth.callbackPath &&
-      new URLSearchParams(window.location.search).has('code');
-  }
-  return arrivedWithCode;
-}
+ * Read once, when this module loads -- before React renders and before the SDK
+ * runs. The SDK handles the callback while it initialises: it deletes `code`
+ * and `state` from the address bar and exchanges the code, and only then
+ * reports the customer as signed in. By the time this component first runs
+ * the code is already gone, so reading the URL here took a sign-in in
+ * progress for a failed one ("We could not complete sign-in") for a second or
+ * two on every first login. */
+const ARRIVED_WITH_CODE =
+  window.location.pathname === config.auth.callbackPath &&
+  new URLSearchParams(window.location.search).has('code');
 
 export function AutoSignIn() {
   const { signIn } = useAsgardeo();
@@ -75,7 +69,7 @@ export function AutoSignIn() {
     // sign-out returns to the root as `/?state=sign_out_success`, and treating
     // that as an exchange in flight left the customer on a spinner instead of
     // sending them back to sign in.
-    if (arrivedOnCallbackWithCode()) {
+    if (ARRIVED_WITH_CODE) {
       const timer = setTimeout(() => {
         started.current = true;
         clearSignInMarker();
