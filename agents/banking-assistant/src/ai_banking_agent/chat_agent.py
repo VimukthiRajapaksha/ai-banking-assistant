@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+from collections.abc import Iterable
 from typing import Any
 
 from anthropic import AsyncAnthropic
@@ -28,11 +29,6 @@ GET_ACCOUNTS_TOOL = "get_accounts"
 GET_TRANSACTIONS_TOOL = "get_transactions"
 GET_PAYEES_TOOL = "get_payees"
 MAKE_PAYMENT_TOOL = "make_payment"
-
-#: Every tool a plan may name. Anything else the model writes on its PLAN line
-#: is dropped rather than forwarded -- the MCP server would ignore it anyway,
-#: but there is no reason to send it a name it has no catalog entry for.
-KNOWN_TOOLS = (GET_ACCOUNTS_TOOL, GET_TRANSACTIONS_TOOL, GET_PAYEES_TOOL, MAKE_PAYMENT_TOOL)
 
 PLAN_PREFIX = "PLAN:"
 
@@ -159,7 +155,7 @@ def build_chat_agent(
     return agent
 
 
-def parse_plan(response: ModelResponse) -> list[str]:
+def parse_plan(response: ModelResponse, available: Iterable[str]) -> list[str]:
     """The tools the model declared on its PLAN line, if it wrote one.
 
     Read off the same model response that carries the turn's first tool call,
@@ -170,6 +166,10 @@ def parse_plan(response: ModelResponse) -> list[str]:
     server clamps a plan to the caller's token scopes and refuses to
     pre-authorise anything restricted from a plan alone, so a wrong or hostile
     line costs an extra prompt, never unearned access.
+
+    Only names in `available` -- the tools the MCP server listed for this
+    session -- are kept: anything else on the line is a tool the server does
+    not offer, so there is nothing to plan for.
     """
     for part in response.parts:
         if not isinstance(part, TextPart):
@@ -179,7 +179,7 @@ def parse_plan(response: ModelResponse) -> list[str]:
             if not stripped.upper().startswith(PLAN_PREFIX):
                 continue
             named = {t.strip().lower() for t in stripped[len(PLAN_PREFIX):].split(",")}
-            return [t for t in KNOWN_TOOLS if t in named]
+            return [t for t in available if t.lower() in named]
     return []
 
 

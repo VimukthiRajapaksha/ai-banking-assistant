@@ -174,7 +174,7 @@ async def _run_turn(chat_agent, message: str | None, runtime, history=None):
             # Only until a tool has succeeded: from then on consent exists and
             # a plan changes nothing.
             if runtime.needs_plan and Agent.is_call_tools_node(node):
-                runtime.planned_tools = parse_plan(node.model_response)
+                runtime.planned_tools = parse_plan(node.model_response, (t.name for t in runtime.mcp_tools))
                 logger.debug("Planned tools: %s", runtime.planned_tools or "(none)")
             node = await run.next(node)
     assert run.result is not None, "the agent run did not finish"
