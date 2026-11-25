@@ -40,6 +40,7 @@ export function AccountMenu() {
       <UserMenu.Divider />
       <UserMenu.Logout
         icon={<LogOut size={18} />}
+        label="Sign out"
         onClick={() => {
           clearBrowserSessionId();
           clearTranscript();

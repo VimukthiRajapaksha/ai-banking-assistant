@@ -2,8 +2,8 @@
 
 import { useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AppShell, Box, ColorSchemeToggle, Footer, Header, Sidebar, UserMenu } from '@wso2/oxygen-ui';
-import { ArrowUpRight, Clock3, House, LogOut, Menu, ShieldCheck } from '@wso2/oxygen-ui-icons-react';
+import { AppShell, Box, ColorSchemeToggle, Footer, Header, IconButton, Sidebar, Tooltip, UserMenu } from '@wso2/oxygen-ui';
+import { ArrowUpRight, Bell, Clock3, House, LogOut, Menu, ShieldCheck, User } from '@wso2/oxygen-ui-icons-react';
 import { withBase } from '@/lib/basePath';
 
 /** Read once per page load: the year cannot change mid-session in a way that matters. */
@@ -72,22 +72,25 @@ export function PortalShell({
                 Apex
               </Box>
               Bank
-              <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400, ml: 1 }}>
-                Consents
-              </Box>
             </Header.BrandTitle>
           </Header.Brand>
           <Header.Spacer />
           <Header.Actions>
             <ColorSchemeToggle />
+            <Tooltip title="Notifications">
+              <IconButton aria-label="Notifications">
+                <Bell size={18} />
+              </IconButton>
+            </Tooltip>
             <UserMenu>
               <UserMenu.Trigger name={name} avatar={initial} aria-label="Account menu" />
               <UserMenu.Header name={name} email={user.email ?? ''} avatar={initial} />
               <UserMenu.Divider />
+              <UserMenu.Item icon={<User size={18} />} label="My profile" />
               {bankPortalUrl && (
                 <UserMenu.Item
                   icon={<ArrowUpRight size={18} />}
-                  label="Back to banking"
+                  label="Banking"
                   onClick={() => window.location.assign(bankPortalUrl)}
                 />
               )}
