@@ -95,6 +95,9 @@ class TurnResponse(ChatResponse):
     turn_id: str
     reply: str = ""
     status: str  # "running" | "ok" | "awaiting_consent"
+    # The turn's steps so far, oldest first: each tool call, by the tool's
+    # title. Shown while the turn runs.
+    progress: list[str] = Field(default_factory=list)
 
 
 def _wants_async(request: Request) -> bool:
@@ -192,6 +195,7 @@ async def _resume_turn(chat_agent, server_url: str, message: str, tool: str, run
     further tools, as in any turn.
     """
     arguments = dict(runtime.pending_arguments.get(tool) or {})
+    runtime.report(runtime.tool_label(tool))
     output = await call_tool(server_url, tool, runtime)
     call_id = f"resume-{secrets.token_hex(8)}"
     history = [
@@ -286,7 +290,7 @@ def build_app() -> FastAPI:
             release_turn()
         return response
 
-    async def _run_in_background(turn: ChatTurn, req: ChatRequest, subject_token: str) -> None:
+    async def _run_in_background(turn: ChatTurn, runtime, req: ChatRequest, subject_token: str) -> None:
         """Run a turn to completion and park its response for the poller.
 
         Its own span: the request that started it has already answered, and
@@ -294,6 +298,7 @@ def build_app() -> FastAPI:
         lasts as long as they do. The task inherits the request's trace
         context, so the span joins the same trace.
         """
+        runtime.progress = turn.progress
         with tracer.start_as_current_span("chat turn"):
             try:
                 response = await _answer(req, subject_token)
@@ -303,6 +308,8 @@ def build_app() -> FastAPI:
                 cause = _root_cause(exc)
                 logger.warning("background turn failed: %s: %s", type(cause).__name__, cause, exc_info=cause)
                 response = ChatResponse(session_id=turn.session_id, reply=_user_facing(cause), status="ok")
+            finally:
+                runtime.progress = None
         turn.finish(response)
 
     @app.post(
@@ -319,14 +326,14 @@ def build_app() -> FastAPI:
         # starts, so a refusal is an HTTP status, not a turn that fails later.
         session_id = req.session_id or secrets.token_urlsafe(16)
         subject = _subject(subject_token)
-        _session(session_id, subject)
+        runtime = _session(session_id, subject)
         try:
             turn = turn_store.start(session_id, subject)
         except TurnInProgress:
             raise HTTPException(status_code=409, detail="A turn is already running in this session") from None
 
         task = asyncio.create_task(
-            _run_in_background(turn, req.model_copy(update={"session_id": session_id}), subject_token)
+            _run_in_background(turn, runtime, req.model_copy(update={"session_id": session_id}), subject_token)
         )
         background_turns.add(task)
         task.add_done_callback(background_turns.discard)
@@ -345,7 +352,9 @@ def build_app() -> FastAPI:
         if turn is None:
             raise HTTPException(status_code=404, detail="No such turn")
         if turn.running:
-            return TurnResponse(turn_id=turn.turn_id, session_id=turn.session_id, status="running")
+            return TurnResponse(
+                turn_id=turn.turn_id, session_id=turn.session_id, status="running", progress=list(turn.progress)
+            )
         done: ChatResponse = turn.response
         return TurnResponse(
             turn_id=turn.turn_id,
@@ -353,6 +362,7 @@ def build_app() -> FastAPI:
             reply=done.reply,
             status=done.status,
             elicitation=done.elicitation,
+            progress=list(turn.progress),
         )
 
     async def _chat(req: ChatRequest, subject_token: str) -> ChatResponse:

@@ -136,6 +136,7 @@ def _forward(mcp_server_url: str, name: str):
 
     async def forward(ctx: RunContext[SessionRuntime], **arguments: Any) -> str:
         logger.debug("Tool call: %s", name)
+        ctx.deps.report(ctx.deps.tool_label(name))
         return await call_tool(mcp_server_url, name, ctx.deps, arguments=arguments)
 
     return forward

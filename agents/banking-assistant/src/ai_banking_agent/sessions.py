@@ -121,6 +121,24 @@ class SessionRuntime:
     # planning again would buy nothing and costs an LLM call per turn.
     needs_plan: bool = True
 
+    # Where the running turn reports its steps, for a client polling it: the
+    # background turn's own list while one runs, otherwise None.
+    progress: list[str] | None = None
+
+    def report(self, step: str) -> None:
+        """Record a step of the running turn, if anyone is following it."""
+        if self.progress is not None and (not self.progress or self.progress[-1] != step):
+            self.progress.append(step)
+
+    def tool_label(self, name: str) -> str:
+        """How a tool call is described to the customer: the tool's own title.
+
+        The MCP server owns tool titles, as it owns names and descriptions; a
+        tool without one is described generically rather than by its name.
+        """
+        tool = next((t for t in self.mcp_tools if t.name == name), None)
+        return (tool.title if tool is not None and tool.title else None) or "Working on your request"
+
     def needs_delegated_token(self) -> bool:
         return self.delegated_token is None or self.delegated_token.expired()
 
@@ -190,6 +208,8 @@ class ChatTurn:
     subject: str
     started: float = field(default_factory=time.monotonic)
     finished: float | None = None
+    # Steps taken so far, oldest first, for a client polling the turn.
+    progress: list[str] = field(default_factory=list)
     # The ChatResponse once the turn is done. Typed loosely to keep this
     # module free of the HTTP models.
     response: Any = None
