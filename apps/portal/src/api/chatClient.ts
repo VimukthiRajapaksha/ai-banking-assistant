@@ -21,6 +21,31 @@ let questionTraceId: string | undefined;
 interface TurnResponse extends Omit<ChatResponse, 'status'> {
   turn_id: string;
   status: ChatResponse['status'] | 'running';
+  /** Steps taken so far, oldest first: each tool the turn has called, by its title. */
+  progress?: string[];
+}
+
+/** The latest step of the turn in flight, for the typing indicator.
+ *
+ * A tiny external store rather than a callback threaded through every
+ * sendChatMessage call site: only one turn runs at a time, and the indicator
+ * is the only reader. */
+let currentStep: string | null = null;
+const stepListeners = new Set<() => void>();
+
+function setStep(step: string | null) {
+  if (step === currentStep) return;
+  currentStep = step;
+  stepListeners.forEach((listen) => listen());
+}
+
+export function subscribeToTurnStep(listener: () => void): () => void {
+  stepListeners.add(listener);
+  return () => stepListeners.delete(listener);
+}
+
+export function turnStep(): string | null {
+  return currentStep;
 }
 
 /** How often to ask whether a background turn has finished. */
@@ -65,7 +90,12 @@ export async function sendChatMessage(
     },
     { traceparent, sessionId: browserSessionId() },
   );
-  return turn.status === 'running' ? pollTurn(token, turn.turn_id, traceId) : (turn as ChatResponse);
+  if (turn.status !== 'running') return turn as ChatResponse;
+  try {
+    return await pollTurn(token, turn.turn_id, traceId);
+  } finally {
+    setStep(null);
+  }
 }
 
 /** Poll a background turn until it finishes. Each poll continues the
@@ -81,6 +111,7 @@ async function pollTurn(token: string, turnId: string, traceId: string): Promise
       { traceparent: continueTrace(traceId), sessionId: browserSessionId() },
     );
     if (turn.status !== 'running') return turn as ChatResponse;
+    setStep(turn.progress?.at(-1) ?? null);
   }
   throw new ApiError(504, 'The assistant took too long to answer');
 }

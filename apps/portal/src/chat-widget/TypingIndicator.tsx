@@ -1,4 +1,6 @@
-import { Box, Paper } from '@wso2/oxygen-ui';
+import { useSyncExternalStore } from 'react';
+import { Box, Paper, Typography } from '@wso2/oxygen-ui';
+import { subscribeToTurnStep, turnStep } from '../api/chatClient';
 import { ChatAvatar } from './ChatAvatar';
 
 /** The assistant is composing a reply.
@@ -9,13 +11,16 @@ import { ChatAvatar } from './ChatAvatar';
  * it the panel looks like it dropped the message.
  */
 export function TypingIndicator() {
+  // What the assistant is doing right now, when the agent reports it: each
+  // tool it calls, by the tool's own title. Its steps, not its reasoning.
+  const step = useSyncExternalStore(subscribeToTurnStep, turnStep);
   return (
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
       <ChatAvatar role="assistant" />
       <Paper
         elevation={0}
         aria-live="polite"
-        aria-label="The assistant is typing"
+        aria-label={step ? `The assistant is working: ${step}` : 'The assistant is typing'}
         sx={{
           px: 1.75,
           py: 1.25,
@@ -49,6 +54,11 @@ export function TypingIndicator() {
             }}
           />
         ))}
+        {step && (
+          <Typography variant="body2" color="text.secondary" sx={{ ml: 0.75 }}>
+            {step}…
+          </Typography>
+        )}
       </Paper>
     </Box>
   );
