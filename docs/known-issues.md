@@ -2,7 +2,7 @@
 title: Known issues
 description: Current limitations of the assistant, what each one blocks, and its workaround or status.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-11-25
 ---
 
 # Known issues
@@ -32,9 +32,13 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   APIs on WSO2 Cloud have no setting to raise it (reported as
   wso2-enterprise/wso2cloud#3112). Consent turns take 10–14 seconds; payment
   turns are longer.
-- **Blocks:** occasional consent turns now; payments once they work.
+- **Workaround in place:** the portal runs chat turns in the background and
+  polls for them, so no request waits for a whole turn
+  ([ADR 0009](decisions/0009-background-chat-turns.md)). Direct `/chat` callers
+  without `Prefer: respond-async` are still subject to the limit.
 - **When the fix is deployed:** set a longer timeout on the agent route and the
-  MCP route.
+  MCP route. The portal can then go back to a single request by reverting its
+  polling commit.
 
 ## The agent could bypass the MCP server
 

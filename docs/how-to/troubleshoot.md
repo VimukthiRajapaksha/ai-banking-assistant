@@ -2,7 +2,7 @@
 title: Troubleshoot
 description: Symptoms seen while running and deploying the assistant, with their causes and fixes.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-11-25
 ---
 
 # Troubleshoot
@@ -39,11 +39,19 @@ first turn.
 
 ### The chat request fails with 504 after about 15 seconds
 
-**Cause:** the API gateway ends requests at about 15 seconds, and turns that
-ask for or approve consent take 9 to 14 seconds.
+In the browser this shows as "NetworkError when attempting to fetch resource":
+the gateway's `504` carries no CORS headers.
 
-**Fix:** none on the assistant's side yet; REST APIs on the gateway have no
-timeout setting. See [Known issues](../known-issues.md). Retry the message.
+**Cause:** the API gateway ends requests at about 15 seconds. A turn that
+approves a consent and then reads several accounts takes longer.
+
+**Fix:** use background turns. The portal sends `Prefer: respond-async` and
+polls `GET /chat/turns/{turn_id}` (see [Chat API](../reference/chat-api.md#background-turns)).
+If you still see this, check that:
+
+1. The deployed portal includes the polling client (`apps/portal/src/api/chatClient.ts`).
+2. The gateway route for the agent has the `GET /chat/turns/{turnId}` operation
+   and its `OPTIONS`, and allows the `prefer` header in CORS.
 
 ### The chat request fails with 503 right after a deployment
 
@@ -146,6 +154,19 @@ variable and the secrets.
 **Cause:** the preset's nginx base image has critical vulnerabilities.
 
 **Fix:** use the Docker preset with `apps/portal/Dockerfile`.
+
+### A web app build fails with "Dockerfile path './Dockerfile' does not exist"
+
+**Cause:** the web app component lost its Docker build settings
+(`spec.workflow.parameters.docker`), so the builder looks for a Dockerfile at
+the repository root. Renaming a web app through the Integration console's
+component update does this. The Web App Hosting API cannot edit build settings.
+
+**Fix:** on the platform API, read the component, set
+`spec.workflow.parameters.docker` to `{"context": "<app path>", "filePath":
+"<app path>/Dockerfile"}` (paths from the repository root, for example
+`apps/portal`), write it back, and build again. Set display names when you
+create a web app rather than renaming it later.
 
 ### A web app config of type Secret fails with 403
 

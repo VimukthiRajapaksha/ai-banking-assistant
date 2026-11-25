@@ -2,7 +2,7 @@
 title: Deploy to WSO2 Cloud
 description: Deploy every Apex Banking AI Assistant component to a WSO2 Cloud organization, in dependency order.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-11-25
 ---
 
 # Deploy to WSO2 Cloud
@@ -234,9 +234,10 @@ token. The agent's own endpoint accepts only the gateway's API key.
 1. Create a REST API `apex-agent-api` with context `/apex-agent`, imported from
    `agents/banking-assistant/openapi.yaml`, with the agent's Agent Manager URL
    as upstream.
-2. On `POST /chat`, add `jwt-auth` (audience `urn:apex`, scope
-   `apex:agent:chat:write`) and `set-headers` with the agent's API key as
-   `X-API-Key`. On the two `/security/passkey/*` operations, add the same
+2. On `POST /chat` and `GET /chat/turns/{turnId}`, add `jwt-auth` (audience
+   `urn:apex`, scope `apex:agent:chat:write`) and `set-headers` with the agent's
+   API key as `X-API-Key`. The portal polls the second operation for background
+   turns; without it, slow turns fail at the gateway's 15-second limit. On the two `/security/passkey/*` operations, add the same
    policies without the scope. The REST API's upstream `auth` setting is
    ignored on deploy, so `set-headers` is what sends the key.
 3. Deploy it.
@@ -249,7 +250,11 @@ host of its own and is served from the root path.
 > Don't use the React preset for the bank portal: its nginx base image fails
 > the platform's security scan.
 
-1. In the web-app console, create two web apps from this repository:
+1. Create two web apps from this repository, with the Docker preset,
+   Dockerfile path `Dockerfile` and build context `.` (both relative to the
+   component directory). Use the display names below when you create them:
+   renaming a web app later through the Integration console drops its Docker
+   settings (see [Troubleshoot](troubleshoot.md)).
 
    | Web app | Component directory | Port |
    |---|---|---|
@@ -279,7 +284,8 @@ host of its own and is served from the root path.
    and sign-in fails with "Invalid well-known response".
 4. On `apex-bank-api` and `apex-agent-api`, add an API-level `cors` policy that
    allows the bank portal's origin, methods `GET`, `POST`, `OPTIONS` and headers
-   `authorization`, `content-type`, `traceparent`, `baggage`. Add an `OPTIONS`
+   `authorization`, `content-type`, `traceparent`, `baggage`, plus `prefer` on
+   `apex-agent-api` (exposing `location` and `preference-applied`). Add an `OPTIONS`
    operation, without policies, for every path. Without it the preflight gets
    `404`. Redeploy both APIs.
 
