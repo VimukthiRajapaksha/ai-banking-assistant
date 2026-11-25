@@ -2,7 +2,7 @@
 title: Architecture decision records
 description: Index of the decisions that shaped the assistant, in MADR format.
 audience: [developers, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-11-25
 ---
 
 # Architecture decision records
@@ -23,5 +23,6 @@ change the decision, add a new record that supersedes it.
 | [0007](0007-guardrails-on-agent-binding.md) | Guardrails on the agent's model binding, not the provider | Accepted |
 | [0008](0008-agent-bypass-accepted.md) | Accept that the agent can exchange for bank scopes | Accepted |
 | [0009](0009-background-chat-turns.md) | Run chat turns in the background when the client asks | Accepted |
+| [0010](0010-read-only-mode-and-capability-neutral-prompt.md) | Read-only mode, and a system prompt that describes no capability | Accepted |
 
 To add a record, copy [template.md](template.md) to the next number.

@@ -9,6 +9,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Read-only mode for the MCP server (`MCP_READ_ONLY`): tools that change
+  anything are left out of the tool list.
+- Progress while a chat turn runs: the portal shows the tool the assistant is
+  using, by its title.
+- `evals/capability_claims.py`: measures whether the agent offers only what its
+  tools can do.
 - Background chat turns: `POST /chat` with `Prefer: respond-async` returns `202`
   and the result is read from `GET /chat/turns/{turn_id}`, so a slow turn is no
   longer cut by a gateway's route timeout.
@@ -21,6 +27,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The agent's system prompt follows Anthropic's prompting guidance: XML
+  sections, positive rules with reasons, no tool names, no capability
+  descriptions, and account numbers shown as the last four digits where a
+  reference is enough.
 - Portals build for the site root by default; a path prefix is opt-in.
 - Fewer consent-store calls per turn, and an answered form resumes directly.
 

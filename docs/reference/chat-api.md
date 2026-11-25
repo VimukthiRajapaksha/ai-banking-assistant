@@ -123,13 +123,18 @@ Without the header, `/chat` answers with the finished turn, as described above.
    a body:
 
    ```json
-   {"session_id": "…", "turn_id": "…", "status": "running", "reply": "", "elicitation": null}
+   {"session_id": "…", "turn_id": "…", "status": "running", "reply": "", "elicitation": null, "progress": []}
    ```
 
 2. Poll `GET /chat/turns/{turn_id}` with the same token, every one to two
    seconds, while `status` is `running`.
 3. When `status` is `ok` or `awaiting_consent`, the body holds the finished
    turn: the same fields as the `POST /chat` response, plus `turn_id`.
+
+While a turn runs, `progress` lists its steps so far, oldest first: each tool
+the turn has called, by the tool's MCP title (for example "Get saved payees").
+A tool without a title is shown as "Working on your request". The steps are
+what the agent did, not the model's reasoning.
 
 Answers to forms are sent the same way: a `POST /chat` with
 `elicitation_response` and `Prefer: respond-async`.

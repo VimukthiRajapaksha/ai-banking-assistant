@@ -20,7 +20,9 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   (thunder-id/thunderid#6872) and not yet deployed to WSO2 Cloud.
 - **Blocks:** payments and passkey enrolment on WSO2 Cloud. Local runs are not
   affected.
-- **When the fix is deployed:** regenerate the flow secrets of `apex-mcp-client`
+- **Workaround in place:** the cloud MCP server runs with `MCP_READ_ONLY=true`,
+  so the assistant doesn't offer payments and says they aren't available.
+- **When the fix is deployed:** set `MCP_READ_ONLY=false`, regenerate the flow secrets of `apex-mcp-client`
   and `apex-security-client`, put the new values in the MCP server's and the
   agent's settings, and re-enrol passkeys.
 
@@ -62,11 +64,12 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   A hard block needs a classifier guardrail, which needs an external moderation
   service.
 
-## Account numbers appear in replies
+## The model may fill in a payment reason
 
-- **What:** account numbers are masked before the model provider sees them, and
-  restored in the reply. Customers see full account numbers, and the rule-check
-  monitor flags those replies.
+- **What:** asked to pay a payee whose type suggests a purpose (a utility),
+  the model sometimes passes a reason the customer didn't give, about 1 run
+  in 10. The confirmation form shows the reason, and the customer can change it
+  before approving.
 
 ## Related
 
