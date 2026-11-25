@@ -17,6 +17,7 @@ to use as the exchange's subject.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import secrets
 from urllib.parse import urlparse
@@ -24,6 +25,8 @@ from urllib.parse import urlparse
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from opentelemetry import trace
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelRequest, ModelResponse, ToolCallPart, ToolReturnPart, UserPromptPart
@@ -40,11 +43,12 @@ from ai_banking_agent.identity.token_exchange import (
 from ai_banking_agent.identity.token_verifier import CustomerTokenVerifier
 from ai_banking_agent.mcp_client import ConsentRequired, call_tool, turn_connection
 from ai_banking_agent.security import build_router as build_security_router
-from ai_banking_agent.sessions import ElicitationResponse, SessionStore
+from ai_banking_agent.sessions import ChatTurn, ElicitationResponse, SessionStore, TurnInProgress, TurnStore
 from ai_banking_agent.settings import get_settings
 from ai_banking_agent.telemetry import hold_turn_for_answer, instrument_app, record_turn, release_turn
 
 logger = logging.getLogger(__name__)
+tracer = trace.get_tracer(__name__)
 
 
 class ElicitationAnswer(BaseModel):
@@ -79,6 +83,29 @@ class ChatResponse(BaseModel):
     status: str  # "ok" | "awaiting_consent"
     # Set when status is awaiting_consent -- the form the UI should render.
     elicitation: ConsentForm | None = None
+
+
+class TurnResponse(ChatResponse):
+    """A background turn, as a polling client sees it.
+
+    While the turn runs, `status` is "running" and `reply` is empty; once it
+    is done, the fields are exactly the ChatResponse the turn produced.
+    """
+
+    turn_id: str
+    reply: str = ""
+    status: str  # "running" | "ok" | "awaiting_consent"
+
+
+def _wants_async(request: Request) -> bool:
+    """Whether the client asked for the turn to run in the background.
+
+    `Prefer: respond-async` (RFC 7240): a client that can poll asks for it, and
+    every other client keeps the plain request-response /chat. Opt-in, so the
+    synchronous contract is unchanged for anyone who does not ask.
+    """
+    preferences = request.headers.get("prefer", "")
+    return any(p.strip().lower() == "respond-async" for p in preferences.split(","))
 
 
 def _root_cause(exc: BaseException) -> BaseException:
@@ -187,6 +214,10 @@ def build_app() -> FastAPI:
         settings.llm.api_key_header,
     )
     session_store = SessionStore()
+    turn_store = TurnStore()
+    # Strong references to running background turns: the event loop keeps
+    # only weak ones, so an unreferenced task can be collected mid-turn.
+    background_turns: set[asyncio.Task] = set()
 
     app = FastAPI(title="AI Banking Agent")
     # Every inbound request and outbound httpx call becomes a span, with
@@ -200,12 +231,13 @@ def build_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[f"{origin.scheme}://{origin.netloc}"],
-        allow_methods=["POST"],
+        allow_methods=["GET", "POST"],
         # traceparent/baggage are sent by the browser on every call, so they
         # must be allowed here or the preflight fails and the request never
         # reaches this service -- which shows up as an opaque NetworkError in
         # the UI, with nothing logged here to explain it.
-        allow_headers=["Authorization", "Content-Type", "traceparent", "tracestate", "baggage"],
+        allow_headers=["Authorization", "Content-Type", "Prefer", "traceparent", "tracestate", "baggage"],
+        expose_headers=["Location", "Preference-Applied"],
     )
 
     # Passkey enrolment. Separate module because it is the one thing here that
@@ -228,9 +260,25 @@ def build_app() -> FastAPI:
         )
     )
 
-    @app.post("/chat", response_model=ChatResponse)
-    async def chat(req: ChatRequest, request: Request) -> ChatResponse:
-        response = await _chat(req, request)
+    def _subject(subject_token: str) -> str:
+        # Unverified decode: the gateway in front of this service has already
+        # validated the signature. Used only to bind the session to an identity,
+        # never to make an authorization decision.
+        subject = decode_claims(subject_token).get("sub") or ""
+        if not subject:
+            raise HTTPException(status_code=401, detail="Token has no subject")
+        return subject
+
+    def _session(session_id: str, subject: str):
+        try:
+            return session_store.get_or_create(session_id, subject)
+        except PermissionError:
+            logger.warning("Rejected session replay under a different subject")
+            raise HTTPException(status_code=403, detail="Session does not belong to this user") from None
+
+    async def _answer(req: ChatRequest, subject_token: str) -> ChatResponse:
+        """Run one turn and record it on the current span."""
+        response = await _chat(req, subject_token)
         record_turn(req.message or "", response.reply, final=response.status != "awaiting_consent")
         if response.status == "awaiting_consent":
             hold_turn_for_answer()
@@ -238,22 +286,79 @@ def build_app() -> FastAPI:
             release_turn()
         return response
 
-    async def _chat(req: ChatRequest, request: Request) -> ChatResponse:
+    async def _run_in_background(turn: ChatTurn, req: ChatRequest, subject_token: str) -> None:
+        """Run a turn to completion and park its response for the poller.
+
+        Its own span: the request that started it has already answered, and
+        the turn's model and tool calls should hang under something that
+        lasts as long as they do. The task inherits the request's trace
+        context, so the span joins the same trace.
+        """
+        with tracer.start_as_current_span("chat turn"):
+            try:
+                response = await _answer(req, subject_token)
+            except HTTPException as exc:
+                response = ChatResponse(session_id=turn.session_id, reply=str(exc.detail), status="ok")
+            except Exception as exc:
+                cause = _root_cause(exc)
+                logger.warning("background turn failed: %s: %s", type(cause).__name__, cause, exc_info=cause)
+                response = ChatResponse(session_id=turn.session_id, reply=_user_facing(cause), status="ok")
+        turn.finish(response)
+
+    @app.post(
+        "/chat",
+        response_model=ChatResponse,
+        responses={202: {"model": TurnResponse, "description": "Turn started in the background (Prefer: respond-async)"}},
+    )
+    async def chat(req: ChatRequest, request: Request):
         subject_token = _bearer_token(request)
+        if not _wants_async(request):
+            return await _answer(req, subject_token)
+
+        # Everything that can refuse the request is checked before the turn
+        # starts, so a refusal is an HTTP status, not a turn that fails later.
+        session_id = req.session_id or secrets.token_urlsafe(16)
+        subject = _subject(subject_token)
+        _session(session_id, subject)
+        try:
+            turn = turn_store.start(session_id, subject)
+        except TurnInProgress:
+            raise HTTPException(status_code=409, detail="A turn is already running in this session") from None
+
+        task = asyncio.create_task(
+            _run_in_background(turn, req.model_copy(update={"session_id": session_id}), subject_token)
+        )
+        background_turns.add(task)
+        task.add_done_callback(background_turns.discard)
+        logger.info("Chat turn started in the background")
+        body = TurnResponse(turn_id=turn.turn_id, session_id=session_id, status="running")
+        return JSONResponse(
+            status_code=202,
+            content=body.model_dump(by_alias=True),
+            headers={"Location": f"/chat/turns/{turn.turn_id}", "Preference-Applied": "respond-async"},
+        )
+
+    @app.get("/chat/turns/{turn_id}", response_model=TurnResponse)
+    async def chat_turn(turn_id: str, request: Request) -> TurnResponse:
+        """The state of a background turn: running, or its finished response."""
+        turn = turn_store.get(turn_id, _subject(_bearer_token(request)))
+        if turn is None:
+            raise HTTPException(status_code=404, detail="No such turn")
+        if turn.running:
+            return TurnResponse(turn_id=turn.turn_id, session_id=turn.session_id, status="running")
+        done: ChatResponse = turn.response
+        return TurnResponse(
+            turn_id=turn.turn_id,
+            session_id=done.session_id,
+            reply=done.reply,
+            status=done.status,
+            elicitation=done.elicitation,
+        )
+
+    async def _chat(req: ChatRequest, subject_token: str) -> ChatResponse:
         session_id = req.session_id or secrets.token_urlsafe(16)
         logger.info("Chat request received")
-
-        # Unverified decode: the gateway in front of this service has already
-        # validated the signature. Used only to bind the session to an identity,
-        # never to make an authorization decision.
-        subject = decode_claims(subject_token).get("sub") or ""
-        if not subject:
-            raise HTTPException(status_code=401, detail="Token has no subject")
-        try:
-            runtime = session_store.get_or_create(session_id, subject)
-        except PermissionError:
-            logger.warning("Rejected session replay under a different subject")
-            raise HTTPException(status_code=403, detail="Session does not belong to this user") from None
+        runtime = _session(session_id, _subject(subject_token))
 
         answered_tool = None
         if req.elicitation_response is not None:

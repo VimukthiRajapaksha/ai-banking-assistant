@@ -67,6 +67,17 @@ paths:
     post:
       summary: Send a message, or answer a consent or step-up form, in a conversation
       operationId: chat_chat_post
+      parameters:
+      - name: Prefer
+        in: header
+        required: false
+        description: '`respond-async` (RFC 7240) runs the turn in the background:
+          the response is 202 with a turn id, and the result is read from
+          `GET /chat/turns/{turn_id}`. Without it, the response is the finished
+          turn.'
+        schema:
+          type: string
+          example: respond-async
       requestBody:
         content:
           application/json:
@@ -80,6 +91,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ChatResponse'
+        '202':
+          description: Turn started in the background (Prefer respond-async)
+          headers:
+            Location:
+              description: Where to poll for the turn
+              schema:
+                type: string
+            Preference-Applied:
+              schema:
+                type: string
+                example: respond-async
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResponse'
+        '409':
+          description: A turn is already running in this session
         '422':
           description: Validation Error
           content:
@@ -90,6 +118,38 @@ paths:
       - customerToken:
         - apex:agent:chat:write
       description: 'Requires scope: apex:agent:chat:write.'
+  /chat/turns/{turn_id}:
+    get:
+      summary: Read a background turn
+      description: 'The turn''s status while it runs, then its finished response.
+        Only the customer who started the turn can read it; any other caller gets
+        404. Results are kept for 5 minutes. Requires scope: apex:agent:chat:write.'
+      operationId: chat_turn_chat_turns__turn_id__get
+      parameters:
+      - name: turn_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Turn Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnResponse'
+        '404':
+          description: No such turn, or not this caller's
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - customerToken:
+        - apex:agent:chat:write
 components:
   schemas:
     ChatRequest:
@@ -131,6 +191,34 @@ components:
       - reply
       - status
       title: ChatResponse
+    TurnResponse:
+      description: A background turn. While it runs, status is `running` and reply
+        is empty; once done, the fields are the turn's ChatResponse.
+      properties:
+        session_id:
+          type: string
+          title: Session Id
+        turn_id:
+          type: string
+          title: Turn Id
+        reply:
+          type: string
+          title: Reply
+          default: ''
+        status:
+          type: string
+          enum: [running, ok, awaiting_consent]
+          title: Status
+        elicitation:
+          anyOf:
+          - $ref: '#/components/schemas/ConsentForm'
+          - type: 'null'
+      type: object
+      required:
+      - session_id
+      - turn_id
+      - status
+      title: TurnResponse
     ConsentForm:
       properties:
         key:

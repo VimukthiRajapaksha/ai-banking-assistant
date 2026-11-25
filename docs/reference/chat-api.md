@@ -2,12 +2,12 @@
 title: Chat API
 description: The agent's HTTP API — the /chat endpoint, consent forms, and the passkey enrolment relay.
 audience: [developers, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-11-25
 ---
 
 # Chat API
 
-The banking agent (`agents/banking-assistant`) serves three HTTP endpoints. The
+The banking agent (`agents/banking-assistant`) serves four HTTP endpoints. The
 bank portal calls them from the browser with the customer's access token.
 
 The machine-readable contract is
@@ -18,6 +18,7 @@ describes how it is regenerated.
 | Method | Path | Purpose | Token handling |
 |---|---|---|---|
 | `POST` | `/chat` | Send a message, or answer a form | Forwarded, not verified |
+| `GET` | `/chat/turns/{turn_id}` | Read a turn that runs in the background | Subject read, not verified |
 | `POST` | `/security/passkey/start` | Start passkey enrolment | Verified by the agent |
 | `POST` | `/security/passkey/finish` | Finish passkey enrolment | Verified by the agent |
 
@@ -37,7 +38,7 @@ it to do that, and uses the token only as the subject of a token exchange. The
 
 | Endpoint | Required scope |
 |---|---|
-| `/chat` | `apex:agent:chat:write` |
+| `/chat`, `/chat/turns/{turn_id}` | `apex:agent:chat:write` |
 | `/security/passkey/*` | None beyond audience `urn:apex`. The agent verifies the token itself. |
 
 See [Scopes and roles](scopes-and-roles.md) and
@@ -108,6 +109,39 @@ again. The agent forwards the answer unchanged; it never answers a form itself.
 
 An answer whose `key` the session did not ask for is ignored.
 
+### Background turns
+
+A turn can take longer than a gateway allows a single request to run (15
+seconds on WSO2 Cloud). To avoid that limit, ask for the turn to run in the
+background with the `Prefer: respond-async` header
+([RFC 7240](https://www.rfc-editor.org/rfc/rfc7240)), then poll for the result.
+Without the header, `/chat` answers with the finished turn, as described above.
+
+1. Send `POST /chat` with `Prefer: respond-async`. The agent checks the token
+   and session, starts the turn, and answers at once with `202 Accepted`,
+   `Location: /chat/turns/{turn_id}`, `Preference-Applied: respond-async`, and
+   a body:
+
+   ```json
+   {"session_id": "…", "turn_id": "…", "status": "running", "reply": "", "elicitation": null}
+   ```
+
+2. Poll `GET /chat/turns/{turn_id}` with the same token, every one to two
+   seconds, while `status` is `running`.
+3. When `status` is `ok` or `awaiting_consent`, the body holds the finished
+   turn: the same fields as the `POST /chat` response, plus `turn_id`.
+
+Answers to forms are sent the same way: a `POST /chat` with
+`elicitation_response` and `Prefer: respond-async`.
+
+| Property | Value |
+|---|---|
+| Ownership | A turn belongs to the `sub` of the token that started it. Any other caller gets `404`. |
+| Concurrency | One running turn per session. A second `POST` gets `409`. |
+| Result retention | 5 minutes after the turn finishes. |
+| Running limit | A turn still running after 10 minutes is abandoned. |
+| Storage | In the agent's memory, like sessions. |
+
 ### Sessions
 
 | Property | Value |
@@ -124,6 +158,8 @@ An answer whose `key` the session did not ask for is ignored.
 | `401` | `Missing bearer token` | No bearer token in either header. |
 | `401` | `Token has no subject` | The token has no `sub` claim. |
 | `403` | `Session does not belong to this user` | `session_id` was created under a different `sub`. |
+| `404` | `No such turn` | `GET /chat/turns/{turn_id}`: the turn does not exist, expired, or belongs to another `sub`. |
+| `409` | `A turn is already running in this session` | `POST /chat` with `Prefer: respond-async` while the session's previous turn is still running. |
 | `422` | Validation errors | The body does not match the request schema. |
 
 Failures inside a turn return `200` with `status: ok` and an explanatory
@@ -142,9 +178,11 @@ its tools.
 
 ### CORS
 
-The agent allows the origin in `AGENT_FRONTEND__ORIGIN`, method `POST`, and the
-headers `Authorization`, `Content-Type`, `traceparent`, `tracestate` and
-`baggage`.
+The agent allows the origin in `AGENT_FRONTEND__ORIGIN`, methods `GET` and
+`POST`, and the headers `Authorization`, `Content-Type`, `Prefer`,
+`traceparent`, `tracestate` and `baggage`. It exposes `Location` and
+`Preference-Applied` to the browser. A gateway in front of the agent needs the
+same settings.
 
 ## POST /security/passkey/start
 

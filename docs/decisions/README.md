@@ -22,5 +22,6 @@ change the decision, add a new record that supersedes it.
 | [0006](0006-mcp-through-proxy.md) | The agent reaches the MCP server through an MCP proxy | Accepted |
 | [0007](0007-guardrails-on-agent-binding.md) | Guardrails on the agent's model binding, not the provider | Accepted |
 | [0008](0008-agent-bypass-accepted.md) | Accept that the agent can exchange for bank scopes | Accepted |
+| [0009](0009-background-chat-turns.md) | Run chat turns in the background when the client asks | Accepted |
 
 To add a record, copy [template.md](template.md) to the next number.

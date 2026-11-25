@@ -9,6 +9,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Background chat turns: `POST /chat` with `Prefer: respond-async` returns `202`
+  and the result is read from `GET /chat/turns/{turn_id}`, so a slow turn is no
+  longer cut by a gateway's route timeout.
 - Consent portal: customers review, approve and withdraw consents.
 - Consents stored in Asgardeo Consent Management v2 instead of OpenFGC.
 - The agent reaches the MCP server through an MCP proxy with per-tool scope checks.
