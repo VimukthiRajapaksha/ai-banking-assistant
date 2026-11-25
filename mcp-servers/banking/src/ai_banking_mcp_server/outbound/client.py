@@ -1,4 +1,4 @@
-"""Shared authenticated HTTP client for the bank's resource APIs."""
+"""Shared HTTP client for the bank's resource APIs."""
 
 from __future__ import annotations
 
@@ -28,11 +28,14 @@ async def request(
     method: str,
     url: str,
     *,
-    bank_token: BankToken,
+    bank_token: BankToken | None,
     json: dict | None = None,
     verify_tls: bool = True,
 ) -> dict | list:
-    """Make an authenticated request to a bank resource API and return the parsed JSON body.
+    """Make a request to a bank resource API and return the parsed JSON body.
+
+    `bank_token` is None only for the bank's public resources, which a token
+    would wrongly suggest were the customer's.
 
     Only the call's metadata is logged, never the response body: these
     endpoints return account/payment data, which must not end up in logs.
@@ -43,7 +46,10 @@ async def request(
                 method,
                 url,
                 json=json,
-                headers={"Authorization": f"{bank_token.token_type} {bank_token.access_token}"},
+                headers=(
+                    {"Authorization": f"{bank_token.token_type} {bank_token.access_token}"}
+                    if bank_token is not None else {}
+                ),
             )
     except httpx.HTTPError as exc:
         raise BankApiError(f"{method} {url} failed: {exc}") from exc

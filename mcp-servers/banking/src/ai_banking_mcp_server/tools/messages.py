@@ -1,4 +1,7 @@
-"""Tool results that report a failure, written for the model that reads them.
+"""Tool execution errors, written for the model that reads them.
+
+Raised as `ToolError`, so the client receives each as an execution error
+(`isError: true`) rather than as a result that happens to be bad news.
 
 Each one says what happened, whether anything changed at the bank, and what to
 do next -- the model acts on these, so an opaque code or a URL leaves it

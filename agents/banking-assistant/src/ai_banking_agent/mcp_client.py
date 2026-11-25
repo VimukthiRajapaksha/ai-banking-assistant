@@ -229,8 +229,10 @@ async def call_tool(server_url: str, tool_name: str, runtime: SessionRuntime, ar
 
     runtime.mcp_request_state.pop(tool_name, None)
     runtime.pending_arguments.pop(tool_name, None)
-    # A tool completed, so consent now exists for this session.
-    runtime.needs_plan = False
+    if not result.is_error:
+        # A tool completed, so consent now exists for this session. An error
+        # proves nothing about consent: it may be the customer declining it.
+        runtime.needs_plan = False
     texts = [c.text for c in result.content if isinstance(c, TextContent)]
     logger.debug("MCP tool %s returned %d content block(s)", tool_name, len(result.content))
     return "\n".join(texts) if texts else "(tool returned no content)"

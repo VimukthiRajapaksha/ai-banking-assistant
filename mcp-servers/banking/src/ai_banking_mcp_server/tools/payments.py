@@ -38,6 +38,7 @@ from typing import Annotated
 
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import (
     ElicitRequest,
     ElicitRequestFormParams,
@@ -72,6 +73,7 @@ from ai_banking_mcp_server.state import (
 from ai_banking_mcp_server.tools import messages
 from ai_banking_mcp_server.tools.catalog import CATALOG, MAKE_PAYMENT
 from ai_banking_mcp_server.tools.consent_gate import agent_actor_token
+from ai_banking_mcp_server.tools.results import Payment
 
 logger = logging.getLogger(__name__)
 audit = logging.getLogger("ai_banking_mcp_server.audit")
@@ -90,7 +92,7 @@ PASSKEY_CHALLENGE_KEY = "passkey_challenge"
 #: Property the browser puts the signed WebAuthn assertion back into.
 PASSKEY_RESPONSE_KEY = "passkey_response"
 
-#: Results the model reads when a payment stops short. Each says that no money
+#: Errors the model reads when a payment stops short. Each says that no money
 #: moved, because "did it go through?" is the first thing a customer asks, and
 #: what to do next, because a reflexive retry here is a second payment.
 PAYMENT_DECLINED = (
@@ -424,7 +426,7 @@ def register(
                 "is for, and leave it empty when they have not. An empty reason is shown as no reference."
             ),
         )] = "",
-    ) -> dict | str | InputRequiredResult:
+    ) -> Payment | InputRequiredResult:
         """Send money from the customer's account to one of their saved payees.
 
         Moves real money and cannot be undone. Each call is exactly one
@@ -438,19 +440,20 @@ def register(
         steps happen outside this conversation, and only the outcome is
         returned.
 
-        On success, returns the bank's payment record: `paymentId`, `status`,
-        `payee`, `amount`, `reference`, `debtorAccount` (the account paid
-        from), `balanceAfter`, `currency` and `executedAt`. Otherwise returns a
-        message stating whether a payment was made and what to do next.
+        On success, returns the payment: `paymentId` (the bank's reference),
+        `status`, `payee`, `amount`, `reference`, `paidFrom` (the name of the
+        account paid from), `balanceAfter` (that account's new balance),
+        `currency` and `executedAt`. Otherwise returns an error stating whether
+        a payment was made and what to do next.
         """
         if not payee or not amount:
-            return (
+            raise ToolError(
                 "No payment was made: both payee and amount are required. Ask the customer for "
                 "whichever is missing, then call make_payment again."
             )
         normalised = normalise_amount(amount)
         if normalised is None:
-            return (
+            raise ToolError(
                 f"No payment was made: '{amount}' is not a valid amount. Pass a positive number with at "
                 'most two decimal places, such as "100" or "1250.50". If you are unsure what the customer '
                 "meant, ask them."
@@ -461,17 +464,17 @@ def register(
             subject, actor, client_id, username, scopes = _identity()
         except SessionKeyError as exc:
             logger.warning("Refusing make_payment: %s", exc)
-            return messages.NO_SESSION
+            raise ToolError(messages.NO_SESSION)
 
         requirement = CATALOG[MAKE_PAYMENT]
         if requirement.mcp_scope and requirement.mcp_scope not in scopes:
             logger.warning("Refusing make_payment: token lacks %s", requirement.mcp_scope)
-            return messages.missing_scope(requirement.mcp_scope)
+            raise ToolError(messages.missing_scope(requirement.mcp_scope))
         if not username:
             # Without it the step-up cannot name whose authentication counts,
             # and guessing would be the whole vulnerability.
             logger.warning("Refusing make_payment: token carries no username claim")
-            return (
+            raise ToolError(
                 "No payment was made: this sign-in cannot be used to confirm the customer's identity. "
                 "Do not retry. Tell the customer to sign out, sign in again, and then ask for the payment again."
             )
@@ -484,12 +487,12 @@ def register(
                     round_ = await step_up_client.begin(username)
                 except StepUpError as exc:
                     logger.warning("Could not start the payment step-up: %s", exc)
-                    return (
+                    raise ToolError(
                         "No payment was made: identity confirmation could not be started because of a "
                         "temporary problem. Tell the customer, and call make_payment again only if they ask to retry."
                     )
                 if round_.mode == "password" and settings.stepup.require_passkey:
-                    return PASSKEY_REQUIRED
+                    raise ToolError(PASSKEY_REQUIRED)
                 logger.info("Payment step-up started (mode=%s payee=%s)", round_.mode, payee)
                 return _step_up_form(round_, payee=payee, amount=amount, state={
                     "stage": "stepup", "mode": round_.mode,
@@ -500,27 +503,27 @@ def register(
             if stage.get("stage") == "stepup":
                 answer = _answer(ctx, STEP_UP_KEY)
                 if answer is None:
-                    return (
+                    raise ToolError(
                         "No payment was made yet: the customer has not finished confirming their identity. "
                         "Wait for them to finish; do not call make_payment again in the meantime."
                     )
                 if answer.get("action") != "accept":
                     audit.info("DECLINED payment step-up subject=%s payee=%s", subject, payee)
-                    return PAYMENT_DECLINED
+                    raise ToolError(PAYMENT_DECLINED)
                 content = answer.get("content") or {}
                 state = StepUpState(execution_id=stage.get("exec", ""), challenge_token=stage.get("chal", ""))
 
                 if stage.get("mode") == "passkey":
                     signed = content.get(PASSKEY_RESPONSE_KEY)
                     if not signed:
-                        return (
+                        raise ToolError(
                         "No payment was made: the confirmation from the customer's device did not arrive. "
                         "Tell them it did not go through, and call make_payment again only if they ask to retry."
                     )
                     try:
                         inputs = json.loads(signed)
                     except ValueError:
-                        return (
+                        raise ToolError(
                             "No payment was made: the confirmation from the customer's device could not be read. "
                             "Tell them it did not go through, and call make_payment again only if they ask to retry."
                         )
@@ -528,7 +531,7 @@ def register(
                 else:
                     password = content.get("password")
                     if not password:
-                        return (
+                        raise ToolError(
                             "No payment was made: the customer did not enter their password. Tell them a payment "
                             "needs it, and call make_payment again only if they ask to retry."
                         )
@@ -539,7 +542,7 @@ def register(
                     round_ = await step_up_client.submit(state, inputs, action_id=action_id)
                 except StepUpError as exc:
                     logger.warning("Payment step-up failed: %s", exc)
-                    return (
+                    raise ToolError(
                         "No payment was made: the customer's identity could not be confirmed (for example, a "
                         "wrong password or a cancelled device prompt). Tell them, and call make_payment again "
                         "only if they ask to retry."
@@ -550,7 +553,7 @@ def register(
                     # for a password instead. Same question, next round.
                     logger.info("Payment step-up continuing (mode=%s)", round_.mode)
                     if round_.mode == "password" and settings.stepup.require_passkey:
-                        return PASSKEY_REQUIRED
+                        raise ToolError(PASSKEY_REQUIRED)
                     return _step_up_form(round_, payee=payee, amount=amount, state={
                         "stage": "stepup", "mode": round_.mode,
                         "exec": round_.state.execution_id, "chal": round_.state.challenge_token,
@@ -564,14 +567,14 @@ def register(
                         "REJECTED payment step-up: assertion subject=%s does not match token subject=%s",
                         assertion_subject(assertion), subject,
                     )
-                    return (
+                    raise ToolError(
                         "No payment was made: the identity confirmed belongs to someone other than the signed-in "
                         "customer. Do not retry. Tell the customer the confirmation did not match their sign-in."
                     )
                 used = authenticators(assertion)
                 step_up_label = ",".join(used) if used else "passkey"
                 if settings.stepup.require_passkey and "CredentialsAuthenticator" in used:
-                    return PASSKEY_REQUIRED
+                    raise ToolError(PASSKEY_REQUIRED)
                 audit.info(
                     "STEP-UP OK subject=%s payee=%s amount=%s via=%s", subject, payee, amount, step_up_label
                 )
@@ -590,7 +593,7 @@ def register(
                     )
                 except ConsentServiceError as exc:
                     logger.warning("Could not create the payment authorization: %s", exc)
-                    return PAYMENT_SERVICE_DOWN
+                    raise ToolError(PAYMENT_SERVICE_DOWN)
 
                 accounts = await _fundable_accounts(
                     settings=settings, actor_chain=actor_chain, ctx=ctx, token_cache=token_cache, key=key
@@ -603,17 +606,17 @@ def register(
 
             # ---------------------------------------------------------- round 3
             if stage.get("stage") != "confirm":
-                return PAYMENT_APPROVAL_STALE
+                raise ToolError(PAYMENT_APPROVAL_STALE)
 
             answer = _answer(ctx, AUTHORIZATION_KEY)
             if answer is None:
-                return (
+                raise ToolError(
                     "No payment was made yet: the customer has not answered the payment approval. "
                     "Wait for them; do not call make_payment again in the meantime."
                 )
             consent_id = stage.get("consent")
             if not consent_id:
-                return PAYMENT_APPROVAL_STALE
+                raise ToolError(PAYMENT_APPROVAL_STALE)
             try:
                 record = await consent_client.get(consent_id)
                 if record.subject != subject or record.actor != actor:
@@ -621,20 +624,20 @@ def register(
                         "REJECTED payment consent=%s: answer from subject=%s actor=%s does not own it",
                         consent_id, subject, actor,
                     )
-                    return (
+                    raise ToolError(
                         "No payment was made: the approval sent with this request belongs to a different "
                         "session and was rejected. Do not retry. Tell the customer to ask for the payment again."
                     )
                 if answer.get("action") != "accept":
                     audit.info("DECLINED payment consent=%s subject=%s", consent_id, subject)
-                    return PAYMENT_DECLINED
+                    raise ToolError(PAYMENT_DECLINED)
                 content = answer.get("content") or {}
                 if content.get("approve") is False:
                     audit.info("DECLINED payment consent=%s subject=%s", consent_id, subject)
-                    return PAYMENT_DECLINED
+                    raise ToolError(PAYMENT_DECLINED)
                 account_id = content.get("accountId")
                 if not account_id:
-                    return (
+                    raise ToolError(
                         "No payment was made: the customer approved without choosing an account to pay from. "
                         "Tell them, and if they still want the payment, call make_payment again so they can pick "
                         "an account on a new approval card."
@@ -652,13 +655,13 @@ def register(
                 )
             except ConsentServiceError as exc:
                 logger.warning("Consent service unavailable: %s", exc)
-                return PAYMENT_SERVICE_DOWN
+                raise ToolError(PAYMENT_SERVICE_DOWN)
 
             bank_token = await _payment_token(
                 settings=settings, actor_chain=actor_chain, ctx=ctx, requirement=requirement
             )
             if isinstance(bank_token, str):
-                return (
+                raise ToolError(
                     "No payment was made: the bank did not grant access to make it. Tell the customer to try "
                     "again shortly; do not retry in this turn."
                 )
@@ -673,23 +676,23 @@ def register(
         except BankApiError as exc:
             logger.warning("Payment call failed: %s", exc)
             if exc.status == 409:
-                return (
+                raise ToolError(
                     "No new payment was made: this approval had already been used, so the payment may already "
                     "have gone through. Do not call make_payment again. Tell the customer it may already have "
                     "been paid and suggest they check their recent transactions before asking again."
                 )
             if exc.status == 422:
-                return (
+                raise ToolError(
                     f"No payment was made: the chosen account does not have enough money for {amount}. "
                     "Tell the customer; if they want, call make_payment again so they can pick another "
                     "account or pay a smaller amount."
                 )
             if exc.status in (400, 401, 403, 404):
-                return (
+                raise ToolError(
                     "No payment was made: the bank rejected the request. Do not retry with the same details. "
                     "Tell the customer the payment did not go through."
                 )
-            return (
+            raise ToolError(
                 "The bank did not confirm this payment, so whether it went through is unknown. Do not call "
                 "make_payment again: a retry could pay twice. Tell the customer, and suggest checking their "
                 "recent transactions before trying again."
@@ -700,4 +703,12 @@ def register(
         # used approval sitting ACTIVE in the customer's consent portal, where
         # it reads as a standing permission they never granted.
         await consent_client.revoke(str(consent_id), user_id=subject)
-        return result
+        # The account by its name, which is what the customer calls it; the
+        # bank's record carries only its id.
+        paid_from = next((a for a in funding if str(a.get("id")) == str(account_id)), {})
+        return Payment(
+            paymentId=result["paymentId"], status=result["status"], payee=result["payee"],
+            amount=str(result["amount"]), reference=result.get("reference") or None,
+            paidFrom=str(paid_from.get("name") or account_id), balanceAfter=result["balanceAfter"],
+            currency=result["currency"], executedAt=result["executedAt"],
+        )

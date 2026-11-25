@@ -26,7 +26,6 @@ GET_ACCOUNTS = "get_accounts"
 GET_TRANSACTIONS = "get_transactions"
 GET_PAYEES = "get_payees"
 MAKE_PAYMENT = "make_payment"
-VIEW_CARD_PROMOTIONS = "view_card_promotions"
 
 
 @dataclass(frozen=True)
@@ -50,7 +49,6 @@ RESTRICTED_PERMISSIONS: frozenset[str] = frozenset(
 )
 
 CATALOG: dict[str, ToolRequirement] = {
-    VIEW_CARD_PROMOTIONS: ToolRequirement(mcp_scope="", bank_scope="", permissions=frozenset()),
     GET_ACCOUNTS: ToolRequirement(
         mcp_scope="apex:mcp:accounts:read",
         bank_scope="apex:bank:accounts:read apex:bank:accounts:balances:read",

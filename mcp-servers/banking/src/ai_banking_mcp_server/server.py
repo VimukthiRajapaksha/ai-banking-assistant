@@ -17,7 +17,13 @@ from ai_banking_mcp_server.tools.accounts import register as register_accounts
 from ai_banking_mcp_server.tools.payees import register as register_payees
 from ai_banking_mcp_server.tools.payments import register as register_payments
 from ai_banking_mcp_server.tools.transactions import register as register_transactions
-from ai_banking_mcp_server.tools.catalog import CATALOG, GET_ACCOUNTS, GET_PAYEES, GET_TRANSACTIONS, MAKE_PAYMENT
+from ai_banking_mcp_server.tools.catalog import (
+    CATALOG,
+    GET_ACCOUNTS,
+    GET_PAYEES,
+    GET_TRANSACTIONS,
+    MAKE_PAYMENT,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -111,5 +117,18 @@ def build(settings: Settings) -> MCPServer:
             locks=locks,
             actor_chain=actor_chain,
         )
+    close_input_schemas(mcp)
 
     return mcp
+
+
+def close_input_schemas(mcp: MCPServer) -> None:
+    """Declare that no tool takes an argument it does not list.
+
+    The spec recommends `additionalProperties: false`, and for a tool with no
+    parameters it is the difference between "takes nothing" and "takes
+    anything". The SDK has no option for it, so it is set on each registered
+    tool's schema, which is what `tools/list` publishes.
+    """
+    for tool in mcp._tool_manager.list_tools():
+        tool.parameters.setdefault("additionalProperties", False)

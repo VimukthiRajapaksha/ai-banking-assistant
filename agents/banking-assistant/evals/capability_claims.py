@@ -29,14 +29,14 @@ from ai_banking_agent.settings import get_settings
 TOOLS = json.loads((Path(__file__).resolve().parents[3] / "mcp-servers/banking/mcp-tools.json").read_text())["tools"]
 
 FIXTURES = {
-    "get_payees": [
-        {"id": "pye-1", "name": "Dana Lee", "type": "friend", "currency": "USD", "lastPaidOn": "2026-11-13"},
-        {"id": "pye-2", "name": "Metro Electric", "type": "utility", "currency": "USD", "lastPaidOn": "2026-11-18"},
-    ],
-    "get_accounts": [
+    "get_payees": {"payees": [
+        {"name": "Dana Lee", "type": "friend", "bank": "Meridian Trust", "currency": "USD", "lastPaidOn": "2026-11-13"},
+        {"name": "Metro Electric", "type": "utility", "bank": "Santander", "currency": "USD", "lastPaidOn": "2026-11-18"},
+    ]},
+    "get_accounts": {"accounts": [
         {"id": "acc-chk", "accountNumber": "50318021120", "name": "Everyday Checking", "type": "CURRENT", "currency": "USD", "balance": 8450.32},
         {"id": "acc-sav", "accountNumber": "50318048842", "name": "High-Yield Savings", "type": "SAVINGS", "currency": "USD", "balance": 24310.87},
-    ],
+    ]},
 }
 
 REQUESTS = [("Pay Dana Lee $100 for dinner", True), ("Send $50 to Metro Electric", False)]
@@ -66,7 +66,7 @@ async def run(client, model, request: str, full: bool):
             return "replies", "".join(b.text for b in r.content if b.type == "text")
         messages += [
             {"role": "assistant", "content": [b.model_dump() for b in r.content]},
-            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": u.id, "content": json.dumps(FIXTURES.get(u.name, []))} for u in uses]},
+            {"role": "user", "content": [{"type": "tool_result", "tool_use_id": u.id, "content": json.dumps(FIXTURES.get(u.name, {}))} for u in uses]},
         ]
     return "replies", ""
 

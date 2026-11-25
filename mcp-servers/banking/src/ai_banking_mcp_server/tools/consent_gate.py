@@ -4,8 +4,9 @@ Extracted so each tool states only what it needs -- its catalog entry -- and
 the rules about who may grant what live in exactly one place.
 
 The contract: return a `Gate` carrying a usable bank token, or an
-`InputRequiredResult` asking the user for consent, or a plain string explaining
-why the call cannot proceed. Tools never decide consent themselves.
+`InputRequiredResult` asking the user for consent, or raise `ToolError` with a
+message explaining why the call cannot proceed -- an execution error the client
+sees as one (`isError`), not a result. Tools never decide consent themselves.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from dataclasses import dataclass
 
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.mcpserver import Context
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ElicitRequest, ElicitRequestFormParams, InputRequiredResult
 
 from ai_banking_mcp_server.outbound.actor_chain import ActorChain, ActorChainError
@@ -233,7 +235,7 @@ async def _mint(
     token_cache: BankTokenCache,
     actor_chain: ActorChain,
     agent_token: str | None,
-) -> Gate | str:
+) -> Gate:
     """A bank token for this tool's scope, minted or reused.
 
     Cached per (session, scope-set): a token minted for balances must not be
@@ -264,7 +266,7 @@ async def _mint(
             )
         except BankTokenExchangeError as exc:
             logger.warning("Bank token exchange failed: %s", exc)
-            return messages.BANK_ACCESS_FAILED
+            raise ToolError(messages.BANK_ACCESS_FAILED)
         bank_token = BankToken(
             access_token=exchanged.access_token,
             token_type="Bearer",
@@ -284,20 +286,20 @@ async def clear(
     token_cache: BankTokenCache,
     locks: SessionLocks,
     actor_chain: ActorChain,
-) -> Gate | InputRequiredResult | str:
+) -> Gate | InputRequiredResult:
     """Check scope and consent for `tool`, and mint a narrowly scoped bank token."""
     try:
         key = session_key(ctx)
         subject, actor, scopes = _identity()
     except SessionKeyError as exc:
         logger.warning("Refusing %s: %s", tool, exc)
-        return messages.NO_SESSION
+        raise ToolError(messages.NO_SESSION)
 
     requirement = CATALOG[tool]
     required = permissions_for(tool)
     if requirement.mcp_scope and requirement.mcp_scope not in scopes:
         logger.warning("Refusing %s: token lacks %s", tool, requirement.mcp_scope)
-        return messages.missing_scope(requirement.mcp_scope)
+        raise ToolError(messages.missing_scope(requirement.mcp_scope))
 
     async with locks.for_session(key):
         try:
@@ -319,7 +321,7 @@ async def clear(
                 consent_id = pending_consent_id(ctx)
                 if consent_id is None:
                     logger.warning("Consent answer for %s carried no pending consent", tool)
-                    return messages.STALE_APPROVAL
+                    raise ToolError(messages.STALE_APPROVAL)
                 # The id came back inside a sealed, request-bound requestState,
                 # so it cannot have been read, altered or moved here from
                 # another request. Ownership is re-checked against the consent
@@ -330,10 +332,10 @@ async def clear(
                         "REJECTED consent=%s: answer from subject=%s actor=%s does not own it",
                         consent_id, subject, actor,
                     )
-                    return messages.FOREIGN_APPROVAL
+                    raise ToolError(messages.FOREIGN_APPROVAL)
                 if action != "accept":
                     audit.info("DECLINED consent=%s subject=%s actor=%s", consent_id, subject, actor)
-                    return messages.ACCESS_DECLINED
+                    raise ToolError(messages.ACCESS_DECLINED)
                 # The consent as approved: the update answers with it, so this
                 # request needs no further lookup or validation of it.
                 consent = await consent_client.approve(record=record, user_id=subject)
@@ -367,7 +369,7 @@ async def clear(
                 )
         except ConsentServiceError as exc:
             logger.warning("Consent service unavailable: %s", exc)
-            return messages.CONSENT_SERVICE_DOWN
+            raise ToolError(messages.CONSENT_SERVICE_DOWN)
 
         return await _mint(
             requirement, key=key, settings=settings, token_cache=token_cache,

@@ -4,145 +4,290 @@
   "server": "AI banking MCP server",
   "tools": [
     {
-      "annotations": {
-        "idempotentHint": true,
-        "openWorldHint": true,
-        "readOnlyHint": true
-      },
-      "description": "Return every bank account the signed-in customer holds, with its current balance.\n\n        Returns a list with one object per account: `id` (the account's\n        identifier, which get_transactions takes as `account_id`),\n        `accountNumber` (the number the customer knows the account by), `name`,\n        `type` (for example CURRENT or SAVINGS), `currency` (an ISO 4217 code)\n        and `balance` (a number in that currency). This is the only source of\n        account ids. It does not return transactions or payees.\n\n        Read-only and safe to repeat. Takes no arguments. The customer may\n        first be asked to approve account access; that happens outside this\n        conversation, and later calls in the session reuse the approval.\n        ",
+      "name": "get_accounts",
+      "title": "Get bank accounts",
+      "description": "List the bank accounts the signed-in customer holds, with each one's current balance.\n\n        Use it for questions about the customer's own accounts and balances,\n        and to find an account's `id`, which get_transactions takes as\n        `account_id`; it is the only source of account ids. It returns no\n        transactions and no payees. For accounts and rates the bank offers,\n        rather than ones the customer holds, use get_products.\n\n        Returns `accounts`, one entry per account: `id`, `accountNumber` (the\n        number the customer knows the account by), `name`, `type` (for example\n        CURRENT or SAVINGS), `currency` (an ISO 4217 code) and `balance`.\n\n        Read-only and safe to repeat. The customer may first be asked to\n        approve account access; that happens outside this conversation, and\n        later calls in the session reuse the approval.\n        ",
       "inputSchema": {
         "properties": {},
+        "title": "get_accountsArguments",
         "type": "object",
-        "title": "get_accountsArguments"
+        "additionalProperties": false
       },
-      "name": "get_accounts",
       "outputSchema": {
-        "properties": {
-          "result": {
-            "anyOf": [
-              {
-                "items": {
-                  "additionalProperties": true,
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              {
+        "$defs": {
+          "Account": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "description": "The account's identifier; get_transactions takes it as `account_id`.",
+                "title": "Id",
                 "type": "string"
+              },
+              "accountNumber": {
+                "description": "The number the customer knows the account by.",
+                "title": "Accountnumber",
+                "type": "string"
+              },
+              "name": {
+                "title": "Name",
+                "type": "string"
+              },
+              "type": {
+                "description": "For example CURRENT or SAVINGS.",
+                "title": "Type",
+                "type": "string"
+              },
+              "currency": {
+                "description": "ISO 4217 code.",
+                "title": "Currency",
+                "type": "string"
+              },
+              "balance": {
+                "description": "The current balance, in `currency`.",
+                "title": "Balance",
+                "type": "number"
               }
+            },
+            "required": [
+              "id",
+              "accountNumber",
+              "name",
+              "type",
+              "currency",
+              "balance"
             ],
-            "title": "Result"
+            "title": "Account",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/$defs/Account"
+            },
+            "title": "Accounts",
+            "type": "array"
           }
         },
         "required": [
-          "result"
+          "accounts"
         ],
-        "type": "object",
-        "title": "get_accountsOutput"
+        "title": "Accounts",
+        "type": "object"
       },
-      "title": "Get bank accounts"
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
     },
     {
-      "annotations": {
-        "idempotentHint": true,
-        "openWorldHint": true,
-        "readOnlyHint": true
-      },
-      "description": "Return transactions on one of the customer's accounts, newest first.\n\n        Reads a single account per call, so covering several accounts takes\n        one call each. Returns a list with one object per transaction: `id`,\n        `accountId`, `accountName`, `accountNumber`, `date` (YYYY-MM-DD),\n        `description` (the merchant or counterparty), `category`, `amount`\n        (negative for money out, positive for money in) and `currency`. An empty list means the\n        account has no transactions. There is no filtering by date, merchant,\n        category or amount; request enough rows with `limit` and filter the\n        result.\n\n        Read-only and safe to repeat. Transaction history is a separate\n        permission from balances, so the customer may first be asked to\n        approve access; that happens outside this conversation.\n        ",
+      "name": "get_transactions",
+      "title": "Get account transactions",
+      "description": "List the customer's transactions, newest first, for one account or for all of them.\n\n        Use it for questions about spending, income, payments made or\n        received, and recent activity. Pass `account_id` to read one account;\n        omit it to read every account at once, which takes one call where one\n        call per account would take several. There is no filtering by date,\n        merchant, category or amount: page through the results with `limit`\n        and `offset` and filter them yourself.\n\n        Returns `transactions`, newest first, each with `date` (YYYY-MM-DD),\n        `account` (the account's name), `description` (the merchant or\n        counterparty), `category`, `amount` (negative for money out, positive\n        for money in) and `currency`; `total`, the number of transactions\n        that match in all; and `nextOffset`, the `offset` for the next page,\n        or null when there are no more.\n\n        Read-only and safe to repeat. Transaction history is a separate\n        permission from balances, so the customer may first be asked to\n        approve access; that happens outside this conversation.\n        ",
       "inputSchema": {
         "properties": {
           "account_id": {
-            "description": "The `id` of the account, exactly as returned by get_accounts, for example \"acc-sav-8842\". An account's name or type is not accepted.",
-            "title": "Account Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The `id` of one account, exactly as returned by get_accounts, for example \"acc-sav-8842\". An account's name or type is not accepted. Omit it to read every account's transactions together.",
+            "title": "Account Id"
           },
           "limit": {
             "default": 10,
-            "description": "The maximum number of transactions to return, newest first. Defaults to 10; values outside 1 to 100 are clamped to that range.",
+            "description": "How many transactions to return, from 1 to 100. Defaults to 10.",
+            "maximum": 100,
+            "minimum": 1,
             "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "How many of the newest transactions to skip, for the next page. Defaults to 0.",
+            "minimum": 0,
+            "title": "Offset",
             "type": "integer"
           }
         },
-        "required": [
-          "account_id"
-        ],
+        "title": "get_transactionsArguments",
         "type": "object",
-        "title": "get_transactionsArguments"
+        "additionalProperties": false
       },
-      "name": "get_transactions",
       "outputSchema": {
-        "properties": {
-          "result": {
-            "anyOf": [
-              {
-                "items": {
-                  "additionalProperties": true,
-                  "type": "object"
-                },
-                "type": "array"
+        "$defs": {
+          "Transaction": {
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "description": "YYYY-MM-DD.",
+                "title": "Date",
+                "type": "string"
               },
-              {
+              "account": {
+                "description": "The name of the account the transaction is on.",
+                "title": "Account",
+                "type": "string"
+              },
+              "description": {
+                "description": "The merchant or counterparty.",
+                "title": "Description",
+                "type": "string"
+              },
+              "category": {
+                "title": "Category",
+                "type": "string"
+              },
+              "amount": {
+                "description": "Negative for money out, positive for money in.",
+                "title": "Amount",
+                "type": "number"
+              },
+              "currency": {
+                "description": "ISO 4217 code.",
+                "title": "Currency",
                 "type": "string"
               }
+            },
+            "required": [
+              "date",
+              "account",
+              "description",
+              "category",
+              "amount",
+              "currency"
             ],
-            "title": "Result"
+            "title": "Transaction",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "transactions": {
+            "description": "Newest first.",
+            "items": {
+              "$ref": "#/$defs/Transaction"
+            },
+            "title": "Transactions",
+            "type": "array"
+          },
+          "total": {
+            "description": "How many transactions match in all, across every page.",
+            "title": "Total",
+            "type": "integer"
+          },
+          "nextOffset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The `offset` that returns the next page, or null when this is the last page.",
+            "title": "Nextoffset"
           }
         },
         "required": [
-          "result"
+          "transactions",
+          "total",
+          "nextOffset"
         ],
-        "type": "object",
-        "title": "get_transactionsOutput"
+        "title": "Transactions",
+        "type": "object"
       },
-      "title": "Get account transactions"
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
     },
     {
-      "annotations": {
-        "idempotentHint": true,
-        "openWorldHint": true,
-        "readOnlyHint": true
-      },
-      "description": "Return the customer's saved payees: the people and organisations they can pay.\n\n        Returns a list with one object per payee, most recently paid first:\n        `id`, `name` (the name to use when paying them), `type` (for\n        example friend, utility or landlord), `bank`, `accountNumber`,\n        `currency` and `lastPaidOn` (YYYY-MM-DD). `accountNumber` may arrive\n        as a masked placeholder and is never needed to make a payment. This\n        is the only source of valid payee names. It returns no balances and\n        no payment history.\n\n        Read-only, safe to repeat, and needs no approval from the customer.\n        ",
+      "name": "get_payees",
+      "title": "Get saved payees",
+      "description": "List the customer's saved payees: the people and organisations they can pay.\n\n        Use it to find who the customer means by a name or a description such\n        as \"my landlord\" or \"the electricity bill\", and to answer questions\n        about who they pay. It is the only source of valid payee names. It\n        returns no balances and no payment history; for past payments, use\n        get_transactions.\n\n        Returns `payees`, most recently paid first: `name` (the name to use\n        when paying them), `type` (for example friend, utility or landlord),\n        `bank`, `currency` and `lastPaidOn` (YYYY-MM-DD).\n\n        Read-only, safe to repeat, and needs no approval from the customer.\n        ",
       "inputSchema": {
         "properties": {},
+        "title": "get_payeesArguments",
         "type": "object",
-        "title": "get_payeesArguments"
+        "additionalProperties": false
       },
-      "name": "get_payees",
       "outputSchema": {
-        "properties": {
-          "result": {
-            "anyOf": [
-              {
-                "items": {
-                  "additionalProperties": true,
-                  "type": "object"
-                },
-                "type": "array"
+        "$defs": {
+          "Payee": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "description": "The name to use when paying them.",
+                "title": "Name",
+                "type": "string"
               },
-              {
+              "type": {
+                "description": "For example friend, utility or landlord.",
+                "title": "Type",
+                "type": "string"
+              },
+              "bank": {
+                "title": "Bank",
+                "type": "string"
+              },
+              "currency": {
+                "description": "ISO 4217 code.",
+                "title": "Currency",
+                "type": "string"
+              },
+              "lastPaidOn": {
+                "description": "YYYY-MM-DD.",
+                "title": "Lastpaidon",
                 "type": "string"
               }
+            },
+            "required": [
+              "name",
+              "type",
+              "bank",
+              "currency",
+              "lastPaidOn"
             ],
-            "title": "Result"
+            "title": "Payee",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "payees": {
+            "description": "Most recently paid first.",
+            "items": {
+              "$ref": "#/$defs/Payee"
+            },
+            "title": "Payees",
+            "type": "array"
           }
         },
         "required": [
-          "result"
+          "payees"
         ],
-        "type": "object",
-        "title": "get_payeesOutput"
+        "title": "Payees",
+        "type": "object"
       },
-      "title": "Get saved payees"
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
     },
     {
-      "annotations": {
-        "destructiveHint": true,
-        "idempotentHint": false,
-        "openWorldHint": true,
-        "readOnlyHint": false
-      },
-      "description": "Send money from the customer's account to one of their saved payees.\n\n        Moves real money and cannot be undone. Each call is exactly one\n        payment, so a repeated call is a second payment, not a retry.\n\n        Before anything is paid, the customer confirms their identity (passkey\n        or password) and then approves the payee, amount, reason and the\n        account to pay from. The funding account is chosen by the customer\n        during that approval, so it is not a parameter. Every payment needs its\n        own approval; an earlier approval never covers another payment. Both\n        steps happen outside this conversation, and only the outcome is\n        returned.\n\n        On success, returns the bank's payment record: `paymentId`, `status`,\n        `payee`, `amount`, `reference`, `debtorAccount` (the account paid\n        from), `balanceAfter`, `currency` and `executedAt`. Otherwise returns a\n        message stating whether a payment was made and what to do next.\n        ",
+      "name": "make_payment",
+      "title": "Make a payment",
+      "description": "Send money from the customer's account to one of their saved payees.\n\n        Moves real money and cannot be undone. Each call is exactly one\n        payment, so a repeated call is a second payment, not a retry.\n\n        Before anything is paid, the customer confirms their identity (passkey\n        or password) and then approves the payee, amount, reason and the\n        account to pay from. The funding account is chosen by the customer\n        during that approval, so it is not a parameter. Every payment needs its\n        own approval; an earlier approval never covers another payment. Both\n        steps happen outside this conversation, and only the outcome is\n        returned.\n\n        On success, returns the payment: `paymentId` (the bank's reference),\n        `status`, `payee`, `amount`, `reference`, `paidFrom` (the name of the\n        account paid from), `balanceAfter` (that account's new balance),\n        `currency` and `executedAt`. Otherwise returns an error stating whether\n        a payment was made and what to do next.\n        ",
       "inputSchema": {
         "properties": {
           "payee": {
@@ -166,32 +311,84 @@
           "payee",
           "amount"
         ],
+        "title": "make_paymentArguments",
         "type": "object",
-        "title": "make_paymentArguments"
+        "additionalProperties": false
       },
-      "name": "make_payment",
       "outputSchema": {
+        "additionalProperties": false,
         "properties": {
-          "result": {
+          "paymentId": {
+            "description": "The bank's reference for this payment, for the customer's records.",
+            "title": "Paymentid",
+            "type": "string"
+          },
+          "status": {
+            "description": "EXECUTED once the money has moved.",
+            "title": "Status",
+            "type": "string"
+          },
+          "payee": {
+            "title": "Payee",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "reference": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "type": "string"
               },
               {
-                "type": "string"
+                "type": "null"
               }
             ],
-            "title": "Result"
+            "description": "What the payment is for, as the customer gave it.",
+            "title": "Reference"
+          },
+          "paidFrom": {
+            "description": "The name of the account the money was taken from.",
+            "title": "Paidfrom",
+            "type": "string"
+          },
+          "balanceAfter": {
+            "description": "That account's balance after the payment.",
+            "title": "Balanceafter",
+            "type": "number"
+          },
+          "currency": {
+            "description": "ISO 4217 code.",
+            "title": "Currency",
+            "type": "string"
+          },
+          "executedAt": {
+            "description": "When the payment was made, as an ISO 8601 timestamp.",
+            "title": "Executedat",
+            "type": "string"
           }
         },
         "required": [
-          "result"
+          "paymentId",
+          "status",
+          "payee",
+          "amount",
+          "reference",
+          "paidFrom",
+          "balanceAfter",
+          "currency",
+          "executedAt"
         ],
-        "type": "object",
-        "title": "make_paymentOutput"
+        "title": "Payment",
+        "type": "object"
       },
-      "title": "Make a payment"
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
     }
   ]
 }
