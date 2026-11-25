@@ -87,9 +87,9 @@ def _duration(validity_seconds: int) -> str:
     """
     if validity_seconds < 3600:
         minutes = max(1, round(validity_seconds / 60))
-        return f"Access ends after {minutes} minute{'' if minutes == 1 else 's'}"
+        return f"Expires in {minutes} minute{'' if minutes == 1 else 's'}"
     hours = round(validity_seconds / 3600)
-    return f"Access ends after {hours} hour{'' if hours == 1 else 's'}"
+    return f"Expires in {hours} hour{'' if hours == 1 else 's'}"
 
 
 @dataclass
@@ -205,7 +205,7 @@ def consent_form(
 
     granted[GRANT_LIMITS_KEY] = {
         "type": "string",
-        "title": f"{_duration(validity_seconds)} · You can withdraw it at any time",
+        "title": f"{_duration(validity_seconds)} · Withdraw anytime",
     }
 
     return InputRequiredResult(
