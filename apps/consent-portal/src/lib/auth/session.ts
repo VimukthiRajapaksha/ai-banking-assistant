@@ -17,6 +17,10 @@ export interface Session {
    * consent written for them. */
   sub: string;
   name?: string;
+  /** For the avatar: the first letters of the first and last name when both
+   * are known, otherwise the first letter of the name -- the bank portal's
+   * rule, so the two avatars match. */
+  initials?: string;
   email?: string;
   scopes: string[];
   refreshToken?: string;

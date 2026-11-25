@@ -61,14 +61,15 @@ function scopesOf(payload: Record<string, unknown>, granted?: string): string[] 
 
 /** Display names from the ID token, if one came back. Never trusted for
  * identity -- `sub` comes from the verified access token. */
-function profileOf(idToken: string | undefined): Pick<Session, 'name' | 'email'> {
+function profileOf(idToken: string | undefined): Pick<Session, 'name' | 'initials' | 'email'> {
   if (!idToken) return {};
   try {
     const claims = decodeJwt(idToken);
     const given = typeof claims.given_name === 'string' ? claims.given_name : '';
     const family = typeof claims.family_name === 'string' ? claims.family_name : '';
     const name = `${given} ${family}`.trim() || (typeof claims.username === 'string' ? claims.username : undefined);
-    return { name, email: typeof claims.email === 'string' ? claims.email : undefined };
+    const initials = given && family ? `${given[0]}${family[0]}`.toUpperCase() : name?.trim()[0]?.toUpperCase();
+    return { name, initials, email: typeof claims.email === 'string' ? claims.email : undefined };
   } catch {
     return {};
   }
@@ -85,6 +86,7 @@ async function toSession(tokens: client.TokenEndpointResponse, previous?: Sessio
   return {
     sub: payload.sub!,
     name: profile.name ?? previous?.name,
+    initials: profile.initials ?? previous?.initials,
     email: profile.email ?? previous?.email,
     scopes: scopesOf(payload, tokens.scope),
     // ThunderID may or may not rotate it; keep the old one if not.

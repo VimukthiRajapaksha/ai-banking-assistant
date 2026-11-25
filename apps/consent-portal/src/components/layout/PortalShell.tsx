@@ -11,6 +11,7 @@ const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export interface ShellUser {
   name?: string;
+  initials?: string;
   email?: string;
 }
 
@@ -43,7 +44,8 @@ export function PortalShell({
   const logoutForm = useRef<HTMLFormElement>(null);
 
   const name = user.name ?? 'Your account';
-  const initial = name.charAt(0).toUpperCase();
+  // A session from before initials were stored falls back to the first letter.
+  const initial = user.initials ?? name.charAt(0).toUpperCase();
 
   return (
     <AppShell collapseOnSelectOnMobile>

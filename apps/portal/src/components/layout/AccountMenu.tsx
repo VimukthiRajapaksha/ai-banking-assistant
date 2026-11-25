@@ -24,7 +24,9 @@ export function AccountMenu() {
 
   return (
     <UserMenu>
-      <UserMenu.Trigger name={name} avatar={initial} aria-label="Account menu" />
+      {/* Empty until the profile arrives: given no avatar, the trigger draws the
+          first letter of `name`, and the placeholder name would flash a "Y". */}
+      <UserMenu.Trigger name={displayName ?? ''} avatar={initial} aria-label="Account menu" />
       <UserMenu.Header name={name} email={email ?? ''} avatar={initial} />
       <UserMenu.Divider />
 

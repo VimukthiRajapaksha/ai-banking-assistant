@@ -7,7 +7,7 @@ import { NoAccess } from '@/components/NoAccess';
  * customer's name -- nothing else from the session reaches the browser. */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
-  const user = { name: session.name, email: session.email };
+  const user = { name: session.name, initials: session.initials, email: session.email };
 
   // No Suspense boundary here: every page under it is dynamic, and a
   // boundary would start streaming before a page can call notFound(),
