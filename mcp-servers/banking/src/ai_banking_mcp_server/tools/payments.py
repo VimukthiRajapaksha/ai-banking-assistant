@@ -418,10 +418,10 @@ def register(
         )],
         reason: Annotated[str, Field(
             description=(
-                'A short statement of what the payment is for, for example "Rent" or "Dinner last week". '
-                "Pass it whenever the customer has said what the payment is for: it is shown on the approval "
-                "they sign and written onto their statement, so omitting it means they approve a payment with "
-                "no stated purpose. Leave it empty when they have not said; never invent one."
+                "What the payment is for, in the customer's own words, for example \"Rent\" or \"Dinner last "
+                "week\". It is shown on the approval the customer signs and written onto their statement as "
+                "their own reference, so it has to come from them: pass it when they have said what the payment "
+                "is for, and leave it empty when they have not. An empty reason is shown as no reference."
             ),
         )] = "",
     ) -> dict | str | InputRequiredResult:
