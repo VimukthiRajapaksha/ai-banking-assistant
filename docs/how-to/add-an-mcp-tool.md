@@ -2,7 +2,7 @@
 title: Add an MCP tool
 description: Add a new banking tool end to end, from the MCP server to the scope, consent, agent prompt and gateway rule.
 audience: [developers, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-11-25
 ---
 
 # Add an MCP tool
@@ -38,20 +38,25 @@ obtain it by naming the tool in a plan without calling it.
 Add a module under `tools/` with a `register(...)` function, modelled on
 `tools/payees.py`:
 
-1. Decorate the function with `@mcp.tool(...)` and set `ToolAnnotations`
-   (`read_only_hint`, `idempotent_hint`).
+1. Decorate the function with `@mcp.tool(...)`, give it a `title`, and set
+   `ToolAnnotations` (`read_only_hint`, `idempotent_hint`).
 2. Call `consent_gate.clear(...)` first. It checks the scope and the consent,
    asks for consent when needed, and returns the bank token. Return its result
-   unchanged if it isn't a `Gate`.
+   unchanged if it is an `InputRequiredResult`.
 3. Call the bank API with `gate.bank_token`.
-4. Register the module in `server.py`, in the `register_tool` loop.
+4. Return a model from `tools/results.py`, holding only the fields a tool takes
+   as input or a customer would ask about. On failure, raise `ToolError` with
+   a message from `tools/messages.py`.
+5. Register the module in `REGISTRATIONS` in `server.py`.
 
-Write the docstring as the tool's description for the model. Describe the
-capability, inputs, outputs and limits in general terms. Don't script it for
-one conversation.
+Write the docstring as the tool's description for the model: what it does,
+when to use it, which neighbouring tool to use instead, what it returns, and
+its limits. Describe the capability in general terms; don't script it for one
+conversation. [ADR 0011](../decisions/0011-tool-design-conventions.md) records
+these conventions.
 
 Then regenerate the tool list snapshot, `mcp-servers/banking/mcp-tools.json`,
-as described in [AGENTS.md](../../AGENTS.md#interface-specs). If the tool calls
+with `uv run python -m tests.test_tool_contract` from `mcp-servers/banking`. If the tool calls
 a new bank operation, update `backends/mock-bank/openapi.yaml` too.
 
 ## 3. Add the scopes to identity
@@ -78,10 +83,15 @@ If the tool needs a new permission, add the element to a purpose. See
 
 ## 5. Tell the agent about the tool
 
-The agent discovers tools from the MCP server, so it needs no new code. Its
-system prompt in `agents/banking-assistant/src/ai_banking_agent/chat_agent.py`
-lists the tool names for the plan line. Add the new name there, and add an
-example to the plan line if the tool is usually combined with another.
+The agent discovers tools from the MCP server, so it needs no new code, and
+its system prompt names no tool. Add requests in the customer's words that
+should reach the new tool, and one that a neighbour should take, to
+`agents/banking-assistant/evals/tool_selection.py`, then run it:
+
+```bash
+cd agents/banking-assistant
+uv run python evals/tool_selection.py 5
+```
 
 ## 6. Authorize the tool on the MCP proxy
 

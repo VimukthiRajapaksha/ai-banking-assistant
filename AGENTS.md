@@ -66,7 +66,7 @@ interface.
 | Interface | Spec | How to regenerate |
 |---|---|---|
 | Chat API | `agents/banking-assistant/openapi.yaml` (OpenAPI 3.1) | Start the agent and save `GET /openapi.json` as YAML, keeping the header comment. Agent Manager reads this file when it registers the agent. |
-| MCP tools | `mcp-servers/banking/mcp-tools.json` (MCP `tools/list`, protocol 2025-06-18) | Connect an MCP client with a customer token, call `initialize` then `tools/list`, and save the `tools` array. An MCP server has no OpenAPI: its contract is the tool list. |
+| MCP tools | `mcp-servers/banking/mcp-tools.json` (MCP `tools/list`, protocol 2025-06-18) | From `mcp-servers/banking`, run `uv run python -m tests.test_tool_contract`; it lists the tools in process, and `tests/test_tool_contract.py` fails while the snapshot is stale. An MCP server has no OpenAPI: its contract is the tool list. |
 | Bank API | `backends/mock-bank/openapi.yaml` (OpenAPI 3) | Hand-written. Edit it with the mock bank, and re-import it on the API gateway. |
 
 ## Rules

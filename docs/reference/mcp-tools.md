@@ -2,33 +2,37 @@
 title: MCP tools
 description: Every tool the banking MCP server publishes — inputs, outputs, required scopes, consent, and errors.
 audience: [developers, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-11-25
 ---
 
 # MCP tools
 
-The banking MCP server (`mcp-servers/banking`) publishes four tools over
+The banking MCP server (`mcp-servers/banking`) publishes five tools over
 Streamable HTTP at `<server>/mcp`. The agent is its only intended client.
 
 The machine-readable contract is [`mcp-servers/banking/mcp-tools.json`](../../mcp-servers/banking/mcp-tools.json):
 a snapshot of the server's `tools/list` result, with each tool's input and
 output JSON Schema. The code in `mcp-servers/banking/src/ai_banking_mcp_server/tools/`
 is the source of truth; [Interface specs](../../AGENTS.md#interface-specs) explains
-how to regenerate the snapshot.
+how to regenerate the snapshot. Every input schema is closed
+(`additionalProperties: false`), and every tool declares its `outputSchema`
+and returns its result as `structuredContent`. See
+[ADR 0011](../decisions/0011-tool-design-conventions.md).
 
 ## Summary
 
 | Tool | Title | Arguments | Inbound scope | Bank scopes | Consent | Annotations |
 |---|---|---|---|---|---|---|
 | `get_accounts` | Get bank accounts | none | `apex:mcp:accounts:read` | `apex:bank:accounts:read`, `apex:bank:accounts:balances:read` | Account information: `ReadAccountsDetail`, `ReadBalances` | read-only, idempotent |
-| `get_transactions` | Get account transactions | `account_id`, `limit` | `apex:mcp:transactions:read` | `apex:bank:accounts:read`, `apex:bank:accounts:transactions:read` | Account information: `ReadTransactionsDetail`, `ReadAccountsDetail`, `ReadBalances` | read-only, idempotent |
+| `get_transactions` | Get account transactions | `account_id`, `limit`, `offset` | `apex:mcp:transactions:read` | `apex:bank:accounts:read`, `apex:bank:accounts:transactions:read` | Account information: `ReadTransactionsDetail`, `ReadAccountsDetail`, `ReadBalances` | read-only, idempotent |
 | `get_payees` | Get saved payees | none | `apex:mcp:payees:read` | `apex:bank:payees:read` | None | read-only, idempotent |
+| `get_products` | Get bank products | none | none | none (public) | None | read-only, idempotent |
 | `make_payment` | Make a payment | `payee`, `amount`, `reason` | `apex:mcp:payments:write` | `apex:bank:payments:write` | Payment: `InitiatePayment`, one consent per payment | destructive, not idempotent |
 
 All tools also carry `openWorldHint: true`.
 
 - **Inbound scope:** must be on the token the agent presents. The tool returns
-  a refusal message when it is missing.
+  an error when it is missing.
 - **Bank scopes:** the scopes of the bank token the server mints for that one
   tool call.
 - **Consent:** the consent elements that must be granted in an `ACTIVE`
@@ -51,7 +55,7 @@ Returns every account the signed-in customer holds, with its current balance.
 
 **Arguments:** none.
 
-**Output:** a list, one object per account:
+**Output:** `accounts`, one object per account:
 
 | Field | Description |
 |---|---|
@@ -66,29 +70,26 @@ This is the only source of account ids. It returns no transactions or payees.
 
 ## get_transactions
 
-Returns transactions on one account, newest first.
+Returns the customer's transactions, newest first, for one account or for all
+of them.
 
 **Arguments:**
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `account_id` | string | Yes | The account's `id` from `get_accounts`, for example `acc-sav-8842`. Names and types are not accepted. |
-| `limit` | integer | No | Maximum rows. Default 10. Values outside 1–100 are clamped. |
+| `account_id` | string | No | The account's `id` from `get_accounts`, for example `acc-sav-8842`. Names and types are not accepted. Omit it to read every account. |
+| `limit` | integer | No | Rows to return, 1–100. Default 10. A value outside the range is an error. |
+| `offset` | integer | No | Rows to skip, for the next page. Default 0. |
 
-**Output:** a list, one object per transaction:
+**Output:**
 
 | Field | Description |
 |---|---|
-| `id` | Transaction identifier. |
-| `accountId`, `accountName`, `accountNumber` | The account. |
-| `date` | `YYYY-MM-DD`. |
-| `description` | Merchant or counterparty. |
-| `category` | Transaction category. |
-| `amount` | Negative for money out, positive for money in. |
-| `currency` | ISO 4217 code. |
+| `transactions` | Newest first. Each has `date` (`YYYY-MM-DD`), `account` (the account's name), `description` (merchant or counterparty), `category`, `amount` (negative for money out) and `currency`. |
+| `total` | Matching transactions across every page. |
+| `nextOffset` | The `offset` for the next page, or `null` on the last page. |
 
-An empty list means the account has no transactions. There is no filtering by
-date, merchant, category or amount. One call reads one account.
+There is no filtering by date, merchant, category or amount.
 
 ## get_payees
 
@@ -97,17 +98,40 @@ the token's scope is the whole authorisation.
 
 **Arguments:** none.
 
-**Output:** a list, one object per payee:
+**Output:** `payees`, one object per payee:
 
 | Field | Description |
 |---|---|
-| `id` | Payee identifier. |
 | `name` | The value `make_payment` takes as `payee`. |
 | `type` | For example `friend`, `utility` or `landlord`. |
 | `bank` | The payee's bank. |
-| `accountNumber` | May arrive as a masked placeholder. Not needed to pay. |
 | `currency` | ISO 4217 code. |
 | `lastPaidOn` | `YYYY-MM-DD`. |
+
+The bank's payee `id` and `accountNumber` are not returned: no tool takes
+either, and the account number belongs to a third party.
+
+## get_products
+
+Returns the bank's product catalogue: loans, mortgages and savings accounts,
+with rates and limits. The catalogue is public, so the tool needs no scope of
+its own, no consent and no bank token. The caller still needs a valid token
+for the MCP server.
+
+**Arguments:** none.
+
+**Output:** `products`, one object per product:
+
+| Field | Description |
+|---|---|
+| `name` | Product name. |
+| `type` | `LOAN`, `MORTGAGE` or `SAVINGS`. |
+| `description` | What the product is for. |
+| `interestRate` | Annual rate, in percent. |
+| `rateType` | `FIXED` or `VARIABLE`. |
+| `minAmount`, `maxAmount` | Limits; `null` for none. |
+| `termMonths` | `min` and `max`, or `null` when the product has no term. |
+| `currency` | ISO 4217 code. |
 
 ## make_payment
 
@@ -137,27 +161,29 @@ multi-round-trip (`InputRequiredResult` with a sealed `requestState`):
 When `MCP_STEPUP__REQUIRE_PASSKEY` is `true`, the password fallback is refused.
 See [Payment step-up](../explanation/payment-step-up.md).
 
-**Output on success:** the bank's payment record:
+**Output on success:**
 
 | Field | Description |
 |---|---|
-| `paymentId` | Payment identifier. |
-| `status` | Payment status. |
+| `paymentId` | The bank's reference for the payment. |
+| `status` | `EXECUTED` once the money has moved. |
 | `payee` | Payee name. |
 | `amount` | Amount paid. |
-| `reference` | The reason, when given. |
-| `debtorAccount` | The account paid from. |
-| `balanceAfter` | Balance of that account after the payment. |
+| `reference` | The reason, or `null`. |
+| `paidFrom` | The name of the account paid from. |
+| `balanceAfter` | That account's balance after the payment. |
 | `currency` | ISO 4217 code. |
-| `executedAt` | Execution time. |
+| `executedAt` | ISO 8601 timestamp. |
 
 ## Errors
 
-Tools report failures as a text result written for the model. Each message
-states whether anything changed at the bank and what to do next. The
-technical detail goes to the server log.
+Tools report failures as execution errors: a result with `isError: true`
+whose text is written for the model. Each message states whether anything
+changed at the bank and what to do next. The technical detail goes to the
+server log. Arguments that fail the input schema, such as `limit` above 100,
+are reported the same way.
 
-| Condition | Result says | Source |
+| Condition | Error says | Source |
 |---|---|---|
 | No signed-in customer on the request | Do not retry; ask the customer to sign in again. | `messages.NO_SESSION` |
 | Inbound token lacks the tool's scope | Refused; retrying will not help. | `messages.missing_scope` |

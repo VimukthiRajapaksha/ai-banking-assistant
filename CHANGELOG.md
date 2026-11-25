@@ -9,6 +9,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `get_products` MCP tool: the bank's loans, mortgages and savings accounts,
+  with rates and limits. Public, so it needs no consent.
+- `get_transactions` reads every account when `account_id` is omitted, and
+  pages with `offset`; the result carries `total` and `nextOffset`.
+- `evals/tool_selection.py`: checks that requests in the customer's words reach
+  the right tool.
 - Read-only mode for the MCP server (`MCP_READ_ONLY`): tools that change
   anything are left out of the tool list.
 - Progress while a chat turn runs: the portal shows the tool the assistant is
@@ -27,6 +33,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- MCP tools report failures as execution errors (`isError: true`), return
+  strict per-tool results declared in `outputSchema`, and close their input
+  schemas. Results drop fields no tool takes: transaction and payee ids, the
+  account repeated on every transaction, and payees' account numbers.
+  `make_payment` returns `paidFrom` (the account's name) instead of
+  `debtorAccount`. See ADR 0011.
 - The agent's system prompt follows Anthropic's prompting guidance: XML
   sections, positive rules with reasons, no tool names, no capability
   descriptions, and account numbers shown as the last four digits where a
