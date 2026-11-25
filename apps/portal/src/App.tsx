@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppShell, Box, CircularProgress } from '@wso2/oxygen-ui';
+import { AppShell, Box, CircularProgress, Footer } from '@wso2/oxygen-ui';
 import { SignedIn, SignedOut, useAsgardeo } from '@asgardeo/react';
 import { AutoSignIn } from './auth/AutoSignIn';
 import { takeReturnTo } from './auth/returnTo';
@@ -9,6 +9,9 @@ import { TopAppBar } from './components/layout/TopAppBar';
 import { SideNav } from './components/layout/SideNav';
 import { Dashboard } from './pages/Dashboard';
 import { ChatWidget } from './chat-widget/ChatWidget';
+
+/** Read once per page load: the year cannot change mid-session in a way that matters. */
+const COPYRIGHT_YEAR = new Date().getFullYear();
 
 function CenteredScreen({ children }: { children: React.ReactNode }) {
   return (
@@ -71,6 +74,13 @@ export function App() {
           <AppShell.Main>
             <Dashboard />
           </AppShell.Main>
+          {/* The copyright line every WSO2 console carries (Agent Manager's
+              OxygenLayout), the same in both portals. */}
+          <AppShell.Footer>
+            <Footer>
+              <Footer.Copyright>© {COPYRIGHT_YEAR} Apex Bank</Footer.Copyright>
+            </Footer>
+          </AppShell.Footer>
         </AppShell>
         <ChatWidget />
       </SignedIn>

@@ -2,9 +2,12 @@
 
 import { useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AppShell, Box, ColorSchemeToggle, Header, Sidebar, UserMenu } from '@wso2/oxygen-ui';
+import { AppShell, Box, ColorSchemeToggle, Footer, Header, Sidebar, UserMenu } from '@wso2/oxygen-ui';
 import { ArrowUpRight, Clock3, House, LogOut, Menu, ShieldCheck } from '@wso2/oxygen-ui-icons-react';
 import { withBase } from '@/lib/basePath';
+
+/** Read once per page load: the year cannot change mid-session in a way that matters. */
+const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export interface ShellUser {
   name?: string;
@@ -127,6 +130,12 @@ export function PortalShell({
             (the bank portal's Dashboard does the same). */}
         <Box sx={{ flex: 1, minWidth: 0, p: { xs: 2, sm: 3 } }}>{children}</Box>
       </AppShell.Main>
+      {/* The bank portal's footer, word for word. */}
+      <AppShell.Footer>
+        <Footer>
+          <Footer.Copyright>© {COPYRIGHT_YEAR} Apex Bank</Footer.Copyright>
+        </Footer>
+      </AppShell.Footer>
     </AppShell>
   );
 }
