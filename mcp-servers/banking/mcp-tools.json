@@ -285,6 +285,141 @@
       }
     },
     {
+      "name": "get_products",
+      "title": "Get bank products",
+      "description": "List the loans, mortgages and savings accounts the bank offers, with their rates and limits.\n\n        Use it for questions about what the bank offers: interest rates,\n        borrowing limits, terms, or which product suits a need. It describes\n        products anyone could apply for, not the customer's own accounts; for\n        those, use get_accounts. It cannot check eligibility or start an\n        application.\n\n        Returns `products`, each with `name`, `type` (LOAN, MORTGAGE or\n        SAVINGS), `description`, `interestRate` (annual, in percent: 5.9 means\n        5.9% a year), `rateType` (FIXED or VARIABLE), `minAmount` and\n        `maxAmount` (null when there is no limit), `termMonths` (`min` and\n        `max`, or null when the product has no term) and `currency`.\n\n        Read-only, safe to repeat, and needs no approval from the customer.\n        ",
+      "inputSchema": {
+        "properties": {},
+        "title": "get_productsArguments",
+        "type": "object",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$defs": {
+          "Product": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "title": "Name",
+                "type": "string"
+              },
+              "type": {
+                "description": "LOAN, MORTGAGE or SAVINGS.",
+                "title": "Type",
+                "type": "string"
+              },
+              "description": {
+                "title": "Description",
+                "type": "string"
+              },
+              "interestRate": {
+                "description": "Annual rate, in percent: 5.9 means 5.9% a year.",
+                "title": "Interestrate",
+                "type": "number"
+              },
+              "rateType": {
+                "description": "FIXED or VARIABLE.",
+                "title": "Ratetype",
+                "type": "string"
+              },
+              "minAmount": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The smallest amount accepted, or null for no minimum.",
+                "title": "Minamount"
+              },
+              "maxAmount": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The largest amount accepted, or null for no limit.",
+                "title": "Maxamount"
+              },
+              "termMonths": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/TermMonths"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The range of terms offered, or null if there is no term."
+              },
+              "currency": {
+                "description": "ISO 4217 code.",
+                "title": "Currency",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "type",
+              "description",
+              "interestRate",
+              "rateType",
+              "minAmount",
+              "maxAmount",
+              "termMonths",
+              "currency"
+            ],
+            "title": "Product",
+            "type": "object"
+          },
+          "TermMonths": {
+            "additionalProperties": false,
+            "properties": {
+              "min": {
+                "title": "Min",
+                "type": "integer"
+              },
+              "max": {
+                "title": "Max",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "min",
+              "max"
+            ],
+            "title": "TermMonths",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "products": {
+            "items": {
+              "$ref": "#/$defs/Product"
+            },
+            "title": "Products",
+            "type": "array"
+          }
+        },
+        "required": [
+          "products"
+        ],
+        "title": "Products",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
       "name": "make_payment",
       "title": "Make a payment",
       "description": "Send money from the customer's account to one of their saved payees.\n\n        Moves real money and cannot be undone. Each call is exactly one\n        payment, so a repeated call is a second payment, not a retry.\n\n        Before anything is paid, the customer confirms their identity (passkey\n        or password) and then approves the payee, amount, reason and the\n        account to pay from. The funding account is chosen by the customer\n        during that approval, so it is not a parameter. Every payment needs its\n        own approval; an earlier approval never covers another payment. Both\n        steps happen outside this conversation, and only the outcome is\n        returned.\n\n        On success, returns the payment: `paymentId` (the bank's reference),\n        `status`, `payee`, `amount`, `reference`, `paidFrom` (the name of the\n        account paid from), `balanceAfter` (that account's new balance),\n        `currency` and `executedAt`. Otherwise returns an error stating whether\n        a payment was made and what to do next.\n        ",

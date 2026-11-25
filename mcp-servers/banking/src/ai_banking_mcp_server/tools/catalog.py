@@ -26,6 +26,7 @@ GET_ACCOUNTS = "get_accounts"
 GET_TRANSACTIONS = "get_transactions"
 GET_PAYEES = "get_payees"
 MAKE_PAYMENT = "make_payment"
+GET_PRODUCTS = "get_products"
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,13 @@ CATALOG: dict[str, ToolRequirement] = {
         # before. It exposes no balance and no history, and needing approval
         # to resolve "pay Dana" would put a consent form in front of a payment
         # that already carries its own authorisation.
+        permissions=frozenset(),
+    ),
+    GET_PRODUCTS: ToolRequirement(
+        # The bank's public catalogue: no scope of its own, no bank token and
+        # no consent. Any token this server accepts may read it.
+        mcp_scope="",
+        bank_scope="",
         permissions=frozenset(),
     ),
     MAKE_PAYMENT: ToolRequirement(

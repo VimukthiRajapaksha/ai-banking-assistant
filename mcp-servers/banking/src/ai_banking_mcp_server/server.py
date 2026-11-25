@@ -16,11 +16,13 @@ from ai_banking_mcp_server.telemetry import ToolIOMiddleware
 from ai_banking_mcp_server.tools.accounts import register as register_accounts
 from ai_banking_mcp_server.tools.payees import register as register_payees
 from ai_banking_mcp_server.tools.payments import register as register_payments
+from ai_banking_mcp_server.tools.products import register as register_products
 from ai_banking_mcp_server.tools.transactions import register as register_transactions
 from ai_banking_mcp_server.tools.catalog import (
     CATALOG,
     GET_ACCOUNTS,
     GET_PAYEES,
+    GET_PRODUCTS,
     GET_TRANSACTIONS,
     MAKE_PAYMENT,
 )
@@ -33,6 +35,7 @@ REGISTRATIONS = {
     GET_ACCOUNTS: register_accounts,
     GET_TRANSACTIONS: register_transactions,
     GET_PAYEES: register_payees,
+    GET_PRODUCTS: register_products,
     MAKE_PAYMENT: register_payments,
 }
 
