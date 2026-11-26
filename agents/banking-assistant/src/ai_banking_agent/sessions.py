@@ -71,14 +71,6 @@ class SessionRuntime:
     # agent). Cached per session and re-exchanged once close to expiry.
     delegated_token: DelegatedToken | None = None
 
-    #: This agent's OWN token, minted alongside the delegated one and forwarded
-    #: to the MCP server so it can put the agent into the bank-facing `act`
-    #: chain. ThunderID builds `act.act` from the ACTOR token's own `act`
-    #: claim, so the MCP server has to hold a token that names itself as
-    #: subject and this agent as actor -- which it can only mint by presenting
-    #: this. See identity/token_exchange.py and the MCP server's actor_chain.
-    actor_token: str | None = None
-
     message_history: list[ModelMessage] = field(default_factory=list)
     turn_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 

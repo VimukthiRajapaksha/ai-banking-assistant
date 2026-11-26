@@ -70,16 +70,10 @@ def _headers(runtime: SessionRuntime) -> dict[str, str]:
     token = runtime.delegated_token
     if token is None:
         raise RuntimeError("MCP call attempted without a delegated token")
-    headers = {"Authorization": f"Bearer {token.access_token}"}
-    # The agent's own token, so the MCP server can mint an actor token naming
-    # itself as subject and this agent as actor -- the only way ThunderID will
-    # emit `act.act`, and so the only way the bank sees
-    # `customer -> agent -> MCP` rather than the MCP acting alone. A separate
-    # header rather than the MCP `meta`: it is a credential, it must not be
-    # confused with tool arguments, and `meta` reaches the tool as data.
-    if runtime.actor_token:
-        headers["X-Agent-Actor-Token"] = runtime.actor_token
-    return headers
+    # Only the delegated token. The agent's own token stays here: the MCP
+    # server gets the bank-facing act chain from the delegated token's `act`,
+    # and a credential it could replay as this agent is one it should not hold.
+    return {"Authorization": f"Bearer {token.access_token}"}
 
 
 @asynccontextmanager

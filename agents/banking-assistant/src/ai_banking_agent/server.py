@@ -399,9 +399,6 @@ def build_app() -> FastAPI:
             if runtime.needs_delegated_token():
                 try:
                     actor_token = await agent_identity.get_actor_token()
-                    # Kept for the MCP server: it cannot build the three-level
-                    # act chain without a token issued to this agent.
-                    runtime.actor_token = actor_token
                     runtime.delegated_token = await exchange_for_mcp_token(
                         token_endpoint=settings.identity.token_endpoint,
                         client_id=settings.identity.client_id,
