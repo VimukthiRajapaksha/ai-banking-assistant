@@ -31,7 +31,7 @@ MCP server, acted for by the agent". It can log and check the whole chain.
 | 1 | Customer token | Bank portal (sign-in) | Customer | — | Chat, bank reads, MCP tools — whatever the customer's roles allow |
 | 2 | Agent actor token | Agent (`client_credentials`) | Agent | — | MCP scopes only (from the agent's role) |
 | 3 | MCP token | Agent (token exchange of #1, actor #2) | Customer | `{sub: agent}` | `apex:mcp:*` |
-| 4 | Bank token | MCP server (token exchange of #3, with its own actor token) | Customer | `{sub: mcp-server, act: {sub: agent}}` | `apex:bank:*` |
+| 4 | Bank token | MCP server (token exchange of #3, actor = its own client-credentials token) | Customer | `{sub: mcp-server, act: {sub: agent}}` | `apex:bank:*` |
 
 All four tokens are for one resource server, `urn:apex`, so the identity
 provider can narrow scopes at each exchange. The reasons are in
@@ -39,18 +39,18 @@ provider can narrow scopes at each exchange. The reasons are in
 
 ## How the nested chain is built
 
-A plain second exchange *replaces* `act` instead of nesting it, which would drop
-the agent from the bank token. To keep it:
+The MCP server exchanges the MCP token (#3) for the bank token (#4) with its
+own client-credentials token as the actor. The identity provider makes the MCP
+server the current actor and nests the MCP token's `act` claim under it
+(RFC 8693 section 4.1), so the agent stays in the chain. The MCP server caches
+its own token per process.
 
-1. The agent forwards its actor token (#2) to the MCP server in the
-   `X-Agent-Actor-Token` header.
-2. The MCP server first mints an actor token for itself, with the agent as its
-   actor.
-3. It uses that as the actor token in the exchange for the bank token (#4). The
-   identity provider copies the actor token's own `act` claim into `act.act`.
+The agent never hands its own token to the MCP server. Until ThunderID began
+nesting the subject token's chain (October 2026), it did, in an
+`X-Agent-Actor-Token` header; that header is gone.
 
-If the header is missing, the chain degrades to a single `act` level instead of
-failing.
+If the MCP server cannot get its own token, the bank token is issued without
+`act` instead of the request failing.
 
 ## Who checks what
 

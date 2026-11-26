@@ -46,7 +46,6 @@ The scope and permission mapping lives in `tools/catalog.py`.
 |---|---|
 | Header | `Authorization: Bearer <token>`. A token exchanged by the agent for the MCP audience, with `sub` = customer and `act.sub` = agent. |
 | Token check | Signature against the issuer's JWKS, audience `MCP_INBOUND_OAUTH__AUDIENCE`, and any `MCP_INBOUND_OAUTH__REQUIRED_SCOPES`. |
-| Optional header | `X-Agent-Actor-Token: <token>`: the agent's own actor token. With it the bank token carries the three-level `act` chain. Without it the bank token has no `act`. |
 | Host check | The `Host` header must match `MCP_ALLOWED_HOSTS` (DNS-rebinding protection). Otherwise the server answers `421`. |
 
 ## get_accounts

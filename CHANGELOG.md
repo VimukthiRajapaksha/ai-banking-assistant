@@ -33,6 +33,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The agent no longer sends its own token to the MCP server (`X-Agent-Actor-Token`).
+  The MCP server uses its own token as the actor on the bank exchange, and
+  ThunderID nests the agent from the delegated token, so the bank token keeps
+  the customer, MCP server and agent chain.
 - MCP tools report failures as execution errors (`isError: true`), return
   strict per-tool results declared in `outputSchema`, and close their input
   schemas. Results drop fields no tool takes: transaction and payee ids, the

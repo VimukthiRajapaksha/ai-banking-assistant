@@ -78,8 +78,8 @@ A question to the assistant uses these tokens, in order:
 | 1 | Customer token | `apex-portal-client` | Authorization code + PKCE | Customer | none | `urn:apex` | `VITE_AUTH__LOGIN_SCOPES`, limited by the customer's roles |
 | 2 | Agent actor token | `apex-banking-agent` | Client credentials | Agent | none | `AGENT_IDENTITY__SELF_RESOURCE` (`urn:apex`) | `AGENT_IDENTITY__SELF_SCOPE`, limited by the agent's role |
 | 3 | MCP token | `apex-banking-agent` | Token exchange: subject #1, actor #2 | Customer | `{sub: apex-banking-agent}` | `AGENT_MCP__AUDIENCE` (`urn:apex`) | `AGENT_MCP__SCOPES` that #1 also has |
-| 4 | MCP actor-chain token | `apex-mcp-client` | Two exchanges from the agent's actor token (`X-Agent-Actor-Token`) | `apex-mcp-client` | `{sub: apex-banking-agent}` | `MCP_OUTBOUND_OAUTH__AUDIENCE` | none |
-| 5 | Bank token | `apex-mcp-client` | Token exchange: subject #3, actor #4 | Customer | `{sub: apex-mcp-client, act: {sub: apex-banking-agent}}` | `MCP_OUTBOUND_OAUTH__AUDIENCE` (`urn:apex`) | The calling tool's bank scopes only |
+| 4 | MCP server's own token | `apex-mcp-client` | Client credentials, cached per process | `apex-mcp-client` | none | `MCP_OUTBOUND_OAUTH__AUDIENCE` | none |
+| 5 | Bank token | `apex-mcp-client` | Token exchange: subject #3, actor #4; ThunderID nests #3's `act` under #4 | Customer | `{sub: apex-mcp-client, act: {sub: apex-banking-agent}}` | `MCP_OUTBOUND_OAUTH__AUDIENCE` (`urn:apex`) | The calling tool's bank scopes only |
 
 The bank portal uses token #1 directly for its own bank API calls. Its `act` is
 empty and its `client_id` is `apex-portal-client`.

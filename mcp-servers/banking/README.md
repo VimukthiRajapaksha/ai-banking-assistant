@@ -66,7 +66,7 @@ src/ai_banking_mcp_server/
     token_verifier.py   Verifies tokens presented to this server
   outbound/
     token_exchange.py   Exchange for a bank-audience token
-    actor_chain.py      This server's actor token, keeping the agent in the act chain
+    actor_chain.py      This server's own token, the actor on every bank exchange
     consent.py          Consent store client (Consent Management API v2)
     stepup.py           ThunderID step-up flow client
     accounts.py, transactions.py, payees.py, payments.py   Bank API calls
