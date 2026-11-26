@@ -17,8 +17,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the right tool.
 - Read-only mode for the MCP server (`MCP_READ_ONLY`): tools that change
   anything are left out of the tool list.
-- Progress while a chat turn runs: the portal shows the tool the assistant is
-  using, by its title.
+- Progress while a chat turn runs: `GET /chat/turns/{turn_id}` lists the tools
+  the assistant has used, by their titles. The portal keeps its typing dots.
 - `evals/capability_claims.py`: measures whether the agent offers only what its
   tools can do.
 - Background chat turns: `POST /chat` with `Prefer: respond-async` returns `202`
