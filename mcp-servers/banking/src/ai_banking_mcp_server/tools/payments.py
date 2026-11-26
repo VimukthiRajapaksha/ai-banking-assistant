@@ -72,7 +72,6 @@ from ai_banking_mcp_server.state import (
 )
 from ai_banking_mcp_server.tools import messages
 from ai_banking_mcp_server.tools.catalog import CATALOG, MAKE_PAYMENT
-from ai_banking_mcp_server.tools.consent_gate import agent_actor_token
 from ai_banking_mcp_server.tools.results import Payment
 
 logger = logging.getLogger(__name__)
@@ -266,12 +265,10 @@ async def _bank_token(
     second payment an authorisation the customer granted to the first.
     """
     actor_token = None
-    agent_token = agent_actor_token(ctx)
-    if agent_token:
-        try:
-            actor_token = await actor_chain.actor_token_for(agent_token)
-        except ActorChainError as exc:
-            logger.warning("Proceeding without the agent in the act chain: %s", exc)
+    try:
+        actor_token = await actor_chain.actor_token()
+    except ActorChainError as exc:
+        logger.warning("Proceeding without an act chain on the bank token: %s", exc)
     try:
         exchanged = await exchange_for_bank_token(
             token_endpoint=settings.outbound.oauth.token_endpoint,

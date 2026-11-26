@@ -7,12 +7,10 @@ narrows the scope to just what the current tool needs -- a token minted for
 reading balances cannot read transaction history, so a leaked one is bounded by
 the operation it was issued for.
 
-An `actor_token` IS sent, and has to be. That comment used to claim ThunderID
-leaves an existing `act` chain untouched when none is supplied -- it does not.
-With no actor token the issued token carries no `act` at all, so the bank saw
-the customer apparently acting alone, with both the agent and this server
-missing from the record. The token presented here names this server as subject
-and the agent as its actor, which ThunderID re-emits as
+An `actor_token` IS sent, and has to be: with none, the issued token carries no
+`act` at all, and the bank sees the customer apparently acting alone. The actor
+is this server's own token; ThunderID makes it the current actor and nests the
+delegated token's chain under it, so the bank token carries
 `act: {sub: apex-mcp-client, act: {sub: apex-banking-agent}}`. See
 outbound/actor_chain.py.
 """
@@ -98,10 +96,10 @@ async def exchange_for_bank_token(
     caller is entitled to. The exchange can narrow but never widen, so anything
     the subject token lacks is silently omitted from the result.
 
-    `actor_token` is this server's own token recorded as acting for the agent
-    (see outbound/actor_chain.py). Supplying it is what makes the bank token
-    carry the full `customer -> agent -> MCP` chain; omitting it still yields a
-    valid token, just one with no `act` claim at all.
+    `actor_token` is this server's own token (see outbound/actor_chain.py).
+    Supplying it is what makes the bank token carry the full
+    `customer <- MCP <- agent` chain; omitting it still yields a valid token,
+    just one with no `act` claim at all.
     """
     try:
         # Not traced: credential plumbing, not part of what the customer asked.

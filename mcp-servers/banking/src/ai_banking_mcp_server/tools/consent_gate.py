@@ -111,27 +111,6 @@ def _identity() -> tuple[str, str, list[str]]:
     return token.subject, actor, list(token.scopes or [])
 
 
-#: Header the agent forwards its own token on, so this server can put the agent
-#: into the bank-facing `act` chain. See outbound/actor_chain.py for why a token
-#: issued to the agent is the only input that produces `act.act`.
-AGENT_ACTOR_HEADER = "x-agent-actor-token"
-
-
-def agent_actor_token(ctx: Context) -> str | None:
-    """The agent's own token, if the caller forwarded one.
-
-    Read off the HTTP request rather than the tool arguments or `meta`: it is a
-    credential, and nothing the model produces may reach it. Absent for a
-    direct MCP client with no agent in front, which is allowed -- the chain
-    then records one less hop rather than failing.
-    """
-    request = getattr(getattr(ctx, "request_context", None), "request", None)
-    headers = getattr(request, "headers", None)
-    if headers is None:
-        return None
-    return headers.get(AGENT_ACTOR_HEADER) or None
-
-
 def planned_tools(ctx: Context) -> list[str]:
     """Tools the agent says it expects to use this turn, if it said.
 
@@ -234,7 +213,6 @@ async def _mint(
     settings: Settings,
     token_cache: BankTokenCache,
     actor_chain: ActorChain,
-    agent_token: str | None,
 ) -> Gate:
     """A bank token for this tool's scope, minted or reused.
 
@@ -244,16 +222,15 @@ async def _mint(
     cache_key = f"{key}|{requirement.bank_scope}"
     bank_token = token_cache.get(cache_key)
     if bank_token is None:
-        # This server, recorded as acting for the agent. Failing to build it is
-        # not fatal: the bank token is still correct, it just records one hop
-        # less, and refusing the customer's request over a weaker audit record
-        # would be the wrong trade.
+        # This server as the actor, so the bank token records it, with the
+        # agent nested under it. Failing to get it is not fatal: the bank token
+        # is still correct, it just carries no `act`, and refusing the
+        # customer's request over a weaker audit record would be the wrong trade.
         actor_token = None
-        if agent_token:
-            try:
-                actor_token = await actor_chain.actor_token_for(agent_token)
-            except ActorChainError as exc:
-                logger.warning("Proceeding without the agent in the act chain: %s", exc)
+        try:
+            actor_token = await actor_chain.actor_token()
+        except ActorChainError as exc:
+            logger.warning("Proceeding without an act chain on the bank token: %s", exc)
         try:
             exchanged = await exchange_for_bank_token(
                 token_endpoint=settings.outbound.oauth.token_endpoint,
@@ -309,7 +286,7 @@ async def clear(
             if not required:
                 return await _mint(
                     requirement, key=key, settings=settings, token_cache=token_cache,
-                    actor_chain=actor_chain, agent_token=agent_actor_token(ctx),
+                    actor_chain=actor_chain,
                 )
 
             # The customer's answer, if this retry carries one. Applied before
@@ -373,5 +350,5 @@ async def clear(
 
         return await _mint(
             requirement, key=key, settings=settings, token_cache=token_cache,
-            actor_chain=actor_chain, agent_token=agent_actor_token(ctx),
+            actor_chain=actor_chain,
         )
