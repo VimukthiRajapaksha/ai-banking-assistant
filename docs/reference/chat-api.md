@@ -239,6 +239,7 @@ On success the response is `{"status": "enrolled"}`.
 
 ## Related
 
+- [Example exchanges](example-exchanges.md): a real conversation through this API
 - [MCP tools](mcp-tools.md)
 - [Configuration](configuration.md#agent)
 - [Agent behaviour](../explanation/agent-behaviour.md)

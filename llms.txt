@@ -9,6 +9,7 @@ Start with AGENTS.md for repository rules and commands. Facts have one source ea
 - [Documentation map](docs/index.md): every page, by reader goal
 - [Overview](docs/explanation/overview.md): capabilities, customer journey, non-goals
 - [Architecture](docs/explanation/architecture.md): components, request flow, deployment
+- [How a question flows](docs/explanation/request-flow.md): one question end to end, with a sequence diagram
 - [Delegation chain](docs/explanation/delegation-chain.md): customer → agent → MCP server → bank tokens and act claims
 - [Consent](docs/explanation/consent.md): ask, approve, reuse, replace and withdraw
 - [Payment step-up](docs/explanation/payment-step-up.md): passkey, confirmation, execution rounds
@@ -20,6 +21,7 @@ Start with AGENTS.md for repository rules and commands. Facts have one source ea
 
 - [Chat API](docs/reference/chat-api.md)
 - [MCP tools](docs/reference/mcp-tools.md)
+- [Example exchanges](docs/reference/example-exchanges.md): real requests and responses behind one question
 - [Scopes and roles](docs/reference/scopes-and-roles.md)
 - [Consent model](docs/reference/consent-model.md)
 - [Configuration](docs/reference/configuration.md)

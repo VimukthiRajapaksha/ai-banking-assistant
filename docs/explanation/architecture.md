@@ -114,6 +114,7 @@ Supported targets:
 
 ## Related
 
+- [How a question flows](request-flow.md): one question, end to end
 - [Delegation chain](delegation-chain.md)
 - [Security model](security-model.md)
 - [Scopes and roles](../reference/scopes-and-roles.md)

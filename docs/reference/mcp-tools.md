@@ -203,6 +203,7 @@ are reported the same way.
 
 ## Related
 
+- [Example exchanges](example-exchanges.md): a real `tools/list` and `tools/call`, including a consent round.
 - [Chat API](chat-api.md): how the agent relays these forms to the portal.
 - [Scopes and roles](scopes-and-roles.md)
 - [Consent](../explanation/consent.md)

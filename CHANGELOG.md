@@ -9,6 +9,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Docs: [How a question flows](docs/explanation/request-flow.md), with a sequence
+  diagram, and [Example exchanges](docs/reference/example-exchanges.md), the real
+  requests and responses behind one question.
 - `get_products` MCP tool: the bank's loans, mortgages and savings accounts,
   with rates and limits. Public, so it needs no consent.
 - `get_transactions` reads every account when `account_id` is omitted, and

@@ -74,5 +74,6 @@ without consulting the actor's roles. See
 
 ## Related
 
+- [Example exchanges](../reference/example-exchanges.md): every token in this chain, decoded, from a real run.
 - [Consent](consent.md): what the customer approved, checked on top of scopes.
 - [Payment step-up](payment-step-up.md): the extra proof a payment needs.

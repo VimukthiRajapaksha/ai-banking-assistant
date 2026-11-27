@@ -23,6 +23,7 @@ only that job.
 |---|---|
 | [Overview](explanation/overview.md) | What the assistant does, for whom, and what it will not do |
 | [Architecture](explanation/architecture.md) | The components, how a request flows, and where each one runs |
+| [How a question flows](explanation/request-flow.md) | One question followed end to end, from the chat request to the answer |
 | [Delegation chain](explanation/delegation-chain.md) | How the customer's identity travels from the portal to the bank |
 | [Consent](explanation/consent.md) | How data access is approved, stored, reused and withdrawn |
 | [Payment step-up](explanation/payment-step-up.md) | Why and how a payment needs a passkey and its own approval |
@@ -52,6 +53,7 @@ only that job.
 | [Scopes and roles](reference/scopes-and-roles.md) | Every scope, who holds it, and which hop checks it |
 | [Consent model](reference/consent-model.md) | Consent elements, purposes and states |
 | [Configuration](reference/configuration.md) | Every environment variable, by component |
+| [Example exchanges](reference/example-exchanges.md) | Real requests and responses behind one question |
 | [Glossary](reference/glossary.md) | Terms used in these docs |
 
 ## Decisions and limits
