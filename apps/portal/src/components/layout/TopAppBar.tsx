@@ -3,16 +3,11 @@ import { Box, ColorSchemeToggle, Header, IconButton, Tooltip } from '@wso2/oxyge
 import { Bell, Menu, Settings } from '@wso2/oxygen-ui-icons-react';
 import { AccountMenu } from './AccountMenu';
 import { SettingsDialog } from '../settings/SettingsDialog';
-import { takeEnrolIntent } from '../settings/enrolIntent';
 
 /** Oxygen UI's Header, laid out the way the consent portal lays out its own --
  * toggle, brand, then actions -- so the two read as one product. */
 export function TopAppBar({ onToggleNav, navOpen }: { onToggleNav: () => void; navOpen: boolean }) {
-  // Read once, at mount: the customer asked to add a passkey, was sent through
-  // a sign-in to prove it, and has just come back. Single-use, so a later
-  // refresh does not reopen it.
-  const [autoEnrol] = useState(() => takeEnrolIntent());
-  const [settingsOpen, setSettingsOpen] = useState(autoEnrol);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <>
@@ -63,11 +58,7 @@ export function TopAppBar({ onToggleNav, navOpen }: { onToggleNav: () => void; n
           <AccountMenu />
         </Header.Actions>
       </Header>
-      <SettingsDialog
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        autoEnrol={autoEnrol}
-      />
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </>
   );
 }

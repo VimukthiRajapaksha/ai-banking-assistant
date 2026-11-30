@@ -25,7 +25,7 @@ function fromBase64Url(value: string): ArrayBuffer {
 function toBase64Url(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   let binary = '';
-  // Chunked rather than spread: a long attestation object as a single
+  // Chunked rather than spread: a long buffer as a single
   // String.fromCharCode(...) argument list overflows the call stack.
   for (let i = 0; i < bytes.length; i += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -34,64 +34,6 @@ function toBase64Url(buffer: ArrayBuffer): string {
 }
 
 export class PasskeyError extends Error {}
-
-/** Create a passkey from ThunderID's registration options.
- *
- * The mirror of signStepUpChallenge: that one signs a challenge with an
- * existing credential, this one makes the credential in the first place. Both
- * run at this origin, which is why both produce a credential bound to
- * `portal.apex.localhost` -- and why the passkey enrolled here is the same one
- * the in-chat payment confirmation later asks for.
- */
-export async function createPasskey(optionsJson: string): Promise<{
-  credentialId: string;
-  clientDataJSON: string;
-  attestationObject: string;
-}> {
-  if (!window.PublicKeyCredential) {
-    throw new PasskeyError('This browser cannot use passkeys.');
-  }
-
-  let options: {
-    challenge: string;
-    rp: { id: string; name: string };
-    user: { id: string; name: string; displayName: string };
-    pubKeyCredParams: PublicKeyCredentialParameters[];
-    timeout?: number;
-    attestation?: AttestationConveyancePreference;
-    authenticatorSelection?: AuthenticatorSelectionCriteria;
-  };
-  try {
-    options = JSON.parse(optionsJson);
-  } catch {
-    throw new PasskeyError('The registration request could not be read.');
-  }
-
-  const request: PublicKeyCredentialCreationOptions = {
-    ...options,
-    challenge: fromBase64Url(options.challenge),
-    user: { ...options.user, id: fromBase64Url(options.user.id) },
-  };
-
-  let credential: PublicKeyCredential | null;
-  try {
-    credential = (await navigator.credentials.create({ publicKey: request })) as PublicKeyCredential | null;
-  } catch (err) {
-    // Dismissing the device prompt is a choice, not a fault.
-    if (err instanceof DOMException && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
-      throw new PasskeyError('cancelled');
-    }
-    throw new PasskeyError(err instanceof Error ? err.message : 'Could not create a passkey.');
-  }
-  if (!credential) throw new PasskeyError('cancelled');
-
-  const response = credential.response as AuthenticatorAttestationResponse;
-  return {
-    credentialId: credential.id,
-    clientDataJSON: toBase64Url(response.clientDataJSON),
-    attestationObject: toBase64Url(response.attestationObject),
-  };
-}
 
 /** Sign a step-up challenge, returning what ThunderID's flow expects.
  *

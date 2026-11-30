@@ -52,12 +52,6 @@ export const config = {
     // the one it calls both the bank and /chat with.
     audience: required('VITE_AUTH__AUDIENCE'),
   },
-  /** Passkey setup, relayed by the agent -- it holds the ThunderID flow
-   * secret, which cannot live in the browser, so this is a relay rather than a
-   * direct call to the IdP. */
-  security: {
-    baseUrl: `${agentBaseUrl}/security/passkey`,
-  },
   bankApi: {
     // Root of the bank's API; every resource is a path beneath it.
     baseUrl: required('VITE_BANK_API__BASE_URL'),

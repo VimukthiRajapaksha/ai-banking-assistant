@@ -21,7 +21,7 @@ window.configs = {
 
   // Called from the browser, so each must allow CORS from the portal's origin.
   VITE_BANK_API__BASE_URL: 'https://<API gateway host>/apex-bank',
-  // The agent's root; the app adds /chat and /security/passkey.
+  // The agent's root; the app adds /chat.
   VITE_AGENT__BASE_URL: 'https://<API gateway host>/apex-agent',
 
   // Optional: a link in the account menu. Leave out to hide it.
