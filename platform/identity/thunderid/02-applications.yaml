@@ -3,19 +3,6 @@
 ---
 resource_type: application
 projectId: "{{.APEX_IAM_PROJECT_ID}}"
-id: apex-security-client
-type: fullstack
-# The console's Type column shows `template`, not `type`. `-embedded`: an app
-# with no OAuth profile, started server-side with its flow secret.
-template: server-embedded
-name: Apex Bank Passkey Enrolment
-description: Registers a customer's passkey; started by the assistant on the customer's behalf
-ouId: "fe34718f-3844-5d09-9abb-fde9cfee972a"
-authFlowHandle: apex-passkey-enrol
-flowSecret: "{{.APEX_SECURITY_FLOW_SECRET}}"
----
-resource_type: application
-projectId: "{{.APEX_IAM_PROJECT_ID}}"
 id: apex-portal-client
 type: browser
 template: browser
@@ -26,6 +13,9 @@ themeId: apex-theme
 layoutId: "ba37e552-00e8-5c59-8b67-5c00a29d191c"
 ouId: "fe34718f-3844-5d09-9abb-fde9cfee972a"
 authFlowHandle: apex-login
+# Passkey ceremonies at sign-in run on the identity provider's sign-in page.
+passkeyAllowedOrigins:
+  - "{{.APEX_IDENTITY_ORIGIN}}"
 inboundAuthConfig:
   - type: oauth2
     config:
@@ -72,6 +62,9 @@ name: Apex Bank MCP Server
 description: Banking tools for the AI assistant; runs the passkey check before a payment
 ouId: "fe34718f-3844-5d09-9abb-fde9cfee972a"
 authFlowHandle: apex-payment-stepup
+# The step-up's passkey ceremony runs on the bank portal's page.
+passkeyAllowedOrigins:
+  - "{{.APEX_PORTAL_ORIGIN}}"
 flowSecret: "{{.APEX_MCP_FLOW_SECRET}}"
 inboundAuthConfig:
   - type: oauth2
@@ -106,6 +99,9 @@ themeId: apex-theme
 layoutId: "ba37e552-00e8-5c59-8b67-5c00a29d191c"
 ouId: "fe34718f-3844-5d09-9abb-fde9cfee972a"
 authFlowHandle: apex-login
+# Passkey ceremonies at sign-in run on the identity provider's sign-in page.
+passkeyAllowedOrigins:
+  - "{{.APEX_IDENTITY_ORIGIN}}"
 inboundAuthConfig:
   - type: oauth2
     config:

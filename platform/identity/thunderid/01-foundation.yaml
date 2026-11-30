@@ -285,106 +285,23 @@ resources:
       - { name: Read, handle: read, description: "View granted consents" }
       - { name: Revoke, handle: revoke, description: "Revoke a granted consent" }
 ---
-# Passkey enrolment for an EXISTING customer, driven by the portal.
-#
-# It does NOT authenticate. It identifies, and then registers.
-#
-# The obvious shape was to prompt for a password here, the way the payment
-# step-up falls back to one -- and that is what this flow used to do. But the
-# ceremony has to run at the PORTAL's origin (the credential must bind to
-# `portal.apex.localhost`, or the in-chat payment step-up cannot use it), and
-# ThunderID only collects passwords on its own hosted Gate at a different
-# origin. So a password step here means the customer typing their banking
-# password into a box OUR code renders, and our services forwarding it. That is
-# exactly what federated identity exists to avoid, and it teaches customers the
-# habit that makes phishing work.
-#
-# Instead the portal signs the customer out and back in through ThunderID
-# first, so the password is typed on ThunderID's page, and the relay proves it
-# happened from the `auth_time` claim on the resulting ID token before starting
-# this flow. IdentifyingExecutor then just names the user.
-#
-# Nothing is weakened by dropping the password: the flow can only be started by
-# something holding the Flow Secret, and the relay that holds it takes the
-# username from a verified token and refuses to start unless the customer
-# authenticated moments ago.
-#
-# relyingPartyId is the portal host EXACTLY. A parent like apex.localhost would
-# let a later second host reuse the same credential, but Chrome refuses it:
-# `.localhost` is not a registrable domain there, so the parent is neither equal
-# to nor a registrable suffix of the origin, and the ceremony dies with
-# SecurityError before the authenticator is ever consulted. Every credential
-# binds to this value permanently, so changing it later means re-enrolling
-# everyone.
-resource_type: flow
-projectId: "{{.APEX_IAM_PROJECT_ID}}"
-ouId: "fe34718f-3844-5d09-9abb-fde9cfee972a"
-id: "ddda5996-7a78-5885-8d0a-f5d9fd363cae"
-name: Apex Passkey Enrolment Flow
-handle: apex-passkey-enrol
-flowType: AUTHENTICATION
-nodes:
-- id: start
-  type: START
-  onSuccess: prompt_identity
-- id: prompt_identity
-  type: PROMPT
-  prompts:
-  - inputs:
-    - ref: enrol_username
-      type: TEXT_INPUT
-      identifier: username
-      required: true
-    action:
-      ref: action_identify
-      nextNode: identity_resolver
-- id: identity_resolver
-  type: TASK_EXECUTION
-  executor:
-    name: IdentifyingExecutor
-    inputs:
-    - ref: enrol_username
-      type: TEXT_INPUT
-      identifier: username
-      required: true
-  onSuccess: passkey_reg_start
-- id: passkey_reg_start
-  type: TASK_EXECUTION
-  properties:
-    relyingPartyId: "{{.APEX_PASSKEY_RP_ID}}"
-    relyingPartyName: Apex Bank
-  executor:
-    name: PasskeyAuthExecutor
-    mode: register_start
-  onSuccess: passkey_reg_finish
-- id: passkey_reg_finish
-  type: TASK_EXECUTION
-  executor:
-    name: PasskeyAuthExecutor
-    mode: register_finish
-  onSuccess: auth_assert
-- id: auth_assert
-  type: TASK_EXECUTION
-  executor:
-    name: AuthAssertExecutor
-  onSuccess: end
-- id: end
-  type: END
----
 # Payment step-up: prove the customer is present, right now, for this payment.
 #
 # Driven by the MCP server, not the browser: the challenge travels out through
 # the tool's elicitation, the ceremony runs in the chat box, and the signed
 # response comes back the same way. No model ever sees it.
 #
-# Passkey first. If the customer has not enrolled one, the challenge fails and
-# the flow falls back to a password prompt -- weaker, but it keeps a payment
-# possible on a device with no authenticator rather than dead-ending.
+# Passkey only. A password is the factor the customer signed in with, so it
+# proves nothing new; with no fallback, a completed step-up means a passkey was
+# used. A customer without one is told to set one up when signing in (the
+# sign-in flow's "Set up a passkey on this device"); the challenge fails with
+# "No credentials found" and the MCP server says so.
 #
-# Same relyingPartyId as enrolment, and it has to be: a credential is bound to
-# the RP ID rather than to the application that registered it, which is what
-# lets a passkey enrolled through the portal's Security page satisfy a step-up
-# driven by the MCP server. Any mismatch here reads as "no credentials found".
+# Same relyingPartyId as the sign-in flow, and it has to be: a credential is
+# bound to the RP ID, not to the application that registered it, which is what
+# lets a passkey created on the sign-in page satisfy a step-up driven by the MCP
+# server on the portal's page. The portal's origin must be in apex-mcp-client's
+# passkeyAllowedOrigins, or the signed response is rejected.
 resource_type: flow
 projectId: "{{.APEX_IAM_PROJECT_ID}}"
 ouId: "fe34718f-3844-5d09-9abb-fde9cfee972a"
@@ -426,37 +343,14 @@ nodes:
     name: PasskeyAuthExecutor
     mode: challenge
   onSuccess: passkey_verify
-  onFailure: prompt_password_fallback
 - id: passkey_verify
   type: TASK_EXECUTION
+  properties:
+    relyingPartyId: "{{.APEX_PASSKEY_RP_ID}}"
+    relyingPartyName: Apex Bank
   executor:
     name: PasskeyAuthExecutor
     mode: verify
-  onSuccess: auth_assert
-- id: prompt_password_fallback
-  type: PROMPT
-  prompts:
-  - inputs:
-    - ref: stepup_password
-      type: PASSWORD_INPUT
-      identifier: password
-      required: true
-    action:
-      ref: action_password
-      nextNode: password_fallback
-- id: password_fallback
-  type: TASK_EXECUTION
-  executor:
-    name: CredentialsAuthExecutor
-    inputs:
-    - ref: stepup_username
-      type: TEXT_INPUT
-      identifier: username
-      required: true
-    - ref: stepup_password
-      type: PASSWORD_INPUT
-      identifier: password
-      required: true
   onSuccess: auth_assert
 - id: auth_assert
   type: TASK_EXECUTION
@@ -482,15 +376,26 @@ nodes:
 # Regenerate with: GET /flows/01900000-0000-7000-8000-000000000061, then insert
 # the two SSO nodes below.
 #
-# It does NOT enrol a passkey, and cannot. Enrolment through the hosted Gate
-# works only when relyingPartyId equals the GATE's origin
-# (thunder.amp.localhost) -- verified: the ceremony completes and a credential
-# appears. But a credential is bound to exactly one RP ID, and the in-chat
-# payment step-up runs at portal.apex.localhost, so it needs that RP ID
-# instead. The two origins share no registrable parent Chrome will accept
-# (`.localhost` is refused), and the Gate's own URL is fixed in the
-# AMP-managed deployment rather than configurable here. So Gate-hosted
-# enrolment and in-chat step-up cannot share a passkey in this topology.
+# Password OR passkey, from ThunderID's "Basic + Passkey" template:
+#   * Sign in -- username and password.
+#   * Sign in with a passkey -> username -> Continue: the passkey ceremony.
+#     With no passkey on the account, the challenge fails and the customer is
+#     asked for the password, then a passkey is registered (first enrolment).
+#   * Sign in with a passkey -> username -> "Set up a passkey on this device":
+#     password, then a passkey is registered. This is the way in on a new
+#     device: when the account HAS a passkey the device does not hold, the
+#     browser's ceremony fails inside the sign-in page, which reports it
+#     itself and never tells the flow -- so no onFailure can route it.
+# Enrolment therefore needs no relay of ours and no flow secret.
+#
+# relyingPartyId must be shared with the payment step-up, which runs on the
+# PORTAL's page, so it is a common parent of both hosts: on WSO2 Cloud,
+# gateway.dp.dev.cloud.wso2.com (not a public suffix; ThunderID's
+# passkeyAllowedOrigins check is what keeps other hosts under it out). This is
+# the dev compromise until WSO2 Cloud supports custom domains; with our own
+# domain it becomes that domain, and customers re-enrol. A portal served from
+# localhost shares no parent with the sign-in page, so passkeys cannot be used
+# when the services run locally against this identity provider.
 #
 # Two nodes make the difference, and they have to bracket the step being
 # skipped:
@@ -526,16 +431,6 @@ nodes:
     {
       "id": "start",
       "type": "START",
-      "layout": {
-        "size": {
-          "width": 101,
-          "height": 34
-        },
-        "position": {
-          "x": 248,
-          "y": 711
-        }
-      },
       "onSuccess": "sso_check"
     },
     {
@@ -548,21 +443,11 @@ nodes:
         "name": "SSOCheckExecutor"
       },
       "onSuccess": "session_save",
-      "onFailure": "prompt_credentials"
+      "onFailure": "choose_auth_method"
     },
     {
-      "id": "prompt_credentials",
+      "id": "choose_auth_method",
       "type": "PROMPT",
-      "layout": {
-        "size": {
-          "width": 350,
-          "height": 834
-        },
-        "position": {
-          "x": 562,
-          "y": 312
-        }
-      },
       "meta": {
         "components": [
           {
@@ -577,38 +462,162 @@ nodes:
           },
           {
             "align": "center",
+            "category": "DISPLAY",
             "id": "text_001",
             "label": "Sign in to ApexBank",
+            "resourceType": "ELEMENT",
             "type": "TEXT",
             "variant": "HEADING_1"
           },
           {
+            "category": "BLOCK",
             "components": [
               {
-                "id": "input_001",
+                "category": "FIELD",
+                "hint": "",
+                "id": "input_username",
+                "inputType": "text",
                 "label": "Username",
                 "placeholder": "Enter your username",
                 "ref": "username",
                 "required": true,
+                "resourceType": "ELEMENT",
                 "type": "TEXT_INPUT"
               },
               {
-                "id": "input_002",
+                "category": "FIELD",
+                "hint": "",
+                "id": "input_password",
+                "inputType": "text",
                 "label": "Password",
                 "placeholder": "Enter your password",
                 "ref": "password",
                 "required": true,
+                "resourceType": "ELEMENT",
                 "type": "PASSWORD_INPUT"
               },
               {
+                "category": "ACTION",
                 "eventType": "SUBMIT",
-                "id": "action_001",
+                "id": "action_basic",
                 "label": "Sign in",
+                "resourceType": "ELEMENT",
                 "type": "ACTION",
                 "variant": "PRIMARY"
               }
             ],
-            "id": "block_001",
+            "id": "block_basic",
+            "resourceType": "ELEMENT",
+            "type": "BLOCK"
+          },
+          {
+            "category": "DISPLAY",
+            "id": "divider_001",
+            "label": "Or",
+            "resourceType": "ELEMENT",
+            "type": "DIVIDER",
+            "variant": "HORIZONTAL"
+          },
+          {
+            "category": "ACTION",
+            "eventType": "TRIGGER",
+            "id": "action_passkey",
+            "label": "Sign in with a passkey",
+            "resourceType": "ELEMENT",
+            "type": "ACTION",
+            "variant": "SECONDARY"
+          }
+        ]
+      },
+      "prompts": [
+        {
+          "inputs": [
+            {
+              "ref": "input_username",
+              "type": "TEXT_INPUT",
+              "identifier": "username",
+              "required": true
+            },
+            {
+              "ref": "input_password",
+              "type": "PASSWORD_INPUT",
+              "identifier": "password",
+              "required": true
+            }
+          ],
+          "action": {
+            "ref": "action_basic",
+            "nextNode": "credentials_auth"
+          }
+        },
+        {
+          "action": {
+            "ref": "action_passkey",
+            "nextNode": "prompt_passkey_identifier"
+          }
+        }
+      ]
+    },
+    {
+      "id": "prompt_passkey_identifier",
+      "type": "PROMPT",
+      "meta": {
+        "components": [
+          {
+            "alt": "ApexBank",
+            "category": "DISPLAY",
+            "height": "60",
+            "id": "image",
+            "resourceType": "ELEMENT",
+            "src": "{{ meta(application.logoUrl) }}",
+            "type": "IMAGE",
+            "width": ""
+          },
+          {
+            "align": "center",
+            "category": "DISPLAY",
+            "id": "text_002",
+            "label": "Sign in with a passkey",
+            "resourceType": "ELEMENT",
+            "type": "TEXT",
+            "variant": "HEADING_1"
+          },
+          {
+            "category": "BLOCK",
+            "components": [
+              {
+                "category": "FIELD",
+                "hint": "",
+                "id": "passkey_username",
+                "inputType": "text",
+                "label": "Username",
+                "placeholder": "Enter your username",
+                "ref": "username",
+                "required": true,
+                "resourceType": "ELEMENT",
+                "type": "TEXT_INPUT"
+              },
+              {
+                "category": "ACTION",
+                "eventType": "SUBMIT",
+                "id": "action_continue",
+                "label": "Continue",
+                "resourceType": "ELEMENT",
+                "type": "ACTION",
+                "variant": "PRIMARY"
+              },
+              {
+                "category": "ACTION",
+                "eventType": "SUBMIT",
+                "id": "action_setup_passkey",
+                "label": "Set up a passkey on this device",
+                "resourceType": "ELEMENT",
+                "type": "ACTION",
+                "variant": "SECONDARY"
+              }
+            ],
+            "id": "block_identifier",
+            "resourceType": "ELEMENT",
             "type": "BLOCK"
           }
         ]
@@ -617,43 +626,241 @@ nodes:
         {
           "inputs": [
             {
-              "ref": "input_001",
+              "ref": "passkey_username",
               "type": "TEXT_INPUT",
               "identifier": "username",
               "required": true
-            },
+            }
+          ],
+          "action": {
+            "ref": "action_continue",
+            "nextNode": "identity_resolver"
+          }
+        },
+        {
+          "inputs": [
             {
-              "ref": "input_002",
+              "ref": "passkey_username",
+              "type": "TEXT_INPUT",
+              "identifier": "username",
+              "required": true
+            }
+          ],
+          "action": {
+            "ref": "action_setup_passkey",
+            "nextNode": "identity_resolver_setup"
+          }
+        }
+      ]
+    },
+    {
+      "id": "identity_resolver",
+      "type": "TASK_EXECUTION",
+      "executor": {
+        "name": "IdentifyingExecutor",
+        "inputs": [
+          {
+            "ref": "passkey_username",
+            "type": "TEXT_INPUT",
+            "identifier": "username",
+            "required": true
+          }
+        ]
+      },
+      "onSuccess": "passkey_challenge"
+    },
+    {
+      "id": "identity_resolver_setup",
+      "type": "TASK_EXECUTION",
+      "executor": {
+        "name": "IdentifyingExecutor",
+        "inputs": [
+          {
+            "ref": "passkey_username",
+            "type": "TEXT_INPUT",
+            "identifier": "username",
+            "required": true
+          }
+        ]
+      },
+      "onSuccess": "prompt_password_for_registration"
+    },
+    {
+      "id": "passkey_challenge",
+      "type": "TASK_EXECUTION",
+      "executor": {
+        "name": "PasskeyAuthExecutor",
+        "mode": "challenge"
+      },
+      "onSuccess": "passkey_verify",
+      "onFailure": "prompt_password_for_registration",
+      "properties": {
+        "relyingPartyId": "{{.APEX_PASSKEY_RP_ID}}",
+        "relyingPartyName": "Apex Bank"
+      }
+    },
+    {
+      "id": "passkey_verify",
+      "type": "TASK_EXECUTION",
+      "executor": {
+        "name": "PasskeyAuthExecutor",
+        "mode": "verify"
+      },
+      "onSuccess": "session_save",
+      "properties": {
+        "relyingPartyId": "{{.APEX_PASSKEY_RP_ID}}",
+        "relyingPartyName": "Apex Bank"
+      }
+    },
+    {
+      "id": "prompt_password_for_registration",
+      "type": "PROMPT",
+      "meta": {
+        "components": [
+          {
+            "alt": "ApexBank",
+            "category": "DISPLAY",
+            "height": "60",
+            "id": "image",
+            "resourceType": "ELEMENT",
+            "src": "{{ meta(application.logoUrl) }}",
+            "type": "IMAGE",
+            "width": ""
+          },
+          {
+            "align": "center",
+            "category": "DISPLAY",
+            "id": "text_004",
+            "label": "Set up a passkey",
+            "resourceType": "ELEMENT",
+            "type": "TEXT",
+            "variant": "HEADING_1"
+          },
+          {
+            "category": "DISPLAY",
+            "id": "text_005",
+            "label": "Enter your password, and we'll set up a passkey on this device.",
+            "resourceType": "ELEMENT",
+            "type": "TEXT",
+            "variant": "BODY"
+          },
+          {
+            "category": "BLOCK",
+            "components": [
+              {
+                "category": "FIELD",
+                "hint": "",
+                "id": "reg_password",
+                "inputType": "text",
+                "label": "Password",
+                "placeholder": "Enter your password",
+                "ref": "password",
+                "required": true,
+                "resourceType": "ELEMENT",
+                "type": "PASSWORD_INPUT"
+              },
+              {
+                "category": "ACTION",
+                "eventType": "SUBMIT",
+                "id": "action_verify_password",
+                "label": "Continue",
+                "resourceType": "ELEMENT",
+                "type": "ACTION",
+                "variant": "PRIMARY"
+              }
+            ],
+            "id": "block_password_reg",
+            "resourceType": "ELEMENT",
+            "type": "BLOCK"
+          }
+        ]
+      },
+      "prompts": [
+        {
+          "inputs": [
+            {
+              "ref": "reg_password",
               "type": "PASSWORD_INPUT",
               "identifier": "password",
               "required": true
             }
           ],
           "action": {
-            "ref": "action_001",
-            "nextNode": "credentials_auth"
+            "ref": "action_verify_password",
+            "nextNode": "basic_auth_for_registration"
           }
         }
       ]
     },
     {
-      "id": "credentials_auth",
+      "id": "basic_auth_for_registration",
       "type": "TASK_EXECUTION",
-      "layout": {
-        "size": {
-          "width": 217,
-          "height": 113
+      "executor": {
+        "name": "CredentialsAuthExecutor",
+        "inputs": [
+          {
+            "ref": "reg_password",
+            "type": "PASSWORD_INPUT",
+            "identifier": "password",
+            "required": true
+          }
+        ]
+      },
+      "onSuccess": "passkey_register_start",
+      "onIncomplete": "prompt_password_for_registration"
+    },
+    {
+      "id": "passkey_register_start",
+      "type": "TASK_EXECUTION",
+      "properties": {
+        "authenticatorSelection": {
+          "residentKey": "required",
+          "requireResidentKey": true
         },
-        "position": {
-          "x": 1283,
-          "y": 470
-        }
+        "relyingPartyId": "{{.APEX_PASSKEY_RP_ID}}",
+        "relyingPartyName": "Apex Bank"
       },
       "executor": {
-        "name": "CredentialsAuthExecutor"
+        "name": "PasskeyAuthExecutor",
+        "mode": "register_start"
+      },
+      "onSuccess": "passkey_register_finish"
+    },
+    {
+      "id": "passkey_register_finish",
+      "type": "TASK_EXECUTION",
+      "executor": {
+        "name": "PasskeyAuthExecutor",
+        "mode": "register_finish"
       },
       "onSuccess": "session_save",
-      "onIncomplete": "prompt_credentials"
+      "properties": {
+        "relyingPartyId": "{{.APEX_PASSKEY_RP_ID}}",
+        "relyingPartyName": "Apex Bank"
+      }
+    },
+    {
+      "id": "credentials_auth",
+      "type": "TASK_EXECUTION",
+      "executor": {
+        "name": "CredentialsAuthExecutor",
+        "inputs": [
+          {
+            "ref": "input_username",
+            "type": "TEXT_INPUT",
+            "identifier": "username",
+            "required": true
+          },
+          {
+            "ref": "input_password",
+            "type": "PASSWORD_INPUT",
+            "identifier": "password",
+            "required": true
+          }
+        ]
+      },
+      "onSuccess": "session_save",
+      "onIncomplete": "choose_auth_method"
     },
     {
       "id": "session_save",
@@ -666,16 +873,6 @@ nodes:
     {
       "id": "authorization_check",
       "type": "TASK_EXECUTION",
-      "layout": {
-        "size": {
-          "width": 200,
-          "height": 113
-        },
-        "position": {
-          "x": 1774,
-          "y": 470
-        }
-      },
       "executor": {
         "name": "AuthorizationExecutor"
       },
@@ -684,16 +881,6 @@ nodes:
     {
       "id": "auth_assert",
       "type": "TASK_EXECUTION",
-      "layout": {
-        "size": {
-          "width": 244,
-          "height": 113
-        },
-        "position": {
-          "x": 2168,
-          "y": 469
-        }
-      },
       "executor": {
         "name": "AuthAssertExecutor"
       },
@@ -701,17 +888,7 @@ nodes:
     },
     {
       "id": "end",
-      "type": "END",
-      "layout": {
-        "size": {
-          "width": 85,
-          "height": 34
-        },
-        "position": {
-          "x": 2527,
-          "y": 509
-        }
-      }
+      "type": "END"
     }
   ]
 }
