@@ -36,6 +36,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Customers sign in with a password or a passkey, and set up passkeys on the
+  identity provider's sign-in page. The same passkey confirms payments, which
+  are now passkey only. The agent's passkey enrolment relay
+  (`/security/passkey/*`), its `AGENT_SECURITY__*` settings and the
+  `apex-security-client` application are removed. See ADR 0012.
 - The agent no longer sends its own token to the MCP server (`X-Agent-Actor-Token`).
   The MCP server uses its own token as the actor on the bank exchange, and
   ThunderID nests the agent from the delegated token, so the bank token keeps

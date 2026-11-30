@@ -64,8 +64,22 @@ If you still see this, check that:
 **Cause:** the identity Data Plane rejects the MCP server's flow secret
 (`FES-1012`), so the passkey step-up can't start.
 
-**Fix:** wait for the platform fix. See [Known issues](../known-issues.md).
-Retrying doesn't help.
+**Fix:** re-save `apex-mcp-client`'s flow secret on the Control Plane (the same
+value is fine), capture a version, and apply `application/apex-mcp-client`.
+Retrying the payment doesn't help.
+
+### A payment says the customer has no passkey
+
+**Cause:** the customer has no passkey that this device holds.
+
+**Fix:** sign out; on the sign-in page choose **Sign in with a passkey**, enter
+the username, then **Set up a passkey on this device**.
+
+### "Passkey authentication failed. Please try again." on the sign-in page
+
+**Cause:** the account has a passkey, but not on this device.
+
+**Fix:** choose **Set up a passkey on this device** on the same screen.
 
 ## MCP server and gateways
 

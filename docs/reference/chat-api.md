@@ -1,6 +1,6 @@
 ---
 title: Chat API
-description: The agent's HTTP API — the /chat endpoint, consent forms, and the passkey enrolment relay.
+description: The agent's HTTP API — the /chat endpoint, background turns and consent forms.
 audience: [developers, agents]
 last_reviewed: 2026-11-25
 ---
@@ -19,8 +19,6 @@ describes how it is regenerated.
 |---|---|---|---|
 | `POST` | `/chat` | Send a message, or answer a form | Forwarded, not verified |
 | `GET` | `/chat/turns/{turn_id}` | Read a turn that runs in the background | Subject read, not verified |
-| `POST` | `/security/passkey/start` | Start passkey enrolment | Verified by the agent |
-| `POST` | `/security/passkey/finish` | Finish passkey enrolment | Verified by the agent |
 
 ## Authentication
 
@@ -39,7 +37,6 @@ it to do that, and uses the token only as the subject of a token exchange. The
 | Endpoint | Required scope |
 |---|---|
 | `/chat`, `/chat/turns/{turn_id}` | `apex:agent:chat:write` |
-| `/security/passkey/*` | None beyond audience `urn:apex`. The agent verifies the token itself. |
 
 See [Scopes and roles](scopes-and-roles.md) and
 [Delegation chain](../explanation/delegation-chain.md).
@@ -188,54 +185,6 @@ The agent allows the origin in `AGENT_FRONTEND__ORIGIN`, methods `GET` and
 `traceparent`, `tracestate` and `baggage`. It exposes `Location` and
 `Preference-Applied` to the browser. A gateway in front of the agent needs the
 same settings.
-
-## POST /security/passkey/start
-
-Starts enrolment of a passkey on the signed-in customer's account. The agent
-relays the ThunderID enrolment flow because starting it needs a flow secret
-that must not reach the browser.
-
-The access token is verified against the identity provider's JWKS, issuer and
-audience (`AGENT_SECURITY__AUDIENCE`).
-
-Request body:
-
-| Field | Type | Description |
-|---|---|---|
-| `id_token` | string | The ID token from a sign-in at most `AGENT_SECURITY__MAX_AUTH_AGE_SECONDS` ago (default 300). Its audience must be `AGENT_SECURITY__PORTAL_CLIENT_ID` and its subject must match the access token. |
-
-Response body:
-
-| Field | Type | Description |
-|---|---|---|
-| `creation_options` | string | WebAuthn creation options from ThunderID, for `navigator.credentials.create()`. |
-| `execution_id` | string | Flow handle. Send it back on finish. |
-| `challenge_token` | string | Flow handle. Send it back on finish. |
-
-## POST /security/passkey/finish
-
-Request body:
-
-| Field | Type | Description |
-|---|---|---|
-| `execution_id` | string | From `start`. |
-| `challenge_token` | string | From `start`. |
-| `credential_id` | string | The new credential's id. |
-| `client_data_json` | string | From the WebAuthn attestation response. |
-| `attestation_object` | string | From the WebAuthn attestation response. |
-
-On success the response is `{"status": "enrolled"}`.
-
-## Passkey endpoint errors
-
-| HTTP status | `detail` | Cause |
-|---|---|---|
-| `401` | `Missing bearer token` | No `Authorization` header. |
-| `401` | `Invalid token` | The access token failed verification. |
-| `401` / `403` | `Please sign in again to add a passkey.` | The ID token is missing, invalid, too old, or for another subject. |
-| `403` | `This session cannot enrol a passkey.` | The token carries no usable username. |
-| `400` | `That passkey could not be registered.` | ThunderID rejected the attestation. |
-| `502` | `Passkey enrolment is unavailable.` / `Passkey setup could not be started.` | The ThunderID flow call failed, for example because the flow secret is rejected. |
 
 ## Related
 

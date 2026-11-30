@@ -44,7 +44,10 @@ The identity server only redirects to registered URLs. In
 
 1. Set `APEX_PORTAL_ORIGIN` to `http://localhost:18000` and
    `APEX_CONSENT_PORTAL_ORIGIN` to `http://localhost:18060`.
-2. Set `APEX_PASSKEY_RP_ID` to `localhost`.
+2. Leave `APEX_PASSKEY_RP_ID` as deployed. Passkeys can't be used on
+   `localhost`: it shares no parent domain with the cloud sign-in page, so
+   test payments on the deployed portal. See
+   [Known issues](../known-issues.md).
 3. Re-import `02-applications.yaml`, apply it, and add both origins to the
    identity server's CORS list. See [Configure identity](configure-identity.md).
 

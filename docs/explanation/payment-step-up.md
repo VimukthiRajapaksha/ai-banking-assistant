@@ -63,23 +63,34 @@ sequenceDiagram
   covers a new payment.
 - **The username comes from the verified token.** It decides whose passkey
   satisfies the step-up, so it is never taken from a tool argument.
-- **Passkey required.** With passkeys required, a password does not count as a
-  step-up: it is the same factor the customer signed in with.
+- **Passkey only.** The step-up flow has no password fallback: a password is
+  the factor the customer signed in with, so it proves nothing new. A customer
+  without a passkey is told to set one up at their next sign-in.
 
 ## Passkeys and the relying party
 
-A passkey is bound to one relying party ID, which must match the host of the
-page where the customer uses it. The step-up runs in the bank portal, so the
-relying party ID is the bank portal's host. Moving the portal to a new host
-means customers enrol their passkey again. Enrolment runs through a relay on the
-agent (`/security/passkey/start` and `/finish`) because starting an
-authentication flow needs the flow secret, which must never reach a browser.
+A passkey is bound to one relying party ID, and works only on pages whose host
+is that ID or a subdomain of it. Customers set up and sign in with their passkey
+on the identity provider's sign-in page, and confirm payments with it in the
+bank portal. So the relying party ID is a parent of both hosts: on WSO2 Cloud,
+`gateway.dp.dev.cloud.wso2.com`. Each application lists the origins it accepts
+a passkey response from (`passkeyAllowedOrigins`): the sign-in page's for the
+two portals' apps, the bank portal's for `apex-mcp-client`.
+
+To set up a passkey, the customer chooses **Sign in with a passkey** on the
+sign-in page, enters their username, and then either continues (with no passkey
+yet, they are asked for their password and a passkey is created) or chooses
+**Set up a passkey on this device** (on a new device). Nothing of ours relays
+the enrolment. See
+[ADR 0012](../decisions/0012-passkeys-on-the-sign-in-page.md).
 
 ## Current status
 
-On WSO2 Cloud, the step-up cannot start: the identity Data Plane rejects the
-flow secret (`FES-1012`). Payments therefore fail at round 1 there. Locally they
-work end to end. See [Known issues](../known-issues.md).
+The step-up works on WSO2 Cloud. Payments stay switched off there
+(`MCP_READ_ONLY=true`) until they are turned back on. Running the services
+locally against the cloud identity provider, no passkey can be set up for the
+local portal, so test payments on the deployed portal. See
+[Known issues](../known-issues.md).
 
 ## Related
 

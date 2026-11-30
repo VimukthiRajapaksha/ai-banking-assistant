@@ -15,8 +15,8 @@ editing resources in a console. That keeps the repository the source of truth.
 
 | File | Resources |
 |---|---|
-| `01-foundation.yaml` | The `apex-bank` organization unit, the `apex-customer` user type, the `apex-agent` agent type, theme and layout, the `urn:apex` resource server with every scope, and the sign-in, passkey enrolment and payment step-up flows |
-| `02-applications.yaml` | The applications (`apex-portal-client`, `apex-consent-portal-client`, `apex-mcp-client`, `apex-security-client`) and the agent (`apex-banking-agent`) |
+| `01-foundation.yaml` | The `apex-bank` organization unit, the `apex-customer` user type, the `apex-agent` agent type, theme and layout, the `urn:apex` resource server with every scope, and the sign-in (password or passkey) and payment step-up flows |
+| `02-applications.yaml` | The applications (`apex-portal-client`, `apex-consent-portal-client`, `apex-mcp-client`) and the agent (`apex-banking-agent`) |
 | `03-users-and-roles.yaml` | The demo customer, the groups, and the roles that grant scopes |
 | `apex-thunderid.env.example` | The variables the files use. Copy it to `apex-thunderid.env`, which is gitignored |
 
@@ -32,7 +32,8 @@ environment, or are secret, are variables:
 |---|---|
 | `APEX_IAM_PROJECT_ID` | The Identity Platform project the resources belong to |
 | `APEX_PORTAL_ORIGIN`, `APEX_CONSENT_PORTAL_ORIGIN` | Each portal's base URL. Redirect and sign-out URLs are built from them |
-| `APEX_PASSKEY_RP_ID` | The passkey relying-party ID: the bank portal's host |
+| `APEX_IDENTITY_ORIGIN` | The identity provider's sign-in page origin, where passkey sign-in and setup run |
+| `APEX_PASSKEY_RP_ID` | The passkey relying party ID: a parent of the sign-in page's and the bank portal's hosts (`gateway.dp.dev.cloud.wso2.com` on WSO2 Cloud) |
 | `APEX_*_SECRET`, `APEX_USER_PASSWORD` | Client secrets, flow secrets and the demo customer's password |
 
 Resource IDs, such as the organization unit's, are fixed in the files. The

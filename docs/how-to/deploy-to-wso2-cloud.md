@@ -243,8 +243,7 @@ token. The agent's own endpoint accepts only the gateway's API key.
 2. On `POST /chat` and `GET /chat/turns/{turnId}`, add `jwt-auth` (audience
    `urn:apex`, scope `apex:agent:chat:write`) and `set-headers` with the agent's
    API key as `X-API-Key`. The portal polls the second operation for background
-   turns; without it, slow turns fail at the gateway's 15-second limit. On the two `/security/passkey/*` operations, add the same
-   policies without the scope. The REST API's upstream `auth` setting is
+   turns; without it, slow turns fail at the gateway's 15-second limit. The REST API's upstream `auth` setting is
    ignored on deploy, so `set-headers` is what sends the key.
 3. Deploy it.
 
@@ -280,8 +279,9 @@ host of its own and is served from the root path.
 ## 11. Point identity and CORS at the portals
 
 1. In `apex-thunderid.env`, set `APEX_PORTAL_ORIGIN` and
-   `APEX_CONSENT_PORTAL_ORIGIN` to the two web app URLs, and
-   `APEX_PASSKEY_RP_ID` to the bank portal's host.
+   `APEX_CONSENT_PORTAL_ORIGIN` to the two web app URLs, `APEX_IDENTITY_ORIGIN`
+   to the identity Data Plane's URL, and `APEX_PASSKEY_RP_ID` to the host
+   suffix they share (`gateway.dp.dev.cloud.wso2.com`).
 2. Re-import `02-applications.yaml`, then capture and apply the changed keys.
 3. Add both origins to the identity server's CORS list
    (`PUT /_api/iam/server-config/cors`). The `writable.allowedOrigins` list is

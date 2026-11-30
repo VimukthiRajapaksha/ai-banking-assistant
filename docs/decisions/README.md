@@ -25,5 +25,6 @@ change the decision, add a new record that supersedes it.
 | [0009](0009-background-chat-turns.md) | Run chat turns in the background when the client asks | Accepted |
 | [0010](0010-read-only-mode-and-capability-neutral-prompt.md) | Read-only mode, and a system prompt that describes no capability | Accepted |
 | [0011](0011-tool-design-conventions.md) | Tool design conventions | Accepted |
+| [0012](0012-passkeys-on-the-sign-in-page.md) | Passkeys are set up and used on the identity provider's sign-in page | Accepted |
 
 To add a record, copy [template.md](template.md) to the next number.

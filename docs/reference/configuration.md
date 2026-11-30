@@ -45,11 +45,6 @@ namespaced `AGENT_<GROUP>__<FIELD>`. `AGENT_ENV` selects the env file:
 | `AGENT_LLM__BASE_URL` | No | `api.anthropic.com` | Anthropic-compatible endpoint, for example an LLM gateway. |
 | `AGENT_LLM__API_KEY_HEADER` | No | `x-api-key` | Header that endpoint reads the key from, for example `API-Key`. |
 | `AGENT_FRONTEND__ORIGIN` | No | `http://localhost:3000` | Browser origin allowed by CORS. |
-| `AGENT_SECURITY__FLOW_SECRET` | Yes, secret | none | Flow secret of `apex-security-client`, for passkey enrolment. |
-| `AGENT_SECURITY__APPLICATION_ID` | No | `apex-security-client` | The application that owns the enrolment flow. |
-| `AGENT_SECURITY__AUDIENCE` | No | `urn:apex` | Audience a passkey-endpoint access token must carry. |
-| `AGENT_SECURITY__PORTAL_CLIENT_ID` | No | `apex-portal-client` | Audience the ID token must carry. |
-| `AGENT_SECURITY__MAX_AUTH_AGE_SECONDS` | No | `300` | How recent the sign-in must be to enrol a passkey. |
 | `AGENT_ENV` | No | `development` | Profile; selects the env file. |
 | `AGENT_HOST` | No | `0.0.0.0` | Listen address. |
 | `AGENT_PORT` | No | `8010` | Listen port. `.env.example` sets `18020`. |
@@ -93,7 +88,7 @@ namespaced `AGENT_<GROUP>__<FIELD>`. `AGENT_ENV` selects the env file:
 | `MCP_STEPUP__BASE_URL` | Yes | none | ThunderID root; the step-up flow runs at `<url>/flow/execute`. |
 | `MCP_STEPUP__APPLICATION_ID` | No | `apex-mcp-client` | The application that owns the step-up flow. |
 | `MCP_STEPUP__FLOW_SECRET` | Yes, secret | none | Its flow secret. |
-| `MCP_STEPUP__REQUIRE_PASSKEY` | No | `false` | Refuse the password fallback. `.env.example` sets `true`. |
+| `MCP_STEPUP__REQUIRE_PASSKEY` | No | `false` | Refuse a password if the step-up flow ever offers one. The flow is passkey only, so this is a safeguard. `.env.example` sets `true`. |
 | `MCP_REQUEST_STATE__KEYS` | No, secret | empty | Comma-separated keys (at least 32 random bytes each) that seal `requestState`. The first seals; all unseal. When empty, a per-process key is used: pending approvals are lost on restart and replicas cannot share them. |
 | `MCP_REQUEST_STATE__TTL_SECONDS` | No | `3600` | How long a pending form stays answerable. |
 | `MCP_ENV` | No | `development` | Profile; selects the env file. |
@@ -120,7 +115,7 @@ Everything here reaches the browser: no secrets.
 | `VITE_AUTH__LOGIN_SCOPES` | Yes | none | Space-separated scopes requested at sign-in. Include every scope a downstream hop needs; see [Scopes and roles](scopes-and-roles.md). |
 | `VITE_AUTH__AUDIENCE` | Yes | none | Resource indicator at sign-in (`urn:apex`). |
 | `VITE_BANK_API__BASE_URL` | Yes | none | Bank API root, called from the browser. |
-| `VITE_AGENT__BASE_URL` | No | the portal's origin | Agent root. The portal calls `<url>/chat` and `<url>/security/passkey/*`. |
+| `VITE_AGENT__BASE_URL` | No | the portal's origin | Agent root. The portal calls `<url>/chat`. |
 | `VITE_CONSENT__PORTAL_URL` | No | none | Consent portal link in the account menu. Hidden when unset. |
 | `PORT` | No | `18000` | Port `server.mjs` listens on. |
 | `BASE_PATH` | No | empty | Path prefix to serve under. Also a Docker build argument, because Vite needs it at build time. |
@@ -177,8 +172,8 @@ Everything here reaches the browser: no secrets.
 | `APEX_IAM_PROJECT_ID` | Identity project every resource belongs to. |
 | `APEX_PORTAL_ORIGIN` | Bank portal base URL; redirect URIs and passkey origins derive from it. |
 | `APEX_CONSENT_PORTAL_ORIGIN` | Consent portal base URL. |
-| `APEX_PASSKEY_RP_ID` | Bank portal host, without scheme, port or path. Passkeys bind to it. |
-| `APEX_SECURITY_FLOW_SECRET` | Flow secret of `apex-security-client`; same value as `AGENT_SECURITY__FLOW_SECRET`. Secret. |
+| `APEX_IDENTITY_ORIGIN` | The identity provider's sign-in page origin (scheme and host). It is the allowed passkey origin of the two portals' apps. |
+| `APEX_PASSKEY_RP_ID` | A host suffix shared by the sign-in page and the bank portal, without scheme or port (`gateway.dp.dev.cloud.wso2.com` on WSO2 Cloud). Passkeys bind to it, so changing it means setting passkeys up again. |
 | `APEX_MCP_FLOW_SECRET` | Flow secret of `apex-mcp-client`; same value as `MCP_STEPUP__FLOW_SECRET`. Secret. |
 | `APEX_MCP_CLIENT_SECRET` | Same value as `MCP_OUTBOUND_OAUTH__CLIENT_SECRET`. Secret. |
 | `APEX_CONSENT_PORTAL_CLIENT_SECRET` | Same value as `AUTH__CLIENT_SECRET` in the consent portal. Secret. |

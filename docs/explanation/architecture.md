@@ -31,7 +31,7 @@ flowchart TB
 
 | External system | What the assistant uses it for |
 |---|---|
-| Identity provider (ThunderID) | Customer sign-in, token exchange for each hop, the agent's identity, passkey enrolment and step-up |
+| Identity provider (ThunderID) | Customer sign-in with a password or passkey, passkey setup, token exchange for each hop, the agent's identity, and the payment step-up |
 | Consent store (Asgardeo Consent Management v2) | Storing consents and their state |
 | LLM (Anthropic Claude) | The agent's reasoning and tool selection |
 

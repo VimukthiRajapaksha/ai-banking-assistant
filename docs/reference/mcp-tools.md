@@ -153,11 +153,11 @@ multi-round-trip (`InputRequiredResult` with a sealed `requestState`):
 
 | Round | Form key | Form fields | What happens |
 |---|---|---|---|
-| 1 | `payment_step_up` | Passkey: `passkey_challenge` (WebAuthn request options in `default`), `passkey_response` (required). Password: `password` (required). | The server starts ThunderID's step-up flow for the customer named by the token's `username` claim. |
+| 1 | `payment_step_up` | `passkey_challenge` (WebAuthn request options in `default`), `passkey_response` (required). | The server starts ThunderID's step-up flow for the customer named by the token's `username` claim. |
 | 2 | `payment_authorization` | `beneficiary`, `amount_due`, `reason` (when given), `accountId` (required; choices in `description` as `id: label` joined by ` · `), `approve` (required, boolean). | After a successful step-up, the server creates a `PENDING` payment consent and asks the customer to approve it. |
 | 3 | none | none | On approval, the server approves the consent, executes the payment at the bank, then revokes the consent. |
 
-When `MCP_STEPUP__REQUIRE_PASSKEY` is `true`, the password fallback is refused.
+The step-up is passkey only. A customer without a passkey gets `PASSKEY_REQUIRED`.
 See [Payment step-up](../explanation/payment-step-up.md).
 
 **Output on success:**
@@ -197,7 +197,7 @@ are reported the same way.
 | `make_payment` without `payee` or `amount`, or with an invalid amount | No payment made; ask the customer. | `tools/payments.py` |
 | Token has no `username` claim | No payment made; sign in again. | `tools/payments.py` |
 | Customer cancels a payment form, or sets `approve` to `false` | No payment made. | `PAYMENT_DECLINED` |
-| Passkey required but none enrolled | No payment made; add a passkey first. | `PASSKEY_REQUIRED` |
+| No passkey on the customer's account | No payment made; set one up on the sign-in page. | `PASSKEY_REQUIRED` |
 | Step-up or payment consent service unreachable | No payment made; try again later. | `PAYMENT_SERVICE_DOWN` |
 | Payment approval expired or out of sequence | No payment made; start a fresh payment. | `PAYMENT_APPROVAL_STALE` |
 

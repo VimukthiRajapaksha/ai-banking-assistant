@@ -10,21 +10,26 @@ last_reviewed: 2026-11-25
 Each entry says what fails, why, what it blocks, and what to do. Fixes for
 failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
 
-## Payments fail on WSO2 Cloud
+## Payments are switched off on WSO2 Cloud
 
-- **Symptom:** a payment stops at the passkey step with "a temporary issue with
-  identity confirmation". The identity provider answers the step-up start with
-  `FES-1012` (flow secret invalid).
-- **Cause:** the identity platform did not carry an application's flow secret
-  from the Control Plane to the Data Plane. The fix is upstream
-  (thunder-id/thunderid#6872) and not yet deployed to WSO2 Cloud.
-- **Blocks:** payments and passkey enrolment on WSO2 Cloud. Local runs are not
-  affected.
-- **Workaround in place:** the cloud MCP server runs with `MCP_READ_ONLY=true`,
-  so the assistant doesn't offer payments and says they aren't available.
-- **When the fix is deployed:** set `MCP_READ_ONLY=false`, regenerate the flow secrets of `apex-mcp-client`
-  and `apex-security-client`, put the new values in the MCP server's and the
-  agent's settings, and re-enrol passkeys.
+- **Status:** the cloud MCP server runs with `MCP_READ_ONLY=true`, so the
+  assistant doesn't offer payments. It was set while the identity platform did
+  not carry flow secrets to the Data Plane (`FES-1012`). That fix is deployed,
+  and the payment step-up works again.
+- **To turn payments on:** set `MCP_READ_ONLY=false` on the MCP server's
+  release binding, and set up a passkey on the sign-in page.
+- **If a flow secret is rejected again (`FES-1012`):** re-save the application's
+  flow secret on the Control Plane (the same value is fine), capture a version,
+  and apply that application. A secret written before the fix was never
+  delivered.
+
+## Passkeys can't be used when running locally against the cloud identity provider
+
+- **Symptom:** a payment from a portal on `localhost` stops at the passkey step.
+- **Cause:** passkeys use the relying party ID `gateway.dp.dev.cloud.wso2.com`,
+  shared by the cloud sign-in page and the deployed portal. `localhost` is not
+  under it, so no passkey can be used there, and none can be set up for it.
+- **Workaround:** test payments on the deployed portal.
 
 ## Slow turns can time out at the gateway
 

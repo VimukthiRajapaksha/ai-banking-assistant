@@ -67,7 +67,6 @@ own client credentials, scoped to the signed-in customer's subject.
 | `apex-banking-agent` | Agent (confidential) | `client_credentials`, token exchange | `openid`, `apex:mcp:*` |
 | `apex-mcp-client` | Confidential app | `client_credentials`, token exchange | `openid`, `apex:bank:*` |
 | `apex-consent-portal-client` | Confidential web app | `authorization_code`, `refresh_token` | `openid`, `profile`, `email`, `portal:*` |
-| `apex-security-client` | Embedded app, no OAuth | none | none. Holds the passkey enrolment flow, started with a flow secret. |
 
 ## Token chain
 
