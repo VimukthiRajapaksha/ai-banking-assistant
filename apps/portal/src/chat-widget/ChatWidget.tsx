@@ -61,6 +61,10 @@ export function ChatWidget() {
   const sessionIdRef = useRef<string | undefined>(restored.current?.sessionId);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
+  // Whether the panel has ever been open, so closing it can hand focus back
+  // to the launcher without the launcher grabbing focus on first render.
+  const wasOpenRef = useRef(false);
 
   // Approving a consent also waits on the agent, so the indicator has to
   // follow that too -- otherwise the panel goes silent at exactly the moment
@@ -95,6 +99,17 @@ export function ChatWidget() {
   useEffect(() => {
     saveTranscript(sessionIdRef.current, messages);
   }, [messages]);
+
+  // The launcher is hidden while the panel is open, so closing the panel
+  // would otherwise leave keyboard focus on nothing. Hand it back to the
+  // button the customer opened the panel with.
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+    } else if (wasOpenRef.current) {
+      launcherRef.current?.focus();
+    }
+  }, [open]);
 
   // Put the cursor back in the box once the assistant has finished, so a
   // follow-up is just typing. Only when idle and open: stealing focus while a
@@ -295,8 +310,8 @@ export function ChatWidget() {
           ? { position: 'fixed', inset: 0, zIndex: 'tooltip', display: 'flex' }
           : {
               position: 'fixed',
-              bottom: 32,
-              right: 32,
+              bottom: { xs: 16, sm: 32 },
+              right: { xs: 16, sm: 32 },
               zIndex: 'tooltip',
               display: 'flex',
               flexDirection: 'column',
@@ -319,7 +334,7 @@ export function ChatWidget() {
             backdropFilter: 'blur(20px)',
             ...(full
               ? { width: '100%', height: '100dvh', borderRadius: 0, border: 'none' }
-              : { width: 380, borderRadius: 1, mb: 3 }),
+              : { width: 380, maxWidth: 'calc(100vw - 32px)', borderRadius: 1 }),
           }}
         >
           <Box
@@ -413,15 +428,17 @@ export function ChatWidget() {
         </Paper>
       )}
 
-      {/* Full screen has its own close button; a launcher floating over the
-          conversation would only cover the last message. */}
-      {!full && (
+      {/* The launcher and the panel take turns in the same corner: the panel
+          replaces the launcher while it is open, and its own close button
+          brings the launcher back. */}
+      {!open && (
         <Fab
+          ref={launcherRef}
           onClick={() => {
-            if (!open) setOpenings((n) => n + 1);
-            setOpen((value) => !value);
+            setOpenings((n) => n + 1);
+            setOpen(true);
           }}
-          aria-label={open ? 'Close chat' : 'Open chat'}
+          aria-label="Open chat"
           color="primary"
           sx={{ width: 64, height: 64 }}
         >
