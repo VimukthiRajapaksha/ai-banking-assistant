@@ -2,18 +2,20 @@
  * time the panel opens.
  *
  * A real question says more than a description would: it shows that this is
- * an assistant you talk to, and what it can do, in the customer's own words. */
+ * an assistant you talk to, and what it can do, in the customer's own words.
+ * So each one has to be something the assistant can answer today: while
+ * payments are switched off, none of them asks for one. */
 const PLACEHOLDERS = [
-  'What did I spend this week?',
   "What's my balance?",
+  'How much did I spend on groceries this month?',
   'Show my last 5 transactions.',
-  'How much did I spend on groceries?',
-  'Pay my electric bill.',
-  'Move $200 to savings.',
-  'Any big payments this month?',
-  "What's my savings rate?",
   'When did I last get paid?',
-  'Which loan suits me best?',
+  'What did I spend at Amazon recently?',
+  'Who are my saved payees?',
+  'When did I last pay my landlord?',
+  'What loans do you offer?',
+  "What's your savings interest rate?",
+  "What's the rate on a car loan?",
 ];
 
 /** Where the rotation starts, so it does not always open on the same one. */
