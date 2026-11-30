@@ -51,7 +51,6 @@ src/ai_banking_agent/
   chat_agent.py       The pydantic-ai agent, its tools, and the PLAN line that
                       names the tools a turn needs, so one consent covers the turn
   mcp_client.py       MCP session and tool calls; raises ConsentRequired
-  security.py         Passkey enrolment relay (/security/passkey/*)
   sessions.py         Per-conversation state, bound to the caller's subject
   settings.py         Environment configuration
   telemetry.py        Tracing, and the session/trace/span log stamps
@@ -59,7 +58,6 @@ src/ai_banking_agent/
   identity/
     self_auth.py        The agent's own actor token
     token_exchange.py   Delegated exchange for an MCP-audience token
-    token_verifier.py   Verifies customer tokens (passkey endpoints only)
     jwt_utils.py        Unverified claim decoding, for session binding only
 ```
 

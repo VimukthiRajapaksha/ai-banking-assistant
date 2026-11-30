@@ -1,5 +1,5 @@
 # OpenAPI document for the agent's HTTP API, generated from the FastAPI app
-# (src/ai_banking_agent/server.py, security.py). Regenerate when routes change.
+# (src/ai_banking_agent/server.py). Regenerate when routes change.
 # Required by AMP for a Custom API agent (inputInterface.schema.path). AMP stores
 # it for display only: the gateway does not enforce `security` from it.
 openapi: 3.1.0
@@ -8,61 +8,8 @@ info:
   version: 1.0.0
   description: 'Conversational banking assistant. Acts for a signed-in customer: exchanges
     the customer''s token for a delegated one and calls the bank''s MCP tools within
-    what the customer has consented to. Also relays passkey enrolment, which needs
-    a server-held ThunderID flow secret.'
+    what the customer has consented to.'
 paths:
-  /security/passkey/start:
-    post:
-      summary: Start registering a passkey for the signed-in customer
-      operationId: start_security_passkey_start_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/StartRequest'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StartResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - customerToken: []
-  /security/passkey/finish:
-    post:
-      summary: Finish registering a passkey
-      operationId: finish_security_passkey_finish_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/FinishRequest'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                additionalProperties: true
-                type: object
-                title: Response Finish Security Passkey Finish Post
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-      - customerToken: []
   /chat:
     post:
       summary: Send a message, or answer a consent or step-up form, in a conversation
@@ -262,31 +209,6 @@ components:
       title: ElicitationAnswer
       description: The user's answer to a consent form, relayed verbatim to the MCP
         server.
-    FinishRequest:
-      properties:
-        execution_id:
-          type: string
-          title: Execution Id
-        challenge_token:
-          type: string
-          title: Challenge Token
-        credential_id:
-          type: string
-          title: Credential Id
-        client_data_json:
-          type: string
-          title: Client Data Json
-        attestation_object:
-          type: string
-          title: Attestation Object
-      type: object
-      required:
-      - execution_id
-      - challenge_token
-      - credential_id
-      - client_data_json
-      - attestation_object
-      title: FinishRequest
     HTTPValidationError:
       properties:
         detail:
@@ -296,40 +218,6 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
-    StartRequest:
-      properties:
-        id_token:
-          type: string
-          title: Id Token
-      type: object
-      required:
-      - id_token
-      title: StartRequest
-      description: 'Proof of a fresh sign-in, in place of a password.
-
-
-        The ID token from the sign-in that just happened. Its `auth_time` is the
-
-        claim that matters -- the access token does not carry one -- and it is
-
-        checked for freshness and against the access token''s subject.'
-    StartResponse:
-      properties:
-        creation_options:
-          type: string
-          title: Creation Options
-        execution_id:
-          type: string
-          title: Execution Id
-        challenge_token:
-          type: string
-          title: Challenge Token
-      type: object
-      required:
-      - creation_options
-      - execution_id
-      - challenge_token
-      title: StartResponse
     ValidationError:
       properties:
         loc:

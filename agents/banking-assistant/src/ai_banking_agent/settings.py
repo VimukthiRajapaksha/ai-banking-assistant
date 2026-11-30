@@ -100,46 +100,7 @@ class IdentitySettings(BaseSettings):
     def issuer(self) -> str:
         return _discover(str(self.discovery_url))["issuer"]
 
-    @property
-    def jwks_uri(self) -> str:
-        return _discover(str(self.discovery_url))["jwks_uri"]
 
-    @property
-    def base_url(self) -> str:
-        """ThunderID's root, for the endpoints that are not in discovery --
-        `/flow/execute` among them."""
-        return str(self.discovery_url).split("/.well-known/")[0]
-
-
-class SecuritySettings(BaseSettings):
-    """Passkey enrolment, relayed for the customer. See security.py."""
-
-    model_config = SettingsConfigDict(env_file=_ENV_FILE, env_prefix="AGENT_SECURITY__", extra="ignore")
-
-    #: The application that OWNS the enrolment flow. ThunderID addresses a flow
-    #: by application, and this one holds `apex-passkey-enrol`.
-    application_id: str = "apex-security-client"
-
-    #: Server credential that starts the flow directly. Anything holding it can
-    #: begin an authentication ceremony for any customer, so it stays here and
-    #: never reaches the browser.
-    flow_secret: SecretStr
-
-    #: What an inbound customer token must carry to be believed. Enrolment
-    #: writes a new authentication factor onto the account this names, so
-    #: unlike /chat it is verified rather than forwarded.
-    audience: str = "urn:apex"
-
-    #: The portal's OAuth client. An ID token's audience is the client it was
-    #: issued to, not an API, so this is what the freshness check verifies
-    #: against.
-    portal_client_id: str = "apex-portal-client"
-
-    #: How recently the customer must have authenticated to add a passkey.
-    #: Long enough to cover a sign-in plus the redirect back and a moment's
-    #: hesitation; short enough that a session left open is not a licence to
-    #: add an authentication factor to the account hours later.
-    max_auth_age_seconds: int = 300
 
 
 class McpSettings(BaseSettings):
@@ -197,7 +158,6 @@ class Settings:
     def __init__(self) -> None:
         self.identity = IdentitySettings()  # type: ignore[call-arg]
         self.mcp = McpSettings()  # type: ignore[call-arg]
-        self.security = SecuritySettings()  # type: ignore[call-arg]
         self.llm = LlmSettings()  # type: ignore[call-arg]
         self.frontend = FrontendSettings()  # type: ignore[call-arg]
         self.runtime = RuntimeSettings()

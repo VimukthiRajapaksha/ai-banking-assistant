@@ -40,9 +40,7 @@ from ai_banking_agent.identity.token_exchange import (
     DelegatedExchangeError,
     exchange_for_mcp_token,
 )
-from ai_banking_agent.identity.token_verifier import CustomerTokenVerifier
 from ai_banking_agent.mcp_client import ConsentRequired, call_tool, turn_connection
-from ai_banking_agent.security import build_router as build_security_router
 from ai_banking_agent.sessions import ChatTurn, ElicitationResponse, SessionStore, TurnInProgress, TurnStore
 from ai_banking_agent.settings import get_settings
 from ai_banking_agent.telemetry import hold_turn_for_answer, instrument_app, record_turn, release_turn
@@ -242,26 +240,6 @@ def build_app() -> FastAPI:
         # the UI, with nothing logged here to explain it.
         allow_headers=["Authorization", "Content-Type", "Prefer", "traceparent", "tracestate", "baggage"],
         expose_headers=["Location", "Preference-Applied"],
-    )
-
-    # Passkey enrolment. Separate module because it is the one thing here that
-    # verifies the customer's token rather than forwarding it -- see
-    # security.py for why that distinction matters.
-    app.include_router(
-        build_security_router(
-            verifier=CustomerTokenVerifier(
-                jwks_uri=settings.identity.jwks_uri,
-                issuer=settings.identity.issuer,
-                audience=settings.security.audience,
-            ),
-            thunder_base_url=settings.identity.base_url,
-            application_id=settings.security.application_id,
-            flow_secret=settings.security.flow_secret.get_secret_value(),
-            # ID tokens are issued to the portal, so that is the audience they
-            # must carry to be believed.
-            portal_client_id=settings.security.portal_client_id,
-            max_auth_age_seconds=settings.security.max_auth_age_seconds,
-        )
     )
 
     def _subject(subject_token: str) -> str:
