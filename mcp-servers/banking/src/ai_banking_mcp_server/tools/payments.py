@@ -54,6 +54,7 @@ from ai_banking_mcp_server.outbound.oauth import BankToken
 from ai_banking_mcp_server.outbound.payments import execute_payment
 from ai_banking_mcp_server.outbound.stepup import (
     StepUpClient,
+    NoPasskeyError,
     StepUpError,
     StepUpState,
     assertion_subject,
@@ -99,8 +100,9 @@ PAYMENT_DECLINED = (
     "make_payment again unless they ask for a new payment."
 )
 PASSKEY_REQUIRED = (
-    "No payment was made: payments need a passkey and the customer has not set one up. Do not retry. "
-    "Tell them to add a passkey from their Security settings and then ask for the payment again."
+    "No payment was made: payments need a passkey and the customer has not set one up on this device. "
+    "Do not retry. Tell them to sign out, choose \"Sign in with a passkey\" on the sign-in page, then "
+    "\"Set up a passkey on this device\", and ask for the payment again."
 )
 PAYMENT_SERVICE_DOWN = (
     "No payment was made: the bank's payment approval service could not be reached. This is temporary. "
@@ -482,6 +484,8 @@ def register(
             if not stage:
                 try:
                     round_ = await step_up_client.begin(username)
+                except NoPasskeyError:
+                    raise ToolError(PASSKEY_REQUIRED) from None
                 except StepUpError as exc:
                     logger.warning("Could not start the payment step-up: %s", exc)
                     raise ToolError(

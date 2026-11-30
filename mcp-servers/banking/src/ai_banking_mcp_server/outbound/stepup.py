@@ -42,6 +42,20 @@ class StepUpError(Exception):
     """Raised when the step-up flow cannot be driven any further."""
 
 
+class NoPasskeyError(StepUpError):
+    """The customer has no passkey to confirm with.
+
+    The step-up flow has no password fallback, so its passkey challenge fails
+    outright for a customer who never set one up. That is not a fault of the
+    service, and the customer can fix it themselves at their next sign-in.
+    """
+
+
+#: How ThunderID says the customer has no passkey (PSK-1015, "No credentials
+#: found for the user. Please register a credential first").
+_NO_CREDENTIALS = "no credentials found"
+
+
 @dataclass(frozen=True)
 class StepUpState:
     """Where the flow is, carried between rounds inside the sealed requestState."""
@@ -148,6 +162,11 @@ class StepUpClient:
         challenge = additional.get("passkeyChallenge")
         if challenge:
             return StepUpRound(mode="passkey", state=state, passkey_challenge=challenge)
+
+        failure = " ".join(filter(None, [_error_text(payload) if payload.get("error") else None,
+                                         payload.get("failureReason")]))
+        if _NO_CREDENTIALS in failure.lower():
+            raise NoPasskeyError(failure)
 
         identifiers = {i.get("identifier") for i in data.get("inputs", [])}
         if "password" in identifiers:
