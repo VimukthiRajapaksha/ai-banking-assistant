@@ -1,9 +1,11 @@
-import { Fragment } from 'react';
+import { Fragment, Suspense, lazy } from 'react';
 import { Box, Button, Paper, Typography } from '@wso2/oxygen-ui';
 import { Ban, Check, CheckCheck, CircleCheck, FingerprintPattern } from '@wso2/oxygen-ui-icons-react';
 import { ChatAvatar } from './ChatAvatar';
-import { MarkdownMessage } from './MarkdownMessage';
+import { loadMarkdown } from './loadMarkdown';
 import type { ChatMessageEntry } from '../types';
+
+const MarkdownMessage = lazy(() => loadMarkdown().then((m) => ({ default: m.MarkdownMessage })));
 
 /** One turn in the conversation, plus the consent card when a turn is waiting
  * on the customer's approval. */
@@ -96,7 +98,17 @@ export function ChatMessage({
               {message.text}
             </Typography>
           ) : (
-            <MarkdownMessage text={message.text} />
+            // Plain text for the moment the renderer is still loading, so a
+            // restored transcript shows its words at once.
+            <Suspense
+              fallback={
+                <Typography variant="body2" sx={{ lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                  {message.text}
+                </Typography>
+              }
+            >
+              <MarkdownMessage text={message.text} />
+            </Suspense>
           )}
 
           {message.consent && (

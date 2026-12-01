@@ -9,6 +9,7 @@ import { ChatMessage } from './ChatMessage';
 import { useIdTokenProfile } from '../auth/useIdTokenProfile';
 import { notifyBankDataChanged } from '../bankEvents';
 import { ChatInput } from './ChatInput';
+import { loadMarkdown } from './loadMarkdown';
 import { placeholderFor } from './placeholders';
 import { TypingIndicator } from './TypingIndicator';
 import { PasskeyError, signStepUpChallenge } from '../auth/passkey';
@@ -434,7 +435,12 @@ export function ChatWidget() {
       {!open && (
         <Fab
           ref={launcherRef}
+          // Fetch the reply renderer as soon as the customer heads for the
+          // chat, so the first answer does not wait on it.
+          onPointerEnter={loadMarkdown}
+          onFocus={loadMarkdown}
           onClick={() => {
+            loadMarkdown();
             setOpenings((n) => n + 1);
             setOpen(true);
           }}
