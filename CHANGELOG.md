@@ -36,6 +36,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The portals draw the bank's name as one wordmark, with the logo as the "A"
+  of ApexBank. The logo is now blue, with a lighter blue in dark mode, where
+  the grey logo was hard to see. The sign-in page's tagline is "Banking that
+  answers to you."
+- The portal loads faster on first visit. The server sends compressed files
+  (brotli or gzip), so the main bundle goes over the network at about a
+  quarter of its size, and answers unchanged files with a 304. The unused MUI X
+  data grid is no longer bundled, the chat's markdown renderer loads when the
+  chat is opened, the customer's profile is fetched once rather than three
+  times, and the sign-in SDK no longer fetches ThunderID's flow metadata.
 - Customers sign in with a password or a passkey, and set up passkeys on the
   identity provider's sign-in page. The same passkey confirms payments, which
   are now passkey only. The agent's passkey enrolment relay
