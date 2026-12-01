@@ -165,12 +165,14 @@ layout:
           @media (min-width: 900px) {
             body { grid-template-columns: minmax(380px, 1fr) minmax(460px, 1fr) !important; }
             body::before { content: "ApexBank"; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 40px; box-sizing: border-box; font-size: 3rem; font-weight: 800; letter-spacing: -0.02em; color: var(--apex-ink); background-color: var(--apex-panel); background-image: radial-gradient(700px 420px at 0% 0%, var(--apex-glow), transparent 60%), radial-gradient(600px 400px at 100% 100%, var(--apex-slate), transparent 60%); background-repeat: no-repeat; border-right: 1px solid var(--apex-line); }
-            body::after { content: "Your money, just a question away."; display: block; position: fixed; left: 0; width: 50%; top: calc(50% + 12px); padding: 0 48px; box-sizing: border-box; text-align: center; font-size: 1rem; line-height: 1.5; color: var(--apex-muted); pointer-events: none; }
+            body::after { content: "Banking that answers to you."; display: block; position: fixed; left: 0; width: 50%; top: calc(50% + 12px); padding: 0 48px; box-sizing: border-box; text-align: center; font-size: 1rem; line-height: 1.5; color: var(--apex-muted); pointer-events: none; }
           }
           .MuiPaper-root { max-width: 420px !important; width: 100% !important; margin: auto !important; padding: 40px 36px !important; border-radius: 12px !important; background-color: var(--apex-card) !important; border: 1px solid var(--apex-line) !important; box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 12px 40px rgba(15,23,42,0.08) !important; }
           [data-color-scheme="dark"] .MuiPaper-root { box-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 16px 48px rgba(0,0,0,0.5) !important; }
           .MuiPaper-root img { display: block !important; max-height: 48px !important; width: auto !important; margin: 0 auto 20px !important; }
-          [data-color-scheme="dark"] .MuiPaper-root img { filter: brightness(2.2) !important; }
+          /* The logo is the light theme's blue; inverting and turning the hue back round
+             gives the lighter blue the portals' dark-mode logo uses (#0050cb -> #73abff). */
+          [data-color-scheme="dark"] .MuiPaper-root img { filter: invert(0.85) hue-rotate(180deg) !important; }
           .MuiPaper-root h1, .MuiPaper-root .MuiTypography-h1 { text-align: center !important; font-size: 1.5rem !important; font-weight: 600 !important; letter-spacing: -0.01em !important; color: var(--apex-ink) !important; margin: 0 0 8px !important; }
           .MuiPaper-root .MuiOutlinedInput-root { border-radius: 8px !important; }
           .MuiPaper-root .MuiButton-root { border-radius: 20px !important; text-transform: none !important; font-weight: 500 !important; height: 44px !important; box-shadow: none !important; }
