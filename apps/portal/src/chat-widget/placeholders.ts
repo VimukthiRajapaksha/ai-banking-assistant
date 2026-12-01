@@ -3,9 +3,10 @@
  *
  * A real question says more than a description would: it shows that this is
  * an assistant you talk to, and what it can do, in the customer's own words.
- * So each one has to be something the assistant can do today: the payment
- * example names a saved payee, and it goes if payments are switched off
- * (MCP_READ_ONLY). */
+ * So each one has to be something the assistant can do today, for any
+ * customer: no example names a particular payee, account or merchant that
+ * another customer may not have. The payment example goes if payments are
+ * switched off (MCP_READ_ONLY). */
 const PLACEHOLDERS = [
   "What's my balance?",
   'How much did I spend on groceries this month?',
@@ -14,7 +15,7 @@ const PLACEHOLDERS = [
   'What did I spend at Amazon recently?',
   'Who are my saved payees?',
   'When did I last pay my landlord?',
-  'Pay Dana Lee $20 for lunch.',
+  'Make a payment to one of my saved payees.',
   'What loans do you offer?',
   "What's your savings interest rate?",
 ];
