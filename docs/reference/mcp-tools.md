@@ -145,8 +145,9 @@ a repeated call is a second payment.
 | `payee` | string | Yes | A payee `name` exactly as returned by `get_payees`. |
 | `amount` | string | Yes | Positive number with at most two decimal places, for example `100` or `1250.50`. A leading `$`, `£`, `€`, `USD`, `EUR` or `GBP` and thousands separators are removed. Never converted or rounded. |
 | `reason` | string | No | What the payment is for. Shown on the approval and written to the statement. Empty when the customer has not said. |
+| `pay_from` | string | No | The account the customer said to pay from, in their own words (`savings`, `my checking account`). Preselects that account on the approval card when exactly one of theirs matches by name or type; otherwise the first account is preselected. |
 
-The funding account is not an argument. The customer chooses it during approval.
+The customer chooses the funding account during approval; `pay_from` only preselects it.
 
 **Rounds:** the tool returns a form twice before it pays, using MCP
 multi-round-trip (`InputRequiredResult` with a sealed `requestState`):
@@ -154,7 +155,7 @@ multi-round-trip (`InputRequiredResult` with a sealed `requestState`):
 | Round | Form key | Form fields | What happens |
 |---|---|---|---|
 | 1 | `payment_step_up` | `passkey_challenge` (WebAuthn request options in `default`), `passkey_response` (required). | The server starts ThunderID's step-up flow for the customer named by the token's `username` claim. |
-| 2 | `payment_authorization` | `beneficiary`, `amount_due`, `reason` (when given), `accountId` (required; choices in `description` as `id: label` joined by ` · `), `approve` (required, boolean). | After a successful step-up, the server creates a `PENDING` payment consent and asks the customer to approve it. |
+| 2 | `payment_authorization` | `beneficiary`, `beneficiary_account` (the payee's bank and last four digits, when known), `amount_due` (with currency), `reason` (when given), `accountId` (required; choices in `description` as `id: label` joined by ` · `, each label with the last four digits and balance; `default` is the preselected account), `approve` (required, boolean). | After a successful step-up, the server creates a `PENDING` payment consent and asks the customer to approve it. |
 | 3 | none | none | On approval, the server approves the consent, executes the payment at the bank, then revokes the consent. |
 
 The step-up is passkey only. A customer without a passkey gets `PASSKEY_REQUIRED`.
