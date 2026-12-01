@@ -24,8 +24,15 @@ COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 # Numeric, in 10000-20000: the WSO2 Developer Platform requires a non-root user
 # in that range, and Kubernetes can only verify runAsNonRoot from a numeric UID.
+#
+# The base image's npm, corepack and yarn go: the container only runs node, and
+# they carry their own dependencies (cross-spawn among them) that the
+# platform's image scan fails on, though nothing here ever runs them.
 RUN adduser --disabled-password --gecos "" --home /nonexistent \
-      --shell /sbin/nologin --no-create-home --uid 10014 apex
+      --shell /sbin/nologin --no-create-home --uid 10014 apex \
+ && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg
 USER 10014
 EXPOSE 18060
 CMD ["node", "server.js"]
