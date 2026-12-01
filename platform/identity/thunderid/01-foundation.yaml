@@ -157,6 +157,12 @@ layout:
            * the server-wide CSP changed. The logo is the card's own <img> (logoUrl).
            * Selectors are ThunderID's MUI class names, so they can shift with a ThunderID
            * upgrade -- the same trade the AMP console's layout makes.
+           *
+           * The title and the tagline share the left grid cell and are both centred on
+           * it, so they stay together however tall the page is. Pinning the tagline
+           * to the window instead let it slide over the title whenever the sign-in
+           * card made the page taller than the window. Placing both explicitly also
+           * leaves the card to fill the second column on its own.
            */
           :root { --apex-blue: #0050cb; --apex-glow: rgba(30,111,255,0.16); --apex-slate: rgba(71,85,105,0.14); --apex-page: #f3f4f6; --apex-panel: #e9edf5; --apex-ink: #0b1c30; --apex-muted: #424656; --apex-card: #ffffff; --apex-line: rgba(11,28,48,0.08); }
           [data-color-scheme="dark"] { --apex-blue: #4d8dff; --apex-glow: rgba(30,111,255,0.26); --apex-slate: rgba(100,116,139,0.24); --apex-page: #07090d; --apex-panel: #0b1120; --apex-ink: #e6ecf7; --apex-muted: #b3bdd1; --apex-card: #11151d; --apex-line: rgba(255,255,255,0.08); }
@@ -164,8 +170,8 @@ layout:
           body::before, body::after { display: none; }
           @media (min-width: 900px) {
             body { grid-template-columns: minmax(380px, 1fr) minmax(460px, 1fr) !important; }
-            body::before { content: "ApexBank"; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 40px; box-sizing: border-box; font-size: 3rem; font-weight: 800; letter-spacing: -0.02em; color: var(--apex-ink); background-color: var(--apex-panel); background-image: radial-gradient(700px 420px at 0% 0%, var(--apex-glow), transparent 60%), radial-gradient(600px 400px at 100% 100%, var(--apex-slate), transparent 60%); background-repeat: no-repeat; border-right: 1px solid var(--apex-line); }
-            body::after { content: "Banking that answers to you."; display: block; position: fixed; left: 0; width: 50%; top: calc(50% + 12px); padding: 0 48px; box-sizing: border-box; text-align: center; font-size: 1rem; line-height: 1.5; color: var(--apex-muted); pointer-events: none; }
+            body::before { content: "ApexBank"; grid-row: 1; grid-column: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 40px; box-sizing: border-box; font-size: 3rem; font-weight: 800; letter-spacing: -0.02em; color: var(--apex-ink); background-color: var(--apex-panel); background-image: radial-gradient(700px 420px at 0% 0%, var(--apex-glow), transparent 60%), radial-gradient(600px 400px at 100% 100%, var(--apex-slate), transparent 60%); background-repeat: no-repeat; border-right: 1px solid var(--apex-line); }
+            body::after { content: "Banking that answers to you."; grid-row: 1; grid-column: 1; align-self: center; transform: translateY(24px); padding: 0 48px; box-sizing: border-box; text-align: center; font-size: 1rem; line-height: 1.5; color: var(--apex-muted); pointer-events: none; }
           }
           .MuiPaper-root { max-width: 420px !important; width: 100% !important; margin: auto !important; padding: 40px 36px !important; border-radius: 12px !important; background-color: var(--apex-card) !important; border: 1px solid var(--apex-line) !important; box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 12px 40px rgba(15,23,42,0.08) !important; }
           [data-color-scheme="dark"] .MuiPaper-root { box-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 16px 48px rgba(0,0,0,0.5) !important; }
