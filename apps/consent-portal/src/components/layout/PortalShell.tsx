@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AppShell, Box, ColorSchemeToggle, Footer, Header, IconButton, Sidebar, Tooltip, UserMenu } from '@wso2/oxygen-ui';
 import { ArrowUpRight, Bell, Clock3, House, LogOut, Menu, ShieldCheck, User } from '@wso2/oxygen-ui-icons-react';
 import { withBase } from '@/lib/basePath';
+import { Wordmark } from '@/components/brand/Wordmark';
 
 /** Read once per page load: the year cannot change mid-session in a way that matters. */
 const COPYRIGHT_YEAR = new Date().getFullYear();
@@ -60,21 +61,10 @@ export function PortalShell({
             collapseIcon={<Menu size={20} />}
           />
           <Header.Brand>
+            {/* The logo slot: the title slot is hidden on narrow screens. */}
             <Header.BrandLogo>
-              <Box
-                component="img"
-                src={withBase('/apex-logo.png')}
-                alt=""
-                aria-hidden
-                sx={{ width: 28, height: 28, display: 'block', objectFit: 'contain' }}
-              />
+              <Wordmark size={18} weight={600} />
             </Header.BrandLogo>
-            <Header.BrandTitle>
-              <Box component="span" sx={{ color: 'primary.main' }}>
-                Apex
-              </Box>
-              Bank
-            </Header.BrandTitle>
           </Header.Brand>
           <Header.Spacer />
           <Header.Actions>

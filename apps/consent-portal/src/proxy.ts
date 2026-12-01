@@ -54,5 +54,5 @@ export const config = {
   // Everything except sign-in itself, the signed-out page, the health check,
   // and static files. '/' is listed on its own: under a base path the bare
   // prefix is not matched by the pattern.
-  matcher: ['/', '/((?!auth/|signed-out|api/health|_next/|apex-logo\\.png|favicon\\.ico).*)'],
+  matcher: ['/', '/((?!auth/|signed-out|api/health|_next/|apex-logo(?:-dark)?\\.png|favicon\\.ico).*)'],
 };
