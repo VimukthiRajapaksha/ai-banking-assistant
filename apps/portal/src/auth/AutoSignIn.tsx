@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Button, CircularProgress, Typography } from '@wso2/oxygen-ui';
 import { useAsgardeo } from '@asgardeo/react';
 import { config } from '../config';
+import { Wordmark } from '../components/brand/Wordmark';
 
 // ThunderID issues scopes per resource indicator (RFC 8707): without one the
 // token falls back to the server-wide default resource and comes back with
@@ -110,17 +111,7 @@ export function AutoSignIn() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        {/* Decorative: the wordmark beside it already names the bank, so the
-            image is hidden from screen readers rather than read out twice. */}
-        <Box component="img" src={`${import.meta.env.BASE_URL}apex-logo.png`} alt="" aria-hidden sx={{ width: 40, height: 40 }} />
-        <Box sx={{ fontSize: 32, fontWeight: 800 }}>
-          <Box component="span" sx={{ color: 'primary.main' }}>
-            Apex
-          </Box>
-          Bank
-        </Box>
-      </Box>
+      <Wordmark size={32} />
       {error ? (
         <>
           <Typography variant="body2" color="error" sx={{ maxWidth: 320, textAlign: 'center' }}>

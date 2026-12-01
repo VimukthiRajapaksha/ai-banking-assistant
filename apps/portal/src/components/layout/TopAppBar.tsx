@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Box, ColorSchemeToggle, Header, IconButton, Tooltip } from '@wso2/oxygen-ui';
+import { ColorSchemeToggle, Header, IconButton, Tooltip } from '@wso2/oxygen-ui';
 import { Bell, Menu, Settings } from '@wso2/oxygen-ui-icons-react';
 import { AccountMenu } from './AccountMenu';
+import { Wordmark } from '../brand/Wordmark';
 import { SettingsDialog } from '../settings/SettingsDialog';
 
 /** Oxygen UI's Header, laid out the way the consent portal lays out its own --
@@ -24,23 +25,12 @@ export function TopAppBar({ onToggleNav, navOpen }: { onToggleNav: () => void; n
           collapseIcon={<Menu size={20} />}
         />
         <Header.Brand>
+          {/* The logo slot, not BrandTitle: the title slot is hidden on narrow
+              screens, and the wordmark is the logo. 18px semibold is
+              BrandTitle's own type, which the consent portal sets the same. */}
           <Header.BrandLogo>
-            <Box
-              component="img"
-              src={`${import.meta.env.BASE_URL}apex-logo.png`}
-              alt=""
-              aria-hidden
-              sx={{ width: 28, height: 28, display: 'block', objectFit: 'contain' }}
-            />
+            <Wordmark size={18} weight={600} />
           </Header.BrandLogo>
-          {/* BrandTitle's own type, not a heading variant: the consent
-              portal's title uses it, and the two should set the same. */}
-          <Header.BrandTitle>
-            <Box component="span" sx={{ color: 'primary.main' }}>
-              Apex
-            </Box>
-            Bank
-          </Header.BrandTitle>
         </Header.Brand>
         <Header.Spacer />
         <Header.Actions>
