@@ -86,10 +86,10 @@ the enrolment. See
 
 ## Current status
 
-The step-up works on WSO2 Cloud. Payments stay switched off there
-(`MCP_READ_ONLY=true`) until they are turned back on. Running the services
-locally against the cloud identity provider, no passkey can be set up for the
-local portal, so test payments on the deployed portal. See
+Payments work on WSO2 Cloud, with the passkey the customer set up on the
+sign-in page. Running the services locally against the cloud identity provider,
+no passkey can be set up for the local portal, so test payments on the deployed
+portal. See
 [Known issues](../known-issues.md).
 
 ## Related

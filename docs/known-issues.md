@@ -10,18 +10,15 @@ last_reviewed: 2026-11-25
 Each entry says what fails, why, what it blocks, and what to do. Fixes for
 failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
 
-## Payments are switched off on WSO2 Cloud
+## A flow secret written before 30 November is rejected (`FES-1012`)
 
-- **Status:** the cloud MCP server runs with `MCP_READ_ONLY=true`, so the
-  assistant doesn't offer payments. It was set while the identity platform did
-  not carry flow secrets to the Data Plane (`FES-1012`). That fix is deployed,
-  and the payment step-up works again.
-- **To turn payments on:** set `MCP_READ_ONLY=false` on the MCP server's
-  release binding, and set up a passkey on the sign-in page.
-- **If a flow secret is rejected again (`FES-1012`):** re-save the application's
-  flow secret on the Control Plane (the same value is fine), capture a version,
-  and apply that application. A secret written before the fix was never
-  delivered.
+- **Symptom:** the payment step-up fails to start, and ThunderID answers
+  `FES-1012` (flow secret invalid).
+- **Cause:** until the identity platform's fix was deployed (29 November), a
+  flow secret was not carried from the Control Plane to the Data Plane. A secret
+  saved before then never arrived.
+- **Fix:** re-save the application's flow secret on the Control Plane (the same
+  value is fine), capture a version, and apply that application.
 
 ## Passkeys can't be used when running locally against the cloud identity provider
 

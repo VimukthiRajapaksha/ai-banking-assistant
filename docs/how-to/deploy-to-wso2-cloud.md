@@ -158,11 +158,10 @@ The MCP server is a Python service on port `18010`.
    You can save environment groups only after the first deployment. For every
    setting, see [Configuration](../reference/configuration.md).
 
-   While payments cannot work on WSO2 Cloud (see
-   [Known issues](../known-issues.md)), also set `MCP_READ_ONLY=true` so the
-   assistant doesn't offer them. The setting can also be added as a plain
-   entry in the component's release binding (`spec.workloadOverrides.container.env`)
-   on the platform API, where the environment groups are stored.
+   To switch payments off, set `MCP_READ_ONLY=true`, and the assistant stops
+   offering them. The setting can also be added as a plain entry in the
+   component's release binding (`spec.workloadOverrides.container.env`) on the
+   platform API, where the environment groups are stored.
 
 ## 7. Put the MCP server behind the gateways
 
