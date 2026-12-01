@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { CssBaseline, OxygenUIThemeProvider } from '@wso2/oxygen-ui';
 import { AsgardeoProvider } from '@asgardeo/react';
 import { App } from './App';
+import { ProfileProvider } from './auth/useIdTokenProfile';
 import { config } from './config';
 import { theme } from './theme';
 import './index.css';
@@ -42,12 +43,17 @@ createRoot(document.getElementById('root')!).render(
       // still believes nobody is signed in. Signature, issuer and audience are
       // still checked; only the nonce replay check is off.
       tokenValidation={{ idToken: { validateIssuer: true, clockTolerance: 30, validate: false } }}
-      preferences={{ user: { fetchOrganizations: false, fetchUserProfile: false } }}
+      // resolveFromMeta: off, because the SDK otherwise fetches ThunderID's
+      // /flow/meta (about 300 KB) on every load to theme its own sign-in
+      // components. This app renders none -- sign-in is the hosted page.
+      preferences={{ resolveFromMeta: false, user: { fetchOrganizations: false, fetchUserProfile: false } }}
     >
       <OxygenUIThemeProvider theme={theme}>
         {/* Paints the body: the theme's background gradient lives here. */}
         <CssBaseline />
-        <App />
+        <ProfileProvider>
+          <App />
+        </ProfileProvider>
       </OxygenUIThemeProvider>
     </AsgardeoProvider>
   </StrictMode>,

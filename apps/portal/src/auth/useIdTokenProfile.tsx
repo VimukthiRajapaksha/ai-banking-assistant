@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAsgardeo } from '@asgardeo/react';
 import { config } from '../config';
 
@@ -30,8 +30,23 @@ interface UserProfile {
  *
  * A failure here is not an error worth surfacing -- it costs a name on an
  * avatar, nothing more -- so it degrades to the subject alone.
+ *
+ * Loaded once, by ProfileProvider, and shared: the top bar, the dashboard and
+ * the chat each read it, and as a plain hook each made its own UserInfo call.
  */
 export function useIdTokenProfile(): UserProfile {
+  return useContext(ProfileContext);
+}
+
+const ProfileContext = createContext<UserProfile>({});
+
+/** Loads the profile for everything beneath it. Mounted once, in main.tsx. */
+export function ProfileProvider({ children }: { children: ReactNode }) {
+  const profile = useLoadedProfile();
+  return <ProfileContext.Provider value={profile}>{children}</ProfileContext.Provider>;
+}
+
+function useLoadedProfile(): UserProfile {
   const { isSignedIn, getDecodedIdToken, getAccessToken } = useAsgardeo();
   const [profile, setProfile] = useState<UserProfile>({});
 
