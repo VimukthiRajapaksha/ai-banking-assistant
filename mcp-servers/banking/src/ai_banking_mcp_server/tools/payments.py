@@ -23,9 +23,11 @@ rejects anything replayed from elsewhere. The stage name inside is ours: the SDK
 cannot know which of OUR questions an answer belongs to, and without it an
 answer to the step-up could be counted as an approval of the payment.
 
-The funding account is chosen by the customer at the confirmation step and is
-never a tool argument, so a model that misreads "my savings" cannot move money
-from the wrong account.
+The funding account is chosen by the customer at the confirmation step. The
+model can only suggest one (`pay_from`, the customer's own words), which
+preselects an account only when exactly one of theirs matches; the customer
+sees it on the card and can change it, so a model that misreads "my savings"
+cannot move money from the wrong account without the customer approving it.
 """
 
 from __future__ import annotations
@@ -206,9 +208,15 @@ def _step_up_form(round_, *, payee: str, amount: str, state: dict) -> InputRequi
     )
 
 
+def _last_four(number: object) -> str:
+    """`••••4417`: enough to tell accounts apart, not enough to reuse."""
+    digits = str(number or "").strip()
+    return f"\u2022\u2022\u2022\u2022{digits[-4:]}" if len(digits) >= 4 else ""
+
+
 def _account_label(account: dict) -> str:
-    """How one funding account reads on the approval card: name, then balance."""
-    name = account.get("name") or "Account"
+    """How one funding account reads on the approval card: name, masked number, balance."""
+    name = " ".join(filter(None, [account.get("name") or "Account", _last_four(account.get("accountNumber"))]))
     balance = account.get("balance")
     if not isinstance(balance, int | float):
         return name
@@ -217,8 +225,34 @@ def _account_label(account: dict) -> str:
     return f"{name} (balance {shown})"
 
 
+#: Words in "pay it from my savings account" that name no account.
+_FILLER = {"my", "the", "a", "an", "account", "from", "use", "using", "pay", "with", "our"}
+
+
+def preselected_account(accounts: list[dict], pay_from: str) -> str:
+    """The account the customer named, if exactly one matches; otherwise the first.
+
+    Only a preselection: the customer sees it on the approval card and can pick
+    another. Matched here, against the customer's own accounts, rather than
+    taken as an id from the model, so "savings" can only ever select one of
+    their accounts and an ambiguous word selects nothing in particular.
+    """
+    if not accounts:
+        return ""
+    words = [w for w in pay_from.lower().replace("-", " ").split() if w not in _FILLER]
+    if words:
+        matches = [
+            a for a in accounts
+            if all(w in f"{a.get('name', '')} {a.get('type', '')}".lower().replace("-", " ") for w in words)
+        ]
+        if len(matches) == 1:
+            return str(matches[0].get("id", ""))
+    return str(accounts[0].get("id", ""))
+
+
 def _authorization_form(
-    *, payee: str, amount: str, reason: str, accounts: list[dict], state: dict
+    *, payee: str, amount: str, reason: str, accounts: list[dict], state: dict,
+    saved_payee: dict | None = None, pay_from: str = "",
 ) -> InputRequiredResult:
     """The payment itself, stated in full, for the customer to approve.
 
@@ -227,10 +261,18 @@ def _authorization_form(
     a tool argument for the same reason the amount is shown rather than
     summarised: this is the screen the customer is accountable to.
     """
-    properties: dict = {
-        "beneficiary": {"type": "string", "title": "Pay to", "default": payee},
-        "amount_due": {"type": "string", "title": "Amount", "default": amount},
-    }
+    saved_payee = saved_payee or {}
+    # The payment's currency is the payee's; the funding account's is the
+    # fallback when the payee record could not be read.
+    currency = saved_payee.get("currency") or next((a.get("currency") for a in accounts if a.get("currency")), "")
+    shown_amount = f"{currency} {amount}" if currency else amount
+    properties: dict = {"beneficiary": {"type": "string", "title": "Pay to", "default": payee}}
+    # Which account the money goes to, so two payees with the same name, or a
+    # look-alike, can be told apart. Masked: the last four digits are enough.
+    payee_account = " \u00b7 ".join(filter(None, [saved_payee.get("bank"), _last_four(saved_payee.get("accountNumber"))]))
+    if payee_account:
+        properties["beneficiary_account"] = {"type": "string", "title": "Payee account", "default": payee_account}
+    properties["amount_due"] = {"type": "string", "title": "Amount", "default": shown_amount}
     if reason:
         properties["reason"] = {"type": "string", "title": "Payment for", "default": reason}
     properties["accountId"] = {
@@ -241,17 +283,17 @@ def _authorization_form(
         "description": " · ".join(
             f"{a.get('id')}: {_account_label(a)}" for a in accounts
         ) or "The account this payment will be taken from.",
-        "default": accounts[0]["id"] if accounts else "",
+        "default": preselected_account(accounts, pay_from),
     }
     properties["approve"] = {
         "type": "boolean",
-        "title": f"Pay {amount} to {payee}",
+        "title": f"Pay {shown_amount} to {payee}",
         "description": "This approves this one payment only.",
         "default": True,
     }
     return InputRequiredResult(
         input_requests={AUTHORIZATION_KEY: ElicitRequest(params=ElicitRequestFormParams(
-            message=f"Please check the details and approve this payment of {amount} to {payee}.",
+            message=f"Please check the details and approve this payment of {shown_amount} to {payee}.",
             requested_schema={"type": "object", "properties": properties,
                               "required": ["approve", "accountId"]}))},
         request_state=json.dumps(state),
@@ -425,19 +467,27 @@ def register(
                 "is for, and leave it empty when they have not. An empty reason is shown as no reference."
             ),
         )] = "",
+        pay_from: Annotated[str, Field(
+            description=(
+                "The account the customer said to pay from, in their own words, for example \"savings\" or "
+                "\"my checking account\". Leave it empty when they have not said. It only preselects that "
+                "account on the approval card when exactly one of their accounts matches; the customer "
+                "confirms it or picks another there."
+            ),
+        )] = "",
     ) -> Payment | InputRequiredResult:
         """Send money from the customer's account to one of their saved payees.
 
         Moves real money and cannot be undone. Each call is exactly one
         payment, so a repeated call is a second payment, not a retry.
 
-        Before anything is paid, the customer confirms their identity (passkey
-        or password) and then approves the payee, amount, reason and the
-        account to pay from. The funding account is chosen by the customer
-        during that approval, so it is not a parameter. Every payment needs its
-        own approval; an earlier approval never covers another payment. Both
-        steps happen outside this conversation, and only the outcome is
-        returned.
+        Before anything is paid, the customer confirms their identity with a
+        passkey and then approves the payee, amount, reason and the account to
+        pay from. The customer chooses the funding account during that
+        approval; `pay_from` only preselects the one they named. Every payment
+        needs its own approval; an earlier approval never covers another
+        payment. Both steps happen outside this conversation, and only the
+        outcome is returned.
 
         On success, returns the payment: `paymentId` (the bank's reference),
         `status`, `payee`, `amount`, `reference`, `paidFrom` (the name of the
@@ -603,6 +653,7 @@ def register(
                 return _authorization_form(
                     payee=payee, amount=amount, reason=reason, accounts=accounts,
                     state={"stage": "confirm", "consent": created.consent_id, "stepUp": step_up_label},
+                    saved_payee=saved_payee, pay_from=pay_from,
                 )
 
             # ---------------------------------------------------------- round 3

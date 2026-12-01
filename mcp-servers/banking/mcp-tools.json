@@ -422,7 +422,7 @@
     {
       "name": "make_payment",
       "title": "Make a payment",
-      "description": "Send money from the customer's account to one of their saved payees.\n\n        Moves real money and cannot be undone. Each call is exactly one\n        payment, so a repeated call is a second payment, not a retry.\n\n        Before anything is paid, the customer confirms their identity (passkey\n        or password) and then approves the payee, amount, reason and the\n        account to pay from. The funding account is chosen by the customer\n        during that approval, so it is not a parameter. Every payment needs its\n        own approval; an earlier approval never covers another payment. Both\n        steps happen outside this conversation, and only the outcome is\n        returned.\n\n        On success, returns the payment: `paymentId` (the bank's reference),\n        `status`, `payee`, `amount`, `reference`, `paidFrom` (the name of the\n        account paid from), `balanceAfter` (that account's new balance),\n        `currency` and `executedAt`. Otherwise returns an error stating whether\n        a payment was made and what to do next.\n        ",
+      "description": "Send money from the customer's account to one of their saved payees.\n\n        Moves real money and cannot be undone. Each call is exactly one\n        payment, so a repeated call is a second payment, not a retry.\n\n        Before anything is paid, the customer confirms their identity with a\n        passkey and then approves the payee, amount, reason and the account to\n        pay from. The customer chooses the funding account during that\n        approval; `pay_from` only preselects the one they named. Every payment\n        needs its own approval; an earlier approval never covers another\n        payment. Both steps happen outside this conversation, and only the\n        outcome is returned.\n\n        On success, returns the payment: `paymentId` (the bank's reference),\n        `status`, `payee`, `amount`, `reference`, `paidFrom` (the name of the\n        account paid from), `balanceAfter` (that account's new balance),\n        `currency` and `executedAt`. Otherwise returns an error stating whether\n        a payment was made and what to do next.\n        ",
       "inputSchema": {
         "properties": {
           "payee": {
@@ -439,6 +439,12 @@
             "default": "",
             "description": "What the payment is for, in the customer's own words, for example \"Rent\" or \"Dinner last week\". It is shown on the approval the customer signs and written onto their statement as their own reference, so it has to come from them: pass it when they have said what the payment is for, and leave it empty when they have not. An empty reason is shown as no reference.",
             "title": "Reason",
+            "type": "string"
+          },
+          "pay_from": {
+            "default": "",
+            "description": "The account the customer said to pay from, in their own words, for example \"savings\" or \"my checking account\". Leave it empty when they have not said. It only preselects that account on the approval card when exactly one of their accounts matches; the customer confirms it or picks another there.",
+            "title": "Pay From",
             "type": "string"
           }
         },
