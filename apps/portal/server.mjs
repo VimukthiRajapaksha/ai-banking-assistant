@@ -5,6 +5,11 @@
 // cache under node_modules) and stock nginx (it writes temp files). This
 // writes nothing. Unknown paths that are not files get index.html, so client
 // routes such as /oauth/callback survive a reload.
+//
+// Text files are sent compressed when the browser accepts it, from the .br and
+// .gz copies scripts/precompress.mjs writes at build time. Every file carries
+// an ETag, so a no-cache file the browser already holds costs a 304, not a
+// second download.
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -39,15 +44,46 @@ const TYPES = {
   '.woff2': 'font/woff2',
 };
 
-async function fileAt(urlPath) {
-  // normalize() resolves `..`, and the prefix check keeps the result inside ROOT.
-  const path = normalize(join(ROOT, decodeURIComponent(urlPath)));
-  if (!path.startsWith(ROOT)) return null;
+async function fileAt(path) {
   try {
-    return (await stat(path)).isFile() ? path : null;
+    const info = await stat(path);
+    return info.isFile() ? info : null;
   } catch {
     return null;
   }
+}
+
+// normalize() resolves `..`, and the prefix check keeps the result inside ROOT.
+function pathFor(urlPath) {
+  const path = normalize(join(ROOT, decodeURIComponent(urlPath)));
+  return path.startsWith(ROOT) ? path : null;
+}
+
+// The codings the browser accepts, without the ones it refuses with q=0.
+function accepted(header = '') {
+  return new Set(
+    header
+      .split(',')
+      .map((part) => part.trim().split(';'))
+      .filter(([, q]) => !q || Number(q.trim().replace(/^q=/, '')) > 0)
+      .map(([coding]) => coding.trim().toLowerCase()),
+  );
+}
+
+// Best first. The precompressed copy is used only when it exists: images have none.
+const CODINGS = [
+  ['br', '.br'],
+  ['gzip', '.gz'],
+];
+
+async function variantOf(path, acceptEncoding) {
+  const accepts = accepted(acceptEncoding);
+  for (const [coding, suffix] of CODINGS) {
+    if (!accepts.has(coding)) continue;
+    const info = await fileAt(path + suffix);
+    if (info) return { path: path + suffix, info, coding };
+  }
+  return null;
 }
 
 createServer(async (req, res) => {
@@ -75,7 +111,8 @@ createServer(async (req, res) => {
   // Hashed assets never change; index.html and the per-environment config.js
   // must be re-read on every load.
   const immutable = urlPath.startsWith('/assets/');
-  const found = await fileAt(urlPath);
+  const requested = pathFor(urlPath);
+  const found = requested && (await fileAt(requested)) ? requested : null;
   if (!found && immutable) {
     // A missing asset is a stale page asking for an old build's file: say so,
     // rather than answering with index.html as JavaScript.
@@ -83,14 +120,29 @@ createServer(async (req, res) => {
     return;
   }
   const path = found ?? join(ROOT, 'index.html');
-  res.writeHead(200, {
+  const variant = await variantOf(path, req.headers['accept-encoding']);
+  const sent = variant ?? { path, info: await fileAt(path), coding: null };
+  // Weak, and per coding: the compressed and plain bodies differ byte for byte.
+  const etag = `W/"${sent.info.size.toString(16)}-${Math.trunc(sent.info.mtimeMs).toString(16)}${sent.coding ? `-${sent.coding}` : ''}"`;
+  const headers = {
     'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream',
     'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+    ETag: etag,
+    'Last-Modified': sent.info.mtime.toUTCString(),
+    // Caches must keep the plain and compressed responses apart.
+    Vary: 'Accept-Encoding',
     'X-Content-Type-Options': 'nosniff',
-  });
+  };
+  if (sent.coding) headers['Content-Encoding'] = sent.coding;
+  const tags = (req.headers['if-none-match'] ?? '').split(',').map((tag) => tag.trim());
+  if (tags.includes(etag) || tags.includes('*')) {
+    res.writeHead(304, headers).end();
+    return;
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': sent.info.size });
   if (req.method === 'HEAD') {
     res.end();
     return;
   }
-  createReadStream(path).pipe(res);
+  createReadStream(sent.path).pipe(res);
 }).listen(PORT, '0.0.0.0', () => console.log(`Portal on http://0.0.0.0:${PORT}`));
