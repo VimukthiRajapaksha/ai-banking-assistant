@@ -34,6 +34,7 @@ export function ChatMessage({
     // row: the button already says what approving does, and showing it twice
     // invites the reader to skim both.
     beneficiary,
+    beneficiary_account: beneficiaryAccount,
     amount_due: amountDue,
     reason,
     accountId,
@@ -44,7 +45,7 @@ export function ChatMessage({
   } = message.consent?.schema?.properties ?? {};
   const settled = state === 'granted' || state === 'denied';
   const isStepUp = Boolean(passkeyChallenge);
-  const details = [beneficiary, amountDue, reason].filter(Boolean);
+  const details = [beneficiary, beneficiaryAccount, amountDue, reason].filter(Boolean);
   // The choices arrive as one pre-formatted string, because an elicitation
   // schema cannot carry a list. Split back apart so each account is its own
   // option rather than a run-on line the customer has to parse.
