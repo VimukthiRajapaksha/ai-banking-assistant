@@ -60,13 +60,15 @@ src/
   api/            bankClient, chatClient, httpClient (W3C traceparent), session (baggage)
   auth/           Sign-in, sign-out, ID-token profile, and passkey.ts (WebAuthn step-up)
   chat-widget/    Chat panel, messages, inline forms
-  components/     Dashboard, glass surfaces, layout, settings (passkey enrolment)
+  components/     Brand wordmark, dashboard, glass surfaces, layout, settings (passkeys)
   hooks/          useBankData
   pages/          Dashboard
   bankEvents.ts   Refreshes the dashboard after a payment in chat
   config.ts       Reads and validates the VITE_* settings
   theme.ts        Apex theme; keep in sync with apps/consent-portal/src/theme/theme.ts
-server.mjs        Static server for dist/, serves /config.js from VITE_* env
+  vendor/         Stub for the unused MUI X data grid (aliased in vite.config.ts)
+scripts/          precompress.mjs: .br and .gz copies of dist/ text files, at build time
+server.mjs        Static server for dist/: compressed copies, ETags, /config.js from VITE_* env
 ```
 
 ## Documentation
