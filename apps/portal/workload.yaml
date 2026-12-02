@@ -1,6 +1,7 @@
 # OpenChoreo workload descriptor, read from the component directory (appPath)
-# when the WSO2 Developer Platform builds this service. The app is served under
-# /<component>-<endpoint> on a shared host, the BASE_PATH it is built for.
+# when the WSO2 Developer Platform builds this app. As a web-application
+# component, the endpoint gets a host of its own and is served from `/`, which
+# is what the image serves by default (BASE_PATH empty).
 #
 # Settings are not here: they are set per environment as VITE_* environment
 # variables (the keys of config.js.example), which server.mjs serves to the
@@ -12,8 +13,5 @@ endpoints:
   - name: web
     port: 18000
     type: HTTP
-    # The gateway rewrites the public prefix to basePath; keeping the two equal
-    # passes it through unchanged, as server.mjs expects.
-    basePath: /apex-bank-portal-web
     visibility:
       - external
