@@ -13,9 +13,9 @@ const logo = (file: string) => `url(${withBase(`/${file}`)})`;
  * the gap after it is a letter gap, not padding. Its height is Inter's cap
  * height (0.727em), so it sits on the baseline at the size of a capital.
  *
- * The logo is blue at 40-100% opacity, so on screen it reads lighter than its
- * colour; "pex" takes the mark's average rendered colour so "Apex" reads as
- * one blue. Dark mode has its own, brighter mark for the same reason.
+ * The logo is shaded across the two blues of the primary buttons' gradient
+ * (a lighter pair in dark mode), opaque, so it is the same blue as everything
+ * else the customer presses; "pex" is the theme's primary, between the two.
  *
  * Read out as "ApexBank": without the label a screen reader would say "pexBank".
  */
@@ -52,7 +52,7 @@ export function Wordmark({ size, weight = 800 }: { size: number; weight?: number
           "html[data-color-scheme='dark'] &": { backgroundImage: logo('apex-logo-dark.png') },
         }}
       />
-      <Box component="span" aria-hidden sx={{ color: '#5087db', "html[data-color-scheme='dark'] &": { color: '#6585bf' } }}>
+      <Box component="span" aria-hidden sx={{ color: 'primary.main' }}>
         pex
       </Box>
       <Box component="span" aria-hidden>
