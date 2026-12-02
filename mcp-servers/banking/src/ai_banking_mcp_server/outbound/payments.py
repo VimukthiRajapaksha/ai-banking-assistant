@@ -12,10 +12,11 @@ async def execute_payment(
 ) -> dict:
     """Submit one payment.
 
-    The gateway checks the payee, amount and funding account against the consent
-    the customer approved, so they must be exactly what was authorised -- not a
-    re-derived or re-rounded version of it. The reference is what the customer
-    said the payment was for, and rides along so the statement shows it.
+    Payee, amount and funding account must be exactly what the customer
+    approved -- not a re-derived or re-rounded version of it. Nothing
+    downstream checks them against the consent, so the caller is the one that
+    guarantees it. The reference is what the customer said the payment was
+    for, and rides along so the statement shows it.
     """
     payload = await request(
         "POST",
