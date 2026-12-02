@@ -62,8 +62,6 @@ configurations:
       value: https://zh2p3wn6kb-iam.gateway.dp.dev.cloud.wso2.com
     - name: MCP_STEPUP__APPLICATION_ID
       value: apex-mcp-client
-    - name: MCP_STEPUP__REQUIRE_PASSKEY
-      value: "true"
 
     # --- Consent store: Asgardeo Consent Management API v2 --------------------
     - name: MCP_CONSENT__BASE_URL

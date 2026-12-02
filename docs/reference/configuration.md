@@ -88,7 +88,6 @@ namespaced `AGENT_<GROUP>__<FIELD>`. `AGENT_ENV` selects the env file:
 | `MCP_STEPUP__BASE_URL` | Yes | none | ThunderID root; the step-up flow runs at `<url>/flow/execute`. |
 | `MCP_STEPUP__APPLICATION_ID` | No | `apex-mcp-client` | The application that owns the step-up flow. |
 | `MCP_STEPUP__FLOW_SECRET` | Yes, secret | none | Its flow secret. |
-| `MCP_STEPUP__REQUIRE_PASSKEY` | No | `false` | Refuse a password if the step-up flow ever offers one. The flow is passkey only, so this is a safeguard. `.env.example` sets `true`. |
 | `MCP_REQUEST_STATE__KEYS` | No, secret | empty | Comma-separated keys (at least 32 random bytes each) that seal `requestState`. The first seals; all unseal. When empty, a per-process key is used: pending approvals are lost on restart and replicas cannot share them. |
 | `MCP_REQUEST_STATE__TTL_SECONDS` | No | `3600` | How long a pending form stays answerable. |
 | `MCP_ENV` | No | `development` | Profile; selects the env file. |

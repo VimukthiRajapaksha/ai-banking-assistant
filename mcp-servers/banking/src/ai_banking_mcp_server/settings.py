@@ -110,11 +110,6 @@ class StepUpSettings(BaseSettings):
     #: ceremony for any customer.
     flow_secret: SecretStr
 
-    #: Require a passkey, refusing the password fallback. Off here because a
-    #: customer with no passkey enrolled would otherwise be unable to pay at
-    #: all; turn it on once enrolment is part of onboarding.
-    require_passkey: bool = False
-
 
 class OutboundApiSettings(BaseSettings):
     """The bank's resource API endpoints, called with the exchanged token."""
