@@ -1,33 +1,45 @@
-"""The make_payment tool: step up, confirm, then pay.
+"""The make_payment tool: show the payment, then approve it with a passkey.
 
 A payment is the one thing here that moves money, so it is the one thing that
-asks the customer twice, for two different things:
+needs both of these from the customer, at the same moment:
 
-  1. **Are you actually here?** A step-up authentication, driven by this server
-     against ThunderID (outbound/stepup.py). A passkey if the customer has one,
-     a password if not. This proves presence; it authorises nothing.
-  2. **Is THIS the payment you meant?** The beneficiary, the funding account,
-     the amount and the reason, shown together, approved as one thing. The
-     approval is recorded as a single-use consent bound to those values.
+  * **Is THIS the payment you meant?** The beneficiary and their account, the
+    amount with its currency, the reason and the funding account, shown
+    together on one card.
+  * **Are you actually here?** A passkey step-up, driven by this server against
+    ThunderID (outbound/stepup.py).
 
-They are separate rounds because the protocol makes them separate: a tool call
-carries one `input_responses`/`request_state` channel (see the MCP
-multi-round-trip spec), so two questions cannot share a round. That happens to
-be the right shape anyway -- proving presence before showing the details means
-a stolen session cannot even see what is about to be paid.
+They are one answer, not two. The card carries the step-up's WebAuthn challenge,
+and pressing Approve is what opens the device prompt; the approval and the
+signed response come back together. So the customer authenticates after seeing
+the payment, with the press that approves it -- and the prompt opens from a real
+click, which browsers that only allow WebAuthn from a user gesture (Safari)
+require. An earlier version asked for the passkey first and showed the card
+afterwards; a prompt opened a round trip after the click had no gesture behind
+it.
 
-Each round returns an `InputRequiredResult` and the client calls the same tool
-again with the answer. `request_state` carries which question is outstanding;
-the SDK seals it, binds it to this tool, these arguments and this principal, and
-rejects anything replayed from elsewhere. The stage name inside is ours: the SDK
-cannot know which of OUR questions an answer belongs to, and without it an
-answer to the step-up could be counted as an approval of the payment.
+Two rounds of the MCP multi-round-trip pattern: the card is an
+`InputRequiredResult`, and the client calls the same tool again with the answer.
+`request_state` carries what this server needs from the first round -- the
+step-up execution, when the card was issued, and the payee details it showed;
+the SDK seals it and binds it to this tool, these arguments and this principal,
+so none of it can be edited or replayed onto another payment. The `stage` inside
+is ours: the SDK pins which REQUEST an answer belongs to, not which question.
 
-The funding account is chosen by the customer at the confirmation step. The
-model can only suggest one (`pay_from`, the customer's own words), which
-preselects an account only when exactly one of theirs matches; the customer
-sees it on the card and can change it, so a model that misreads "my savings"
-cannot move money from the wrong account without the customer approving it.
+The challenge lives for two minutes in ThunderID (its passkey session TTL), so a
+card approved later than that is not submitted: the customer gets the same
+payment on a fresh card instead of a failure.
+
+The funding account is chosen on the card. The model can only suggest one
+(`pay_from`, the customer's own words), which preselects an account only when
+exactly one of theirs matches; the customer sees it and can change it, and the
+answer is checked against their own accounts before anything moves.
+
+What binds the payment executed to what was approved is this server: payee,
+amount and reason come from the tool arguments the sealed state is bound to,
+the account from the customer's answer. The consent created at the end records
+the approval for the customer's consent portal and the audit trail; nothing
+downstream enforces it yet.
 """
 
 from __future__ import annotations
@@ -35,6 +47,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from decimal import Decimal, InvalidOperation
 from typing import Annotated
 
@@ -80,12 +93,17 @@ from ai_banking_mcp_server.tools.results import Payment
 logger = logging.getLogger(__name__)
 audit = logging.getLogger("ai_banking_mcp_server.audit")
 
-#: The two questions this tool asks. Separate keys so an answer to one can never
-#: be read as an answer to the other.
-STEP_UP_KEY = "payment_step_up"
+#: The one question this tool asks: approve this payment, with a passkey.
 AUTHORIZATION_KEY = "payment_authorization"
 
-#: Reserved property carrying the WebAuthn options for the browser to sign.
+#: How long after the card is issued its passkey challenge is still worth
+#: submitting. ThunderID keeps a passkey challenge for 120 s
+#: (`sessionTTLSeconds`, authn/passkey/session.go); the margin covers the
+#: round trip from the customer's click to here.
+CHALLENGE_WINDOW_SECONDS = 105
+
+#: Reserved property carrying the WebAuthn options for the browser to sign when
+#: the customer presses Approve.
 #: Elicitation schemas are normalised on the wire -- only `type`, `title`,
 #: `description` and `default` survive on a property -- so the challenge travels
 #: as a property default, which is the one field big enough and left alone.
@@ -109,6 +127,10 @@ PASSKEY_REQUIRED = (
 PAYMENT_SERVICE_DOWN = (
     "No payment was made: the bank's payment approval service could not be reached. This is temporary. "
     "Tell the customer to try again in a few minutes; do not retry in this turn."
+)
+PAYEE_CHANGED = (
+    "No payment was made: the payee's saved details changed after the customer was shown them. Tell the "
+    "customer, and if they still want the payment, call make_payment again so they can check the new details."
 )
 PAYMENT_APPROVAL_STALE = (
     "No payment was made: the approval for this payment expired or no longer matches it. Tell the "
@@ -161,53 +183,6 @@ def _identity() -> tuple[str, str, str, str, list[str]]:
     return token.subject, actor, client_id, username, list(token.scopes or [])
 
 
-def _step_up_form(round_, *, payee: str, amount: str, state: dict) -> InputRequiredResult:
-    """Ask the customer to prove they are here.
-
-    Deliberately says what the confirmation will be for without yet showing the
-    details: enough that the customer knows why they are being asked, not
-    enough to tell a stolen session what is about to move.
-    """
-    if round_.mode == "passkey":
-        schema = {
-            "type": "object",
-            "properties": {
-                PASSKEY_CHALLENGE_KEY: {
-                    "type": "string",
-                    "title": "Confirm it's you",
-                    "description": "Use your fingerprint, face or screen lock when your device asks.",
-                    "default": round_.passkey_challenge,
-                },
-                PASSKEY_RESPONSE_KEY: {
-                    "type": "string",
-                    "title": "Device confirmation",
-                    "description": "Your browser fills this in for you.",
-                },
-            },
-            "required": [PASSKEY_RESPONSE_KEY],
-        }
-        message = f"Please confirm it's you to pay {amount} to {payee}."
-    else:
-        schema = {
-            "type": "object",
-            "properties": {
-                "password": {
-                    "type": "string",
-                    "title": "Password",
-                    "description": "For your security, we ask for your password before every payment.",
-                },
-            },
-            "required": ["password"],
-        }
-        message = f"Please enter your password to pay {amount} to {payee}."
-
-    return InputRequiredResult(
-        input_requests={STEP_UP_KEY: ElicitRequest(params=ElicitRequestFormParams(
-            message=message, requested_schema=schema))},
-        request_state=json.dumps(state),
-    )
-
-
 def _last_four(number: object) -> str:
     """`••••4417`: enough to tell accounts apart, not enough to reuse."""
     digits = str(number or "").strip()
@@ -252,14 +227,20 @@ def preselected_account(accounts: list[dict], pay_from: str) -> str:
 
 def _authorization_form(
     *, payee: str, amount: str, reason: str, accounts: list[dict], state: dict,
-    saved_payee: dict | None = None, pay_from: str = "",
+    passkey_challenge: str, saved_payee: dict | None = None, pay_from: str = "",
+    selected: str = "", notice: str = "",
 ) -> InputRequiredResult:
-    """The payment itself, stated in full, for the customer to approve.
+    """The payment itself, stated in full, for the customer to approve with a passkey.
 
     Everything they are agreeing to is on this one card -- who is paid, from
     where, how much, what for. The funding account is a choice here rather than
     a tool argument for the same reason the amount is shown rather than
     summarised: this is the screen the customer is accountable to.
+
+    The card also carries the step-up's WebAuthn challenge. The client signs it
+    when the customer presses Approve and returns the signature with the
+    approval. `selected` keeps the account the customer had already picked when
+    a card is reissued; `notice` says why it was.
     """
     saved_payee = saved_payee or {}
     # The payment's currency is the payee's; the funding account's is the
@@ -283,7 +264,8 @@ def _authorization_form(
         "description": " · ".join(
             f"{a.get('id')}: {_account_label(a)}" for a in accounts
         ) or "The account this payment will be taken from.",
-        "default": preselected_account(accounts, pay_from),
+        "default": selected if any(str(a.get("id")) == selected for a in accounts)
+        else preselected_account(accounts, pay_from),
     }
     properties["approve"] = {
         "type": "boolean",
@@ -291,11 +273,23 @@ def _authorization_form(
         "description": "This approves this one payment only.",
         "default": True,
     }
+    properties[PASSKEY_CHALLENGE_KEY] = {
+        "type": "string",
+        "title": "Confirm it's you",
+        "description": "When you approve, use your fingerprint, face or screen lock when your device asks.",
+        "default": passkey_challenge,
+    }
+    properties[PASSKEY_RESPONSE_KEY] = {
+        "type": "string",
+        "title": "Device confirmation",
+        "description": "Your browser fills this in when you approve.",
+    }
+    message = f"Please check the details and approve this payment of {shown_amount} to {payee}."
     return InputRequiredResult(
         input_requests={AUTHORIZATION_KEY: ElicitRequest(params=ElicitRequestFormParams(
-            message=f"Please check the details and approve this payment of {shown_amount} to {payee}.",
+            message=f"{notice} {message}" if notice else message,
             requested_schema={"type": "object", "properties": properties,
-                              "required": ["approve", "accountId"]}))},
+                              "required": ["approve", "accountId", PASSKEY_RESPONSE_KEY]}))},
         request_state=json.dumps(state),
     )
 
@@ -345,8 +339,8 @@ async def _fundable_accounts(
 
     Read with a token scoped to reading accounts, not to paying: the customer is
     choosing, and showing them the choice must not need the permission that
-    spends it. Best effort -- a failure here costs the balances on the card, not
-    the payment, so the card is still shown without them.
+    spends it. Empty when they cannot be read; the caller decides what that
+    means, and for the account a payment is taken from it means no payment.
     """
     from ai_banking_mcp_server.outbound.accounts import fetch_accounts
 
@@ -355,7 +349,7 @@ async def _fundable_accounts(
         scope="apex:bank:accounts:read apex:bank:accounts:balances:read",
     )
     if isinstance(token, str):
-        logger.info("Showing the payment approval without balances: %s", token)
+        logger.info("Could not read the customer's accounts: %s", token)
         return []
     try:
         return await fetch_accounts(
@@ -364,7 +358,7 @@ async def _fundable_accounts(
             bank_token=token,
         )
     except BankApiError as exc:
-        logger.info("Showing the payment approval without balances: %s", exc)
+        logger.info("Could not read the customer's accounts: %s", exc)
         return []
 
 
@@ -481,13 +475,13 @@ def register(
         Moves real money and cannot be undone. Each call is exactly one
         payment, so a repeated call is a second payment, not a retry.
 
-        Before anything is paid, the customer confirms their identity with a
-        passkey and then approves the payee, amount, reason and the account to
-        pay from. The customer chooses the funding account during that
-        approval; `pay_from` only preselects the one they named. Every payment
-        needs its own approval; an earlier approval never covers another
-        payment. Both steps happen outside this conversation, and only the
-        outcome is returned.
+        Before anything is paid, the customer is shown the payee, amount, reason
+        and the account to pay from, and approves them by confirming with their
+        passkey. The customer chooses the funding account during that approval;
+        `pay_from` only preselects the one they named. Every payment needs its
+        own approval; an earlier approval never covers another payment. The
+        approval happens outside this conversation, and only the outcome is
+        returned.
 
         On success, returns the payment: `paymentId` (the bank's reference),
         `status`, `payee`, `amount`, `reference`, `paidFrom` (the name of the
@@ -528,191 +522,184 @@ def register(
                 "Do not retry. Tell the customer to sign out, sign in again, and then ask for the payment again."
             )
 
+        async def present(*, selected: str = "", notice: str = "") -> InputRequiredResult:
+            """Start a step-up and show the payment card that carries its challenge."""
+            saved_payee = await _saved_payee(settings=settings, actor_chain=actor_chain, ctx=ctx, name=payee)
+            accounts = await _fundable_accounts(
+                settings=settings, actor_chain=actor_chain, ctx=ctx, token_cache=token_cache, key=key
+            )
+            if not accounts:
+                # The customer has to choose where the money comes from; with no
+                # accounts to choose from there is nothing they could approve.
+                raise ToolError(PAYMENT_SERVICE_DOWN)
+            try:
+                round_ = await step_up_client.begin(username)
+            except NoPasskeyError:
+                raise ToolError(PASSKEY_REQUIRED) from None
+            except StepUpError as exc:
+                logger.warning("Could not start the payment step-up: %s", exc)
+                raise ToolError(
+                    "No payment was made: identity confirmation could not be started because of a "
+                    "temporary problem. Tell the customer, and call make_payment again only if they ask to retry."
+                )
+            if round_.mode != "passkey":
+                # The card confirms with a passkey only, as the step-up flow
+                # does (ADR 0012); a flow offering a password means the customer
+                # has no passkey to offer.
+                raise ToolError(PASSKEY_REQUIRED)
+            logger.info("Requesting payment approval (payee=%s)", payee)
+            return _authorization_form(
+                payee=payee, amount=amount, reason=reason, accounts=accounts,
+                passkey_challenge=round_.passkey_challenge or "", saved_payee=saved_payee,
+                pay_from=pay_from, selected=selected, notice=notice,
+                state={
+                    "stage": "approve",
+                    "exec": round_.state.execution_id, "chal": round_.state.challenge_token,
+                    "issued": int(time.time()),
+                    # What the card showed about the payee, so a change between
+                    # showing and paying is refused rather than paid.
+                    "payee": {
+                        "accountNumber": str(saved_payee.get("accountNumber") or ""),
+                        "bank": str(saved_payee.get("bank") or ""),
+                        "currency": str(saved_payee.get("currency") or ""),
+                    },
+                },
+            )
+
         stage = _stage(ctx)
         async with locks.for_session(key):
             # ---------------------------------------------------------- round 1
             if not stage:
-                try:
-                    round_ = await step_up_client.begin(username)
-                except NoPasskeyError:
-                    raise ToolError(PASSKEY_REQUIRED) from None
-                except StepUpError as exc:
-                    logger.warning("Could not start the payment step-up: %s", exc)
-                    raise ToolError(
-                        "No payment was made: identity confirmation could not be started because of a "
-                        "temporary problem. Tell the customer, and call make_payment again only if they ask to retry."
-                    )
-                if round_.mode == "password" and settings.stepup.require_passkey:
-                    raise ToolError(PASSKEY_REQUIRED)
-                logger.info("Payment step-up started (mode=%s payee=%s)", round_.mode, payee)
-                return _step_up_form(round_, payee=payee, amount=amount, state={
-                    "stage": "stepup", "mode": round_.mode,
-                    "exec": round_.state.execution_id, "chal": round_.state.challenge_token,
-                })
+                return await present()
 
             # ---------------------------------------------------------- round 2
-            if stage.get("stage") == "stepup":
-                answer = _answer(ctx, STEP_UP_KEY)
-                if answer is None:
-                    raise ToolError(
-                        "No payment was made yet: the customer has not finished confirming their identity. "
-                        "Wait for them to finish; do not call make_payment again in the meantime."
-                    )
-                if answer.get("action") != "accept":
-                    audit.info("DECLINED payment step-up subject=%s payee=%s", subject, payee)
-                    raise ToolError(PAYMENT_DECLINED)
-                content = answer.get("content") or {}
-                state = StepUpState(execution_id=stage.get("exec", ""), challenge_token=stage.get("chal", ""))
-
-                if stage.get("mode") == "passkey":
-                    signed = content.get(PASSKEY_RESPONSE_KEY)
-                    if not signed:
-                        raise ToolError(
-                        "No payment was made: the confirmation from the customer's device did not arrive. "
-                        "Tell them it did not go through, and call make_payment again only if they ask to retry."
-                    )
-                    try:
-                        inputs = json.loads(signed)
-                    except ValueError:
-                        raise ToolError(
-                            "No payment was made: the confirmation from the customer's device could not be read. "
-                            "Tell them it did not go through, and call make_payment again only if they ask to retry."
-                        )
-                    action_id = None
-                else:
-                    password = content.get("password")
-                    if not password:
-                        raise ToolError(
-                            "No payment was made: the customer did not enter their password. Tell them a payment "
-                            "needs it, and call make_payment again only if they ask to retry."
-                        )
-                    inputs = {"username": username, "password": password}
-                    action_id = "action_password"
-
-                try:
-                    round_ = await step_up_client.submit(state, inputs, action_id=action_id)
-                except StepUpError as exc:
-                    logger.warning("Payment step-up failed: %s", exc)
-                    raise ToolError(
-                        "No payment was made: the customer's identity could not be confirmed (for example, a "
-                        "wrong password or a cancelled device prompt). Tell them, and call make_payment again "
-                        "only if they ask to retry."
-                    )
-
-                if round_.mode != "complete":
-                    # The passkey did not satisfy it, so the flow is now asking
-                    # for a password instead. Same question, next round.
-                    logger.info("Payment step-up continuing (mode=%s)", round_.mode)
-                    if round_.mode == "password" and settings.stepup.require_passkey:
-                        raise ToolError(PASSKEY_REQUIRED)
-                    return _step_up_form(round_, payee=payee, amount=amount, state={
-                        "stage": "stepup", "mode": round_.mode,
-                        "exec": round_.state.execution_id, "chal": round_.state.challenge_token,
-                    })
-
-                assertion = round_.assertion or ""
-                if assertion_subject(assertion) != subject:
-                    # Somebody authenticated, but not the customer this call is
-                    # for. Nothing about that is recoverable.
-                    audit.warning(
-                        "REJECTED payment step-up: assertion subject=%s does not match token subject=%s",
-                        assertion_subject(assertion), subject,
-                    )
-                    raise ToolError(
-                        "No payment was made: the identity confirmed belongs to someone other than the signed-in "
-                        "customer. Do not retry. Tell the customer the confirmation did not match their sign-in."
-                    )
-                used = authenticators(assertion)
-                step_up_label = ",".join(used) if used else "passkey"
-                if settings.stepup.require_passkey and "CredentialsAuthenticator" in used:
-                    raise ToolError(PASSKEY_REQUIRED)
-                audit.info(
-                    "STEP-UP OK subject=%s payee=%s amount=%s via=%s", subject, payee, amount, step_up_label
-                )
-
-                saved_payee = await _saved_payee(
-                    settings=settings, actor_chain=actor_chain, ctx=ctx, name=payee
-                )
-                try:
-                    created = await consent_client.create_payment(
-                        subject=subject, actor=actor, client_id=client_id,
-                        payee=payee, amount=amount, reference=reason, step_up=step_up_label,
-                        payee_account_number=str(saved_payee.get("accountNumber") or ""),
-                        payee_bank=str(saved_payee.get("bank") or ""),
-                        currency=str(saved_payee.get("currency") or ""),
-                        validity_seconds=settings.outbound.consent.payment_validity_seconds,
-                    )
-                except ConsentServiceError as exc:
-                    logger.warning("Could not create the payment authorization: %s", exc)
-                    raise ToolError(PAYMENT_SERVICE_DOWN)
-
-                accounts = await _fundable_accounts(
-                    settings=settings, actor_chain=actor_chain, ctx=ctx, token_cache=token_cache, key=key
-                )
-                logger.info("Requesting payment authorization (id=%s payee=%s)", created.consent_id, payee)
-                return _authorization_form(
-                    payee=payee, amount=amount, reason=reason, accounts=accounts,
-                    state={"stage": "confirm", "consent": created.consent_id, "stepUp": step_up_label},
-                    saved_payee=saved_payee, pay_from=pay_from,
-                )
-
-            # ---------------------------------------------------------- round 3
-            if stage.get("stage") != "confirm":
+            if stage.get("stage") != "approve":
                 raise ToolError(PAYMENT_APPROVAL_STALE)
-
             answer = _answer(ctx, AUTHORIZATION_KEY)
             if answer is None:
                 raise ToolError(
                     "No payment was made yet: the customer has not answered the payment approval. "
                     "Wait for them; do not call make_payment again in the meantime."
                 )
-            consent_id = stage.get("consent")
-            if not consent_id:
-                raise ToolError(PAYMENT_APPROVAL_STALE)
+            content = answer.get("content") or {}
+            if answer.get("action") != "accept" or content.get("approve") is False:
+                audit.info("DECLINED payment subject=%s payee=%s", subject, payee)
+                raise ToolError(PAYMENT_DECLINED)
+
+            account_id = str(content.get("accountId") or "")
+            funding = await _fundable_accounts(
+                settings=settings, actor_chain=actor_chain, ctx=ctx, token_cache=token_cache, key=key
+            )
+            if not funding:
+                raise ToolError(PAYMENT_SERVICE_DOWN)
+            if not any(str(a.get("id")) == account_id for a in funding):
+                # The answer travels through the client; an account that is not
+                # one of the customer's own is refused, never passed to the bank.
+                audit.warning("REJECTED payment subject=%s: account %r is not theirs", subject, account_id)
+                raise ToolError(
+                    "No payment was made: the account chosen to pay from is not one of the customer's accounts. "
+                    "Do not retry. Tell the customer the payment did not go through."
+                )
+
+            if time.time() - int(stage.get("issued") or 0) > CHALLENGE_WINDOW_SECONDS:
+                # The challenge on this card has expired in ThunderID, so the
+                # signature cannot be accepted whatever it says. Same payment,
+                # fresh card, with the account they had picked kept.
+                logger.info("Payment card expired before approval; issuing a fresh one (payee=%s)", payee)
+                return await present(
+                    selected=account_id,
+                    notice="That confirmation timed out, so here is the payment again.",
+                )
+
+            signed = content.get(PASSKEY_RESPONSE_KEY)
+            if not signed:
+                raise ToolError(
+                    "No payment was made: the confirmation from the customer's device did not arrive. "
+                    "Tell them it did not go through, and call make_payment again only if they ask to retry."
+                )
             try:
-                record = await consent_client.get(consent_id)
-                if record.subject != subject or record.actor != actor:
-                    audit.warning(
-                        "REJECTED payment consent=%s: answer from subject=%s actor=%s does not own it",
-                        consent_id, subject, actor,
-                    )
-                    raise ToolError(
-                        "No payment was made: the approval sent with this request belongs to a different "
-                        "session and was rejected. Do not retry. Tell the customer to ask for the payment again."
-                    )
-                if answer.get("action") != "accept":
-                    audit.info("DECLINED payment consent=%s subject=%s", consent_id, subject)
-                    raise ToolError(PAYMENT_DECLINED)
-                content = answer.get("content") or {}
-                if content.get("approve") is False:
-                    audit.info("DECLINED payment consent=%s subject=%s", consent_id, subject)
-                    raise ToolError(PAYMENT_DECLINED)
-                account_id = content.get("accountId")
-                if not account_id:
-                    raise ToolError(
-                        "No payment was made: the customer approved without choosing an account to pay from. "
-                        "Tell them, and if they still want the payment, call make_payment again so they can pick "
-                        "an account on a new approval card."
-                    )
-                funding = await _fundable_accounts(
-                    settings=settings, actor_chain=actor_chain, ctx=ctx, token_cache=token_cache, key=key
+                inputs = json.loads(signed)
+            except ValueError:
+                raise ToolError(
+                    "No payment was made: the confirmation from the customer's device could not be read. "
+                    "Tell them it did not go through, and call make_payment again only if they ask to retry."
+                )
+            try:
+                round_ = await step_up_client.submit(
+                    StepUpState(execution_id=stage.get("exec", ""), challenge_token=stage.get("chal", "")), inputs
+                )
+            except StepUpError as exc:
+                logger.warning("Payment step-up failed: %s", exc)
+                raise ToolError(
+                    "No payment was made: the customer's identity could not be confirmed (for example, a "
+                    "cancelled device prompt). Tell them, and call make_payment again only if they ask to retry."
+                )
+            if round_.mode != "complete":
+                logger.info("Payment step-up did not complete (mode=%s)", round_.mode)
+                raise ToolError(
+                    "No payment was made: the customer's device confirmation was not accepted. Tell them, "
+                    "and call make_payment again only if they ask to retry."
+                )
+
+            assertion = round_.assertion or ""
+            if assertion_subject(assertion) != subject:
+                # Somebody authenticated, but not the customer this call is
+                # for. Nothing about that is recoverable.
+                audit.warning(
+                    "REJECTED payment step-up: assertion subject=%s does not match token subject=%s",
+                    assertion_subject(assertion), subject,
+                )
+                raise ToolError(
+                    "No payment was made: the identity confirmed belongs to someone other than the signed-in "
+                    "customer. Do not retry. Tell the customer the confirmation did not match their sign-in."
+                )
+            used = authenticators(assertion)
+            step_up_label = ",".join(used) if used else "passkey"
+            if "CredentialsAuthenticator" in used:
+                # Only a passkey was asked for; a password here means the flow
+                # is not the one this card was built for.
+                raise ToolError(PASSKEY_REQUIRED)
+            audit.info("STEP-UP OK subject=%s payee=%s amount=%s via=%s", subject, payee, amount, step_up_label)
+
+            shown = stage.get("payee") or {}
+            saved_payee = await _saved_payee(settings=settings, actor_chain=actor_chain, ctx=ctx, name=payee)
+            current = {
+                "accountNumber": str(saved_payee.get("accountNumber") or ""),
+                "bank": str(saved_payee.get("bank") or ""),
+                "currency": str(saved_payee.get("currency") or ""),
+            }
+            if current != shown:
+                audit.warning("REJECTED payment subject=%s: payee %s changed after it was shown", subject, payee)
+                raise ToolError(PAYEE_CHANGED)
+
+            try:
+                created = await consent_client.create_payment(
+                    subject=subject, actor=actor, client_id=client_id,
+                    payee=payee, amount=amount, reference=reason, step_up=step_up_label,
+                    payee_account_number=shown.get("accountNumber", ""),
+                    payee_bank=shown.get("bank", ""), currency=shown.get("currency", ""),
+                    validity_seconds=settings.outbound.consent.payment_validity_seconds,
                 )
                 await consent_client.approve(
-                    record=record, user_id=subject, account_id=str(account_id),
-                    account=next((a for a in funding if str(a.get("id")) == str(account_id)), None),
-                )
-                audit.info(
-                    "APPROVED payment consent=%s subject=%s actor=%s account=%s payee=%s amount=%s via=%s",
-                    consent_id, subject, actor, account_id, payee, amount, stage.get("stepUp"),
+                    record=created, user_id=subject, account_id=account_id,
+                    account=next((a for a in funding if str(a.get("id")) == account_id), None),
                 )
             except ConsentServiceError as exc:
-                logger.warning("Consent service unavailable: %s", exc)
+                logger.warning("Could not record the payment approval: %s", exc)
                 raise ToolError(PAYMENT_SERVICE_DOWN)
+            consent_id = created.consent_id
+            audit.info(
+                "APPROVED payment consent=%s subject=%s actor=%s account=%s payee=%s amount=%s via=%s",
+                consent_id, subject, actor, account_id, payee, amount, step_up_label,
+            )
 
             bank_token = await _payment_token(
                 settings=settings, actor_chain=actor_chain, ctx=ctx, requirement=requirement
             )
             if isinstance(bank_token, str):
+                # Approved but never spent: retire it now rather than leave an
+                # approval looking live in the customer's consent portal.
+                await consent_client.revoke(str(consent_id), user_id=subject)
                 raise ToolError(
                     "No payment was made: the bank did not grant access to make it. Tell the customer to try "
                     "again shortly; do not retry in this turn."
@@ -727,6 +714,8 @@ def register(
             )
         except BankApiError as exc:
             logger.warning("Payment call failed: %s", exc)
+            # Whatever happened, this approval is not to be used again.
+            await consent_client.revoke(str(consent_id), user_id=subject)
             if exc.status == 409:
                 raise ToolError(
                     "No new payment was made: this approval had already been used, so the payment may already "
