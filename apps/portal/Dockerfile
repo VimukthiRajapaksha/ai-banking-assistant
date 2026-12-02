@@ -13,6 +13,19 @@ COPY . .
 # --build-arg BASE_PATH=/<component>-<endpoint>.
 ARG BASE_PATH=
 ENV BASE_PATH=$BASE_PATH
+# The settings, as one JSON object of VITE_* keys (config.js.example), for a
+# platform that passes no environment to the container: a WSO2 Developer
+# Platform web-application component mounts none, so they are fixed at build
+# time instead (--build-arg PORTAL_CONFIG='{"VITE_AUTH__BASE_URL": ...}').
+# Written to public/config.js before the build, so the compressed copies are
+# made from it. Unset, config.js stays empty and VITE_* variables at run time
+# still win, as above.
+ARG PORTAL_CONFIG=
+RUN if [ -n "$PORTAL_CONFIG" ]; then \
+      node -e 'const c = JSON.parse(process.env.PORTAL_CONFIG); \
+        if (typeof c !== "object" || c === null || Array.isArray(c)) throw new Error("PORTAL_CONFIG must be a JSON object"); \
+        require("fs").writeFileSync("public/config.js", `window.configs = ${JSON.stringify(c, null, 2)};\n`);'; \
+    fi
 RUN npm run build
 
 FROM node:22-alpine
