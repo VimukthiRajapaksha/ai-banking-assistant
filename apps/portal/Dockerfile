@@ -20,6 +20,10 @@ ENV BASE_PATH=$BASE_PATH
 # Written to public/config.js before the build, so the compressed copies are
 # made from it. Unset, config.js stays empty and VITE_* variables at run time
 # still win, as above.
+#
+# The platform tags the image by commit, not by build: rebuilding the same
+# commit with a changed PORTAL_CONFIG pushes the same tag, the release names the
+# same image, and nothing redeploys. Change the setting, then build a new commit.
 ARG PORTAL_CONFIG=
 RUN if [ -n "$PORTAL_CONFIG" ]; then \
       node -e 'const c = JSON.parse(process.env.PORTAL_CONFIG); \
