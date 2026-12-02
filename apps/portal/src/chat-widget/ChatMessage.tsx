@@ -45,8 +45,10 @@ export function ChatMessage({
     passkey_response: _passkeyResponse,
     ...scopes
   } = message.consent?.schema?.properties ?? {};
-  const settled = state === 'granted' || state === 'denied';
-  const isStepUp = Boolean(passkeyChallenge);
+  const settled = state === 'granted' || state === 'denied' || state === 'expired';
+  // A payment card is approved with the customer's passkey: Approve opens the
+  // device prompt, and the signature travels with the approval.
+  const confirmsWithDevice = Boolean(passkeyChallenge);
   const details = [beneficiary, beneficiaryAccount, amountDue, reason].filter(Boolean);
   // The choices arrive as one pre-formatted string, because an elicitation
   // schema cannot carry a list. Split back apart so each account is its own
@@ -117,20 +119,6 @@ export function ChatMessage({
                   customer is most likely to actually check, so each item gets
                   its own line and its own mark -- run together in a sentence
                   they read as one phrase and stop being checkable. */}
-              {isStepUp && (
-                // The authenticator is the prompt, so this card reports rather
-                // than asks. Without a line here the chat would sit silent while
-                // the browser's own dialog is up, and a customer who dismissed it
-                // would have nothing on screen explaining what just happened.
-                <Typography variant="body2" sx={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                  <FingerprintPattern size={16} />
-                  {state === 'denied'
-                    ? 'Not confirmed, so no payment was made.'
-                    : state === 'failed'
-                      ? 'That confirmation did not complete.'
-                      : 'Confirm with your device to continue\u2026'}
-                </Typography>
-              )}
 
               {details.length > 0 && (
                 // What is actually being paid. A definition list rather than the
@@ -209,6 +197,25 @@ export function ChatMessage({
                 </Typography>
               )}
 
+              {confirmsWithDevice && !settled && (
+                // Says before the press what the press will do, and while the
+                // browser's own dialog is up, what it is for. A customer who
+                // dismissed the dialog sees why nothing happened and that
+                // Approve tries again.
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.25 }}
+                >
+                  <FingerprintPattern size={16} />
+                  {state === 'approving'
+                    ? 'Confirm with your device\u2026'
+                    : state === 'failed'
+                      ? 'Not confirmed with your device. Approve again to retry.'
+                      : "You'll confirm with your fingerprint, face or screen lock."}
+                </Typography>
+              )}
+
               {settled ? (
                 // Answered, so the buttons are gone rather than disabled: a
                 // greyed-out "Allow" reads as "you may not approve this", which
@@ -226,10 +233,10 @@ export function ChatMessage({
                 >
                   {state === 'granted' ? <CircleCheck size={16} /> : <Ban size={16} />}
                   <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                    {state === 'granted' ? 'Access granted' : 'Access denied'}
+                    {state === 'granted' ? 'Access granted' : state === 'expired' ? 'Timed out' : 'Access denied'}
                   </Typography>
                 </Box>
-              ) : isStepUp ? null : (
+              ) : (
                 <Box sx={{ display: 'flex', gap: 1 }}>
                   <Button
                     size="small"

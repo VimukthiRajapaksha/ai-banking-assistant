@@ -77,8 +77,11 @@ export interface ChatResponse {
  * A consent request is answered exactly once, so the card has to settle into a
  * state that cannot be clicked again -- leaving a live "Allow" button after
  * approval invites the customer to grant something twice and leaves them
- * unsure whether the first click registered. */
-export type ConsentState = 'pending' | 'approving' | 'granted' | 'denied' | 'failed';
+ * unsure whether the first click registered.
+ *
+ * `expired`: the server answered the approval with a fresh card for the same
+ * request, because this one's device challenge had timed out. */
+export type ConsentState = 'pending' | 'approving' | 'granted' | 'denied' | 'failed' | 'expired';
 
 /** Delivery state of a message the customer sent.
  *

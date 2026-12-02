@@ -120,18 +120,6 @@ export function ChatWidget() {
     if (open && !busy) inputRef.current?.focus();
   }, [open, busy]);
 
-  // A step-up answers itself: the authenticator is the prompt. Runs once per
-  // card -- the `pending` guard is what stops a re-render from opening a second
-  // WebAuthn dialog while the first is still up, which the browser rejects
-  // outright ("a request is already pending").
-  useEffect(() => {
-    const awaiting = messages.find(
-      (m) => m.consent?.key === 'payment_step_up' && (m.consentState ?? 'pending') === 'pending',
-    );
-    if (awaiting) void handleStepUp(awaiting);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages]);
-
   /** The token /chat is called with -- the session token itself.
    *
    * It used to be exchanged first, for one scoped to a separate agent
@@ -159,55 +147,6 @@ export function ChatWidget() {
     setMessages((prev) => prev.map((m) => (m.role === 'user' ? { ...m, delivery: 'seen' } : m)));
   }
 
-  /** Run a payment step-up as soon as the server asks for one.
-   *
-   * No button: the browser shows its own prompt for a passkey, so a card
-   * saying "click to confirm" would just be a second click in front of the
-   * real one. The signed response goes straight back, and the customer sees
-   * the payment details only after their device has confirmed them -- which
-   * is the point of doing this first.
-   */
-  async function handleStepUp(entry: ChatMessageEntry) {
-    const challenge = entry.consent?.schema?.properties?.passkey_challenge?.default;
-    if (!entry.consent || typeof challenge !== 'string') return;
-    setConsentState(entry.id, 'approving');
-    try {
-      const signed = await signStepUpChallenge(challenge);
-      const answer: ElicitationAnswer = {
-        key: entry.consent.key,
-        action: 'accept',
-        content: { passkey_response: signed },
-      };
-      const token = await getChatToken();
-      const response = await sendChatMessage(token, sessionIdRef.current, lastQuestionRef.current ?? '', answer);
-      sessionIdRef.current = response.session_id;
-      setConsentState(entry.id, 'granted');
-      appendMessage({ role: 'assistant', text: response.reply, consent: response.elicitation });
-    } catch (err) {
-      const cancelled = err instanceof PasskeyError && err.message === 'cancelled';
-      setConsentState(entry.id, cancelled ? 'denied' : 'failed');
-      if (cancelled) {
-        // Tell the server the customer declined, so the payment is abandoned
-        // rather than left waiting on an answer that is never coming.
-        try {
-          const token = await getChatToken();
-          const response = await sendChatMessage(token, sessionIdRef.current, lastQuestionRef.current ?? '', {
-            key: entry.consent.key, action: 'decline',
-          });
-          sessionIdRef.current = response.session_id;
-          appendMessage({ role: 'assistant', text: response.reply, consent: response.elicitation });
-        } catch {
-          appendMessage({ role: 'assistant', text: "No problem, I didn't make the payment." });
-        }
-        return;
-      }
-      appendMessage({
-        role: 'assistant',
-        text: `I could not confirm your identity: ${err instanceof Error ? err.message : 'unknown error'}`,
-      });
-    }
-  }
-
   /** Relay the customer's approval and replay the question that triggered it.
    *
    * The answer travels to the MCP server, which records it against the consent
@@ -216,21 +155,49 @@ export function ChatWidget() {
   async function handleApproveConsent(entry: ChatMessageEntry) {
     if (!entry.consent) return;
     setConsentState(entry.id, 'approving');
+    const props = entry.consent.schema?.properties ?? {};
+
+    // A payment card is approved with the customer's passkey. The prompt is
+    // opened here, in the click's own handler and before anything else is
+    // awaited: browsers that only allow WebAuthn from a user gesture (Safari)
+    // refuse a prompt opened after a network round trip. The signature then
+    // travels with the approval, so the server checks both together.
+    let passkeyResponse: string | undefined;
+    const challenge = props.passkey_challenge?.default;
+    if (typeof challenge === 'string') {
+      try {
+        passkeyResponse = await signStepUpChallenge(challenge);
+      } catch (err) {
+        // Dismissing the prompt is not declining the payment: the card stays,
+        // says it was not confirmed, and Approve tries again.
+        setConsentState(entry.id, 'failed');
+        if (!(err instanceof PasskeyError && err.message === 'cancelled')) {
+          appendMessage({
+            role: 'assistant',
+            text: `I could not confirm it's you: ${err instanceof Error ? err.message : 'unknown error'}`,
+          });
+        }
+        return;
+      }
+    }
+
     try {
       // The funding account is part of what is being approved, so it has to
       // travel with the approval. Defaults come from the card the server sent:
       // the customer approved what they were shown.
-      const props = entry.consent.schema?.properties ?? {};
       const content: Record<string, unknown> = { approve: true };
       if ('accountId' in props) {
         content.accountId = entry.selectedAccountId ?? props.accountId?.default ?? '';
       }
+      if (passkeyResponse) content.passkey_response = passkeyResponse;
       const answer: ElicitationAnswer = { key: entry.consent.key, action: 'accept', content };
       const original = lastQuestionRef.current ?? '';
       const token = await getChatToken();
       const response = await sendChatMessage(token, sessionIdRef.current, original, answer);
       sessionIdRef.current = response.session_id;
-      setConsentState(entry.id, 'granted');
+      // The same question back means this card timed out and the server sent a
+      // fresh one; it was not granted.
+      setConsentState(entry.id, response.elicitation?.key === entry.consent.key ? 'expired' : 'granted');
       appendMessage({ role: 'assistant', text: response.reply, consent: response.elicitation });
       // Approving the payment card is the round that moves money. The reply
       // is prose, so whether it succeeded is not machine-readable here --
