@@ -2,7 +2,7 @@
 title: Apex Banking AI Assistant documentation
 description: Map of the documentation, organised by what you want to do.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-02
 ---
 
 # Apex Banking AI Assistant documentation
@@ -26,7 +26,7 @@ only that job.
 | [How a question flows](explanation/request-flow.md) | One question followed end to end, from the chat request to the answer |
 | [Delegation chain](explanation/delegation-chain.md) | How the customer's identity travels from the portal to the bank |
 | [Consent](explanation/consent.md) | How data access is approved, stored, reused and withdrawn |
-| [Payment step-up](explanation/payment-step-up.md) | Why and how a payment needs a passkey and its own approval |
+| [Payment step-up](explanation/payment-step-up.md) | Why and how a payment is shown in full and approved with a passkey |
 | [Agent behaviour](explanation/agent-behaviour.md) | How the agent plans, uses tools, and handles failure |
 | [Security model](explanation/security-model.md) | Trust boundaries, threats, controls, and accepted risks |
 

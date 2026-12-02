@@ -36,6 +36,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- A payment is approved with the passkey on the card that shows it. The card
+  comes first; pressing Approve opens the device prompt and sends the approval
+  and the signature together, instead of asking for the passkey before showing
+  the payment. A card left open past the passkey challenge's two minutes is
+  reissued. See [ADR 0013](docs/decisions/0013-approve-payments-with-the-passkey.md).
+
 - The portals draw the bank's name as one wordmark, with the logo as the "A"
   of ApexBank. The logo is now blue, with a lighter blue in dark mode, where
   the grey logo was hard to see. The sign-in page's tagline is "Banking that
@@ -67,6 +73,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reference is enough.
 - Portals build for the site root by default; a path prefix is opt-in.
 - Fewer consent-store calls per turn, and an answered form resumes directly.
+
+### Removed
+
+- `MCP_STEPUP__REQUIRE_PASSKEY`. Payments confirm with a passkey only, so there is
+  no password left for it to refuse.
 
 ### Fixed
 

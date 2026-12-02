@@ -2,7 +2,7 @@
 title: Consent
 description: How the assistant asks for, stores, reuses, replaces and withdraws the customer's consent to read their data.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-02
 ---
 
 # Consent
@@ -59,6 +59,13 @@ stateDiagram-v2
    customer has one `PENDING` consent and no `ACTIVE` one, until they approve.
 5. **Withdraw.** The customer revokes a consent in the consent portal. The next
    read asks again.
+
+A payment consent has a shorter life. `make_payment` creates it and approves
+it in one step, only after the customer has approved the payment card with
+their passkey, so a declined card leaves nothing `PENDING`. It is revoked once
+the payment is made, or on any failure after approval. It records the approval
+for the consent portal and the audit trail; the gateway and the bank do not
+check payments against it. See [Payment step-up](payment-step-up.md).
 
 The agent asks for every tool a request needs in its plan line, so one
 request produces one approval prompt, not one per tool. See

@@ -8,7 +8,7 @@ the rules that are easy to break.
 
 The Apex Banking AI Assistant: a customer chats with an agent that reads their
 bank data and makes payments through an MCP server, with delegated tokens,
-consent, and a passkey step-up for payments. Start with
+consent, and a passkey that approves each payment. Start with
 [docs/explanation/overview.md](docs/explanation/overview.md) and
 [docs/explanation/architecture.md](docs/explanation/architecture.md).
 

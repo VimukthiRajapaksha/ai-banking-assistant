@@ -2,7 +2,7 @@
 title: Your first conversation
 description: Sign in as the demo customer and use the assistant to check accounts, approve a consent, review it, and start a payment.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-02
 ---
 
 # Your first conversation
@@ -84,13 +84,15 @@ Ask:
 
 > Pay Dana Lee 20 dollars for lunch
 
-Paying needs a passkey check, then your confirmation of the payee, amount and
-source account. See [Payment step-up](../explanation/payment-step-up.md).
+The assistant shows a payment card with the payee, the amount, the reason and
+the account to pay from. Check it, pick the account, and press **Allow**: your
+device asks for your passkey, and that confirmation approves the payment. If
+you dismiss the device prompt, the card stays and you can try again. See
+[Payment step-up](../explanation/payment-step-up.md).
 
-> **On WSO2 Cloud, payments don't work yet.** The passkey check can't start, so
-> the assistant reports an issue with identity confirmation. Payments work when
-> you run locally against an identity server without this issue. See
-> [Known issues](../known-issues.md).
+Payments need a passkey set up on the sign-in page, and work on the deployed
+portal, not on a portal running on `localhost`. See
+[Known issues](../known-issues.md).
 
 ## What you learned
 
@@ -98,7 +100,7 @@ source account. See [Payment step-up](../explanation/payment-step-up.md).
   customer.
 - Reading data needs the customer's consent, which the customer can review and
   withdraw at any time.
-- Moving money needs a fresh passkey check and an explicit confirmation.
+- Moving money needs an explicit approval of the exact payment, made with a passkey.
 
 ## Next steps
 

@@ -2,7 +2,7 @@
 title: MCP tools
 description: Every tool the banking MCP server publishes — inputs, outputs, required scopes, consent, and errors.
 audience: [developers, agents]
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-02
 ---
 
 # MCP tools
@@ -149,14 +149,19 @@ a repeated call is a second payment.
 
 The customer chooses the funding account during approval; `pay_from` only preselects it.
 
-**Rounds:** the tool returns a form twice before it pays, using MCP
+**Rounds:** the tool returns one form before it pays, using MCP
 multi-round-trip (`InputRequiredResult` with a sealed `requestState`):
 
 | Round | Form key | Form fields | What happens |
 |---|---|---|---|
-| 1 | `payment_step_up` | `passkey_challenge` (WebAuthn request options in `default`), `passkey_response` (required). | The server starts ThunderID's step-up flow for the customer named by the token's `username` claim. |
-| 2 | `payment_authorization` | `beneficiary`, `beneficiary_account` (the payee's bank and last four digits, when known), `amount_due` (with currency), `reason` (when given), `accountId` (required; choices in `description` as `id: label` joined by ` · `, each label with the last four digits and balance; `default` is the preselected account), `approve` (required, boolean). | After a successful step-up, the server creates a `PENDING` payment consent and asks the customer to approve it. |
-| 3 | none | none | On approval, the server approves the consent, executes the payment at the bank, then revokes the consent. |
+| 1 | `payment_authorization` | `beneficiary`, `beneficiary_account` (the payee's bank and last four digits, when known), `amount_due` (with currency), `reason` (when given), `accountId` (required; choices in `description` as `id: label` joined by ` · `, each label with the last four digits and balance; `default` is the preselected account), `approve` (required, boolean), `passkey_challenge` (WebAuthn request options in `default`), `passkey_response` (required; the signed assertion). | The server starts ThunderID's step-up flow for the customer named by the token's `username` claim and returns the card with its challenge. The client signs the challenge when the customer approves, and sends `approve`, `accountId` and `passkey_response` as one answer. |
+| 2 | none | none | A decline ends with no payment. Otherwise the server checks `accountId` is one of the customer's accounts, finishes the step-up (the assertion's subject must be the token's, and a password is refused), checks the payee's account number, bank and currency are unchanged (`PAYEE_CHANGED`), creates and approves a single-use payment consent, executes the payment at the bank, then revokes the consent. The consent is also revoked on any failure after approval. |
+
+If the answer arrives more than 105 seconds after the card was issued (ThunderID
+keeps a passkey challenge for 120), round 2 returns a fresh
+`payment_authorization` card for the same payment instead, with the chosen
+account kept and the message prefixed "That confirmation timed out, so here is
+the payment again."
 
 The step-up is passkey only. A customer without a passkey gets `PASSKEY_REQUIRED`.
 See [Payment step-up](../explanation/payment-step-up.md).
@@ -197,9 +202,12 @@ are reported the same way.
 | `get_transactions` with an unknown `account_id` (bank `404`) | Call `get_accounts` and pass an `id` from it. | `messages.bank_api_failure` |
 | `make_payment` without `payee` or `amount`, or with an invalid amount | No payment made; ask the customer. | `tools/payments.py` |
 | Token has no `username` claim | No payment made; sign in again. | `tools/payments.py` |
-| Customer cancels a payment form, or sets `approve` to `false` | No payment made. | `PAYMENT_DECLINED` |
-| No passkey on the customer's account | No payment made; set one up on the sign-in page. | `PASSKEY_REQUIRED` |
-| Step-up or payment consent service unreachable | No payment made; try again later. | `PAYMENT_SERVICE_DOWN` |
+| Customer cancels the payment card, or sets `approve` to `false` | No payment made. | `PAYMENT_DECLINED` |
+| No passkey on the customer's account, or a password used instead | No payment made; set one up on the sign-in page. | `PASSKEY_REQUIRED` |
+| The customer's accounts or the payment consent service unreachable | No payment made; try again later. | `PAYMENT_SERVICE_DOWN` |
+| `accountId` is not one of the customer's accounts | No payment made; do not retry. | `tools/payments.py` |
+| Step-up fails, or its subject is not the signed-in customer | No payment made. | `tools/payments.py` |
+| Payee's account number, bank or currency changed after the card was shown | No payment made; call again so the customer sees the new details. | `PAYEE_CHANGED` |
 | Payment approval expired or out of sequence | No payment made; start a fresh payment. | `PAYMENT_APPROVAL_STALE` |
 
 ## Related

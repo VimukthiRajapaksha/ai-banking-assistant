@@ -2,7 +2,7 @@
 title: Known issues
 description: Current limitations of the assistant, what each one blocks, and its workaround or status.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-02
 ---
 
 # Known issues
@@ -66,12 +66,23 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   A hard block needs a classifier guardrail, which needs an external moderation
   service.
 
+## The passkey prompt does not show the payment
+
+- **What:** the device prompt opened by **Allow** on the payment card signs the
+  identity provider's random challenge, not the payee or amount. The customer
+  authenticates after seeing the payment, but this is not PSD2 dynamic linking.
+  The payment consent is an audit and consent-portal record; the gateway and the
+  bank do not check payments against it, so the MCP server alone binds what is
+  paid to what was approved.
+- **Status:** accepted for now. See
+  [ADR 0013](decisions/0013-approve-payments-with-the-passkey.md).
+
 ## The model may fill in a payment reason
 
 - **What:** asked to pay a payee whose type suggests a purpose (a utility),
   the model sometimes passes a reason the customer didn't give, about 1 run
-  in 10. The confirmation form shows the reason, and the customer can change it
-  before approving.
+  in 10. The payment card shows the reason, and the customer can decline the
+  payment if it is wrong.
 
 ## Related
 

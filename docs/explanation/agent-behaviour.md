@@ -2,7 +2,7 @@
 title: Agent behaviour
 description: How the banking agent runs a turn — planning, tool use, approvals, grounding and failure handling — and why.
 audience: [developers, agents]
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-02
 ---
 
 # Agent behaviour
@@ -70,8 +70,8 @@ that tool's description, not here.
 
 ## Approvals and resumed turns
 
-When a tool returns an approval prompt (consent, passkey or payment
-confirmation), the agent ends the turn with status `awaiting_consent` and passes
+When a tool returns an approval prompt (a consent, or a payment card approved
+with a passkey), the agent ends the turn with status `awaiting_consent` and passes
 the prompt to the portal. When the customer answers, the portal sends the answer
 back on the same session. The agent calls the tool again with the answer
 directly, without asking the model to repeat itself, and then lets the model

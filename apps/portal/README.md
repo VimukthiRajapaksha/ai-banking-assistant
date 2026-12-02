@@ -5,10 +5,11 @@ widget that talks to the AI banking agent.
 
 It signs the customer in with ThunderID, reads accounts and transactions from
 the bank API with the customer's own token, and sends chat messages to the
-agent. When the agent returns a form (account consent, payment step-up or
-payment confirmation), the chat widget renders it inline and returns the
-customer's answer. For a passkey step-up it runs the WebAuthn ceremony in the
-browser.
+agent. When the agent returns a form (account consent or payment card), the
+chat widget renders it inline and returns the customer's answer. A payment card
+carries a passkey challenge: pressing **Allow** runs the WebAuthn ceremony in
+that click's handler (Safari needs the user gesture) and sends the signature
+with the approval. Dismissing the device prompt leaves the card open to retry.
 
 ## Install
 

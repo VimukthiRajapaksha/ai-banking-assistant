@@ -58,7 +58,7 @@ src/ai_banking_mcp_server/
     accounts.py         get_accounts
     transactions.py     get_transactions
     payees.py           get_payees
-    payments.py         make_payment: step-up, confirmation, execution
+    payments.py         make_payment: payment card with passkey, execution
     catalog.py          Scopes and consent permissions each tool needs
     consent_gate.py     The consent check every data tool runs first
     messages.py         Failure messages written for the model

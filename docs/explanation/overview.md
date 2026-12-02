@@ -2,7 +2,7 @@
 title: Overview
 description: What the Apex Banking AI Assistant does, who it is for, and what it deliberately does not do.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-02
 ---
 
 # Overview
@@ -19,7 +19,7 @@ the way a real bank would need them.
 | "What are my balances?" | The agent lists the customer's accounts and balances. |
 | "Show my last three transactions on checking." | The agent finds the account the customer means and reads its transactions. |
 | "Who can I pay?" | The agent lists the customer's saved payees. |
-| "Pay Dana $100 for dinner." | The agent prepares a payment to a saved payee; the customer confirms it with a passkey and approves it. |
+| "Pay Dana $100 for dinner." | The agent prepares a payment to a saved payee; the customer checks it and approves it with a passkey. |
 
 Customers use two web apps:
 
@@ -41,8 +41,9 @@ of the system, so a fault in one does not break the others.
    reused until it expires, and can be withdrawn at any time. See
    [Consent](consent.md).
 3. **It moves money only with a fresh passkey and an explicit approval.** Each
-   payment needs a passkey check and the customer's approval of the exact payee,
-   amount and source account. An earlier approval never covers a new payment.
+   payment is shown on one card, with the exact payee, amount and source
+   account, and the customer approves it with a passkey in the same press. An
+   earlier approval never covers a new payment.
    See [Payment step-up](payment-step-up.md).
 
 ## What it does not do

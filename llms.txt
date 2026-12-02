@@ -1,6 +1,6 @@
 # Apex Banking AI Assistant
 
-> An AI banking assistant: a signed-in customer chats with an agent that reads their accounts, balances, transactions and payees, and pays saved payees, through an MCP server. Every call is delegated from the customer's token, data access needs the customer's consent, and each payment needs a passkey step-up and its own approval.
+> An AI banking assistant: a signed-in customer chats with an agent that reads their accounts, balances, transactions and payees, and pays saved payees, through an MCP server. Every call is delegated from the customer's token, data access needs the customer's consent, and each payment is shown to the customer and approved with a passkey.
 
 Start with AGENTS.md for repository rules and commands. Facts have one source each; the pages below say where.
 
@@ -12,7 +12,7 @@ Start with AGENTS.md for repository rules and commands. Facts have one source ea
 - [How a question flows](docs/explanation/request-flow.md): one question end to end, with a sequence diagram
 - [Delegation chain](docs/explanation/delegation-chain.md): customer → agent → MCP server → bank tokens and act claims
 - [Consent](docs/explanation/consent.md): ask, approve, reuse, replace and withdraw
-- [Payment step-up](docs/explanation/payment-step-up.md): passkey, confirmation, execution rounds
+- [Payment step-up](docs/explanation/payment-step-up.md): the payment card, the passkey that approves it, execution
 - [Security model](docs/explanation/security-model.md): trust boundaries, controls, accepted risks
 - [Known issues](docs/known-issues.md): current limitations
 - [Troubleshoot](docs/how-to/troubleshoot.md): symptom → cause → fix

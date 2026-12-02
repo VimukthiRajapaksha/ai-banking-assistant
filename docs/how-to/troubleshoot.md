@@ -2,7 +2,7 @@
 title: Troubleshoot
 description: Symptoms seen while running and deploying the assistant, with their causes and fixes.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-02
 ---
 
 # Troubleshoot
@@ -59,10 +59,10 @@ If you still see this, check that:
 
 **Fix:** wait about two minutes and retry.
 
-### A payment fails with "a temporary issue with identity confirmation"
+### A payment fails with "identity confirmation could not be started"
 
 **Cause:** the identity Data Plane rejects the MCP server's flow secret
-(`FES-1012`), so the passkey step-up can't start.
+(`FES-1012`), so the passkey step-up can't start and no payment card is shown.
 
 **Fix:** re-save `apex-mcp-client`'s flow secret on the Control Plane (the same
 value is fine), capture a version, and apply `application/apex-mcp-client`.
@@ -74,6 +74,22 @@ Retrying the payment doesn't help.
 
 **Fix:** sign out; on the sign-in page choose **Sign in with a passkey**, enter
 the username, then **Set up a passkey on this device**.
+
+### The payment card says "Not confirmed with your device"
+
+**Cause:** the customer dismissed the device prompt that **Allow** opened, or
+it failed. This does not decline the payment.
+
+**Fix:** press **Try again** on the same card, or **Don't allow** to cancel.
+
+### The payment card says "Timed out" and a new card appears
+
+**Cause:** the card was approved more than 105 seconds after it was shown. The
+identity provider keeps a passkey challenge for 120 seconds, so the MCP server
+issued the same payment on a fresh card instead of submitting a stale
+signature.
+
+**Fix:** approve the new card. The chosen account is kept.
 
 ### "Passkey authentication failed. Please try again." on the sign-in page
 

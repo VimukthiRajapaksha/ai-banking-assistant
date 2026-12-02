@@ -9,6 +9,8 @@ last_reviewed: 2026-11-20
 
 # 0004: Payment step-up runs inside the MCP tool
 
+The round order below was changed by [ADR 0013](0013-approve-payments-with-the-passkey.md): the payment card now comes first and is approved with the passkey, in two rounds.
+
 ## Context and problem
 
 A payment needs proof that the customer is present and an explicit approval of

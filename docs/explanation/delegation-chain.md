@@ -2,7 +2,7 @@
 title: Delegation chain
 description: How the customer's identity travels from the portal through the agent and the MCP server to the bank, and why it is built that way.
 audience: [developers, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-02
 ---
 
 # Delegation chain
@@ -58,7 +58,7 @@ If the MCP server cannot get its own token, the bank token is issued without
 |---|---|
 | Gateway → agent | Signature, issuer, audience `urn:apex`, chat scope |
 | MCP proxy → MCP server | Signature, issuer, the scope each tool needs |
-| MCP server | Signature, issuer, audience, scope; consent for reads; step-up for payments |
+| MCP server | Signature, issuer, audience, scope; consent for reads; for payments, a passkey step-up whose subject must match the token's |
 | Gateway → bank | Signature, issuer, audience, the scope each operation needs |
 
 The full matrix is in [Scopes and roles](../reference/scopes-and-roles.md).

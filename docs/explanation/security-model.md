@@ -2,7 +2,7 @@
 title: Security model
 description: The assistant's trust boundaries, the threats it is designed against, the controls at each hop, and the risks accepted for now.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-02
 ---
 
 # Security model
@@ -60,8 +60,8 @@ flowchart LR
 |---|---|---|
 | A component acts with the customer's full access | Token exchange narrows scopes at each hop; the `act` chain records who acted | Identity provider, every hop |
 | The model reads data the customer did not agree to share | Consent checked per element before each read | MCP server |
-| The model pays without the customer | Passkey step-up and a per-payment approval; the approval is single-use and bound to payee, amount and account | MCP server |
-| The model pays from the wrong account | The account is chosen by the customer at confirmation, never a tool argument | MCP server |
+| The model pays without the customer | One payment card, approved with a passkey; payee, amount and reason come from the arguments the sealed state is bound to, the account from the customer's answer; the payment consent is single-use | MCP server |
+| The model pays from the wrong account | The account is chosen by the customer on the payment card, never a tool argument, and checked against their own accounts | MCP server |
 | The model acts for a different customer | The customer is taken from the verified token, never from arguments | MCP server |
 | A replayed or forged approval | Sealed request state bound to tool, arguments, principal and stage | MCP server |
 | The model invents data | Answers only from tool results; a turn fails if tools are unavailable; groundedness monitored | Agent, monitors |
@@ -85,6 +85,12 @@ These are known and accepted for now. Each is tracked in
 - **Approvals are relayed and recorded by the solution.** The agent relays the
   customer's answer and the MCP server records it, so a compromised agent
   process or MCP server could approve on the customer's behalf.
+- **The passkey prompt does not show the payment.** It signs the identity
+  provider's random challenge, so the customer authenticates after seeing the
+  payment, not over its details (this is not PSD2 dynamic linking). The payment
+  consent is a record for the consent portal and audit; nothing downstream
+  (gateway or bank) checks a payment against it. The MCP server alone binds
+  what is paid to what was approved.
 - **The scope instruction is advisory.** The model may still answer some
   off-topic questions; there is no classifier-based prompt-injection guardrail.
 - **Unmasked account numbers in replies.** Masking hides them from the model

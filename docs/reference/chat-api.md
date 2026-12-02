@@ -2,7 +2,7 @@
 title: Chat API
 description: The agent's HTTP API — the /chat endpoint, background turns and consent forms.
 audience: [developers, agents]
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-02
 ---
 
 # Chat API
@@ -85,14 +85,13 @@ See [Scopes and roles](scopes-and-roles.md) and
 | `awaiting_consent` | A tool needs the customer's answer before it can run. | Render `elicitation`, then send the answer with the same `session_id`. |
 
 `awaiting_consent` covers every form, not only consent: the account-access
-consent, the payment step-up and the payment confirmation. Tell them apart by
+consent and the payment card. Tell them apart by
 `elicitation.key`:
 
 | `key` | Raised by | Form |
 |---|---|---|
 | `account_access_consent` | `get_accounts`, `get_transactions` | One boolean per permission, plus a `grant_limits` line stating the consent's duration. |
-| `payment_step_up` | `make_payment`, round 1 | Passkey (`passkey_challenge`, `passkey_response`) or password (`password`). |
-| `payment_authorization` | `make_payment`, round 2 | `beneficiary`, `amount_due`, optional `reason`, `accountId`, `approve`. |
+| `payment_authorization` | `make_payment`, round 1, and again when a card timed out | `beneficiary`, optional `beneficiary_account`, `amount_due`, optional `reason`, `accountId`, `approve`, `passkey_challenge`, `passkey_response`. Answer with `approve`, `accountId` and the signed `passkey_response` together. |
 
 See [MCP tools](mcp-tools.md) for the form fields and
 [Payment step-up](../explanation/payment-step-up.md) for the rounds.

@@ -11,8 +11,8 @@ The assistant never holds more access than the customer gave it:
   the token's `act` claim.
 - **Consent before data.** The customer approves which data the assistant may
   read, and can review and withdraw that approval in the consent portal.
-- **A passkey before money moves.** Each payment needs a fresh passkey check
-  and its own approval.
+- **A passkey before money moves.** Each payment is shown in full and
+  approved with a fresh passkey, in one press.
 
 ```mermaid
 flowchart LR

@@ -2,7 +2,7 @@
 title: Architecture
 description: The assistant's components, how a chat request flows through them, and how they are deployed.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-02
 ---
 
 # Architecture
@@ -89,8 +89,8 @@ check it again.
    the `act` chain) and calls the bank API.
 8. The agent answers from the tool results.
 
-Payments add a passkey round and a confirmation round before step 7; see
-[Payment step-up](payment-step-up.md).
+Payments add one round before step 7: a payment card the customer approves with
+their passkey, as one answer. See [Payment step-up](payment-step-up.md).
 
 ## Deployment
 

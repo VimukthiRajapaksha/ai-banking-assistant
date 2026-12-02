@@ -2,7 +2,7 @@
 title: Architecture decision records
 description: Index of the decisions that shaped the assistant, in MADR format.
 audience: [developers, agents]
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-02
 ---
 
 # Architecture decision records
@@ -26,5 +26,6 @@ change the decision, add a new record that supersedes it.
 | [0010](0010-read-only-mode-and-capability-neutral-prompt.md) | Read-only mode, and a system prompt that describes no capability | Accepted |
 | [0011](0011-tool-design-conventions.md) | Tool design conventions | Accepted |
 | [0012](0012-passkeys-on-the-sign-in-page.md) | Passkeys are set up and used on the identity provider's sign-in page | Accepted |
+| [0013](0013-approve-payments-with-the-passkey.md) | A payment is approved with the passkey, on the card that shows it | Accepted |
 
 To add a record, copy [template.md](template.md) to the next number.
