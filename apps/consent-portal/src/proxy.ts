@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { describe, refresh } from '@/lib/auth/oidc';
-import { SESSION_COOKIE, SESSION_MAX_AGE, sealSession, sessionCookieOptions, unsealSession } from '@/lib/auth/session';
+import { SESSION_COOKIE, SESSION_MAX_AGE, sealSession, sessionCookieOptions, unsealSession, cookieToDelete } from '@/lib/auth/session';
 
 /** Every page and API call passes through here first.
  *
@@ -25,7 +25,7 @@ function unauthenticated(request: NextRequest) {
   login.search = '';
   login.searchParams.set('returnTo', `${request.nextUrl.pathname}${request.nextUrl.search}`);
   const response = NextResponse.redirect(login);
-  response.cookies.delete(SESSION_COOKIE);
+  response.cookies.delete(cookieToDelete(SESSION_COOKIE));
   return response;
 }
 

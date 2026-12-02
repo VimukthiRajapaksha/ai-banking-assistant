@@ -4,6 +4,7 @@ import {
   SESSION_COOKIE,
   SESSION_MAX_AGE,
   TRANSACTION_COOKIE,
+  cookieToDelete,
   sealSession,
   sessionCookieOptions,
   unsealTransaction,
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
     const url = config.appUrl('/signed-out');
     url.searchParams.set('error', reason);
     const response = NextResponse.redirect(url);
-    response.cookies.delete(TRANSACTION_COOKIE);
+    response.cookies.delete(cookieToDelete(TRANSACTION_COOKIE));
     return response;
   };
 
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
       ...sessionCookieOptions,
       maxAge: SESSION_MAX_AGE,
     });
-    response.cookies.delete(TRANSACTION_COOKIE);
+    response.cookies.delete(cookieToDelete(TRANSACTION_COOKIE));
     return response;
   } catch (error) {
     console.error('sign-in failed:', describe(error));

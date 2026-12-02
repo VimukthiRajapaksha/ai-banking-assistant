@@ -1,6 +1,7 @@
 import 'server-only';
 import { sealData, unsealData } from 'iron-session';
 import { config } from '../config';
+import { BASE_PATH } from '../basePath';
 
 /** What this app remembers about a signed-in customer, in an encrypted,
  * httpOnly cookie. Tokens never reach the browser's JavaScript.
@@ -49,8 +50,14 @@ export const sessionCookieOptions = {
   // Lax still withholds it from cross-site POSTs, which is what CSRF needs.
   sameSite: 'lax' as const,
   secure: process.env.NODE_ENV === 'production',
-  path: '/',
+  // Only this app's paths: behind a path prefix the host is shared with the
+  // organization's other services, and none of them needs the session.
+  path: BASE_PATH || '/',
 };
+
+/** For deleting a cookie: it is only removed when the path matches the one it
+ * was set with, and a plain delete assumes `/`. */
+export const cookieToDelete = (name: string) => ({ name, path: sessionCookieOptions.path });
 
 /** Browsers drop a cookie over 4096 bytes without an error -- the customer
  * would simply bounce back to sign-in forever. Refuse loudly instead. */

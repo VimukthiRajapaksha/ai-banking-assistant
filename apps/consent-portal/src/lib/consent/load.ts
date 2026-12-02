@@ -7,7 +7,23 @@ import { toView, type ConsentView } from './model';
  * another customer's. */
 
 export async function loadViews(subject: string): Promise<ConsentView[]> {
-  return (await listConsents(subject)).map((consent) => toView(consent, subject));
+  const consents = await listConsents(subject);
+  warmPurposeVersions(consents);
+  return consents.map((consent) => toView(consent, subject));
+}
+
+/** Starts fetching the purpose versions the listed consents were given under,
+ * without waiting for them. Opening a consent then needs one call to the
+ * consent store instead of two in a row; there are few versions, and they
+ * are cached (purposeVersion), so this costs a call per version, not per row. */
+function warmPurposeVersions(consents: Awaited<ReturnType<typeof listConsents>>) {
+  const seen = new Set<string>();
+  for (const purpose of consents.flatMap((consent) => consent.purposes ?? [])) {
+    const key = `${purpose.id}/${purpose.versionId}`;
+    if (seen.has(key) || !purpose.versionId) continue;
+    seen.add(key);
+    void purposeVersion(purpose.id, purpose.versionId);
+  }
 }
 
 export async function loadView(subject: string, id: string): Promise<ConsentView | undefined> {

@@ -9,8 +9,13 @@ endpoints:
     # The Next.js server's port (PORT in the Dockerfile).
     port: 18060
     type: HTTP
-    # Served from `/` on a host of its own (a web-application component), as
-    # the image is built by default (BASE_PATH empty).
+    # A service component, not a web-application one: this app's server needs
+    # its secrets at run time, and a web-application component mounts no
+    # environment. A service is reached at /<component>-<endpoint> on a host
+    # the organization's services share; the gateway rewrites that prefix to
+    # basePath, and keeping the two equal passes it through unchanged, as the
+    # app (built with --build-arg BASE_PATH=/apex-consent-portal-web) expects.
+    basePath: /apex-consent-portal-web
     # external: customers open it in their browser. Sign-in is the app's own
     # (ThunderID); the gateway adds no authorization in front of it.
     visibility:
