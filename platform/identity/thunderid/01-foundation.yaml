@@ -159,26 +159,28 @@ layout:
            * upgrade -- the same trade the AMP console's layout makes.
            *
            * The title and the tagline share the left grid cell and are both centred on
-           * it, so they stay together however tall the page is. Pinning the tagline
-           * to the window instead let it slide over the title whenever the sign-in
-           * card made the page taller than the window. Placing both explicitly also
-           * leaves the card to fill the second column on its own.
+           * it, so they stay together however tall the page is. Placing both
+           * explicitly also leaves the card to fill the second column on its own.
+           *
+           * The panel itself is painted on <html>, so both pseudo-elements are free for
+           * text. The title is the portals' wordmark without the mark: "Apex" in the
+           * primary blue, "Bank" in ink, split by a hard-stop gradient clipped to the
+           * text. 51% is where "Apex" ends in Inter 800, measured.
            */
-          :root { --apex-blue: #0050cb; --apex-glow: rgba(30,111,255,0.16); --apex-slate: rgba(71,85,105,0.14); --apex-page: #f3f4f6; --apex-panel: #e9edf5; --apex-ink: #0b1c30; --apex-muted: #424656; --apex-card: #ffffff; --apex-line: rgba(11,28,48,0.08); }
-          [data-color-scheme="dark"] { --apex-blue: #4d8dff; --apex-glow: rgba(30,111,255,0.26); --apex-slate: rgba(100,116,139,0.24); --apex-page: #07090d; --apex-panel: #0b1120; --apex-ink: #e6ecf7; --apex-muted: #b3bdd1; --apex-card: #11151d; --apex-line: rgba(255,255,255,0.08); }
+          :root { --apex-blue: #0050cb; --apex-brand: #0050cb; --apex-glow: rgba(30,111,255,0.16); --apex-slate: rgba(71,85,105,0.14); --apex-page: #f3f4f6; --apex-panel: #e9edf5; --apex-ink: #0b1c30; --apex-muted: #424656; --apex-card: #ffffff; --apex-line: rgba(11,28,48,0.08); }
+          [data-color-scheme="dark"] { --apex-blue: #4d8dff; --apex-brand: #4d8dff; --apex-glow: rgba(30,111,255,0.26); --apex-slate: rgba(100,116,139,0.24); --apex-page: #07090d; --apex-panel: #0b1120; --apex-ink: #e6ecf7; --apex-muted: #b3bdd1; --apex-card: #11151d; --apex-line: rgba(255,255,255,0.08); }
           body { margin: 0 !important; min-height: 100vh !important; background-color: var(--apex-page) !important; background-image: radial-gradient(circle at 65% 30%, var(--apex-glow) 10%, transparent 40%), radial-gradient(circle at 15% 70%, var(--apex-slate) 1%, transparent 45%) !important; background-attachment: fixed !important; display: grid !important; grid-template-columns: 1fr !important; }
           body::before, body::after { display: none; }
           @media (min-width: 900px) {
             body { grid-template-columns: minmax(380px, 1fr) minmax(460px, 1fr) !important; }
-            body::before { content: "ApexBank"; grid-row: 1; grid-column: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 40px; box-sizing: border-box; font-size: 3rem; font-weight: 800; letter-spacing: -0.02em; color: var(--apex-ink); background-color: var(--apex-panel); background-image: radial-gradient(700px 420px at 0% 0%, var(--apex-glow), transparent 60%), radial-gradient(600px 400px at 100% 100%, var(--apex-slate), transparent 60%); background-repeat: no-repeat; border-right: 1px solid var(--apex-line); }
-            body::after { content: "Banking that answers to you."; grid-row: 1; grid-column: 1; align-self: center; transform: translateY(24px); padding: 0 48px; box-sizing: border-box; text-align: center; font-size: 1rem; line-height: 1.5; color: var(--apex-muted); pointer-events: none; }
+            html { background: radial-gradient(700px 420px at 0% 0%, var(--apex-glow), transparent 60%), radial-gradient(600px 400px at 50% 100%, var(--apex-slate), transparent 60%), radial-gradient(circle at 65% 30%, var(--apex-glow) 10%, transparent 40%), linear-gradient(to right, var(--apex-panel) calc(50% - 1px), var(--apex-line) calc(50% - 1px) 50%, var(--apex-page) 50%) fixed !important; }
+            body { background: transparent !important; }
+            body::before { content: "ApexBank"; display: block; grid-row: 1; grid-column: 1; align-self: center; justify-self: center; width: max-content; transform: translateY(-20px); font-family: "Inter Variable", Inter, sans-serif; font-size: 3rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; color: transparent; background: linear-gradient(90deg, var(--apex-brand) 0 51%, var(--apex-ink) 51% 100%); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
+            body::after { content: "Banking that answers to you."; display: block; grid-row: 1; grid-column: 1; align-self: center; transform: translateY(24px); padding: 0 48px; box-sizing: border-box; text-align: center; font-family: "Inter Variable", Inter, sans-serif; font-size: 1rem; line-height: 1.5; color: var(--apex-muted); pointer-events: none; }
           }
           .MuiPaper-root { max-width: 420px !important; width: 100% !important; margin: auto !important; padding: 40px 36px !important; border-radius: 12px !important; background-color: var(--apex-card) !important; border: 1px solid var(--apex-line) !important; box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 12px 40px rgba(15,23,42,0.08) !important; }
           [data-color-scheme="dark"] .MuiPaper-root { box-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 16px 48px rgba(0,0,0,0.5) !important; }
           .MuiPaper-root img { display: block !important; max-height: 48px !important; width: auto !important; margin: 0 auto 20px !important; }
-          /* The logo is the light theme's blue; inverting and turning the hue back round
-             gives the lighter blue the portals' dark-mode logo uses (#0050cb -> #73abff). */
-          [data-color-scheme="dark"] .MuiPaper-root img { filter: invert(0.85) hue-rotate(180deg) !important; }
           .MuiPaper-root h1, .MuiPaper-root .MuiTypography-h1 { text-align: center !important; font-size: 1.5rem !important; font-weight: 600 !important; letter-spacing: -0.01em !important; color: var(--apex-ink) !important; margin: 0 0 8px !important; }
           .MuiPaper-root .MuiOutlinedInput-root { border-radius: 8px !important; }
           .MuiPaper-root .MuiButton-root { border-radius: 20px !important; text-transform: none !important; font-weight: 500 !important; height: 44px !important; box-shadow: none !important; }
