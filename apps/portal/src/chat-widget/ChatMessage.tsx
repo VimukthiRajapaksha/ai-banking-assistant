@@ -200,8 +200,8 @@ export function ChatMessage({
               {confirmsWithDevice && !settled && (
                 // Says before the press what the press will do, and while the
                 // browser's own dialog is up, what it is for. A customer who
-                // dismissed the dialog sees why nothing happened and that
-                // Approve tries again.
+                // dismissed the dialog sees why nothing happened and how to
+                // try again.
                 <Typography
                   variant="body2"
                   color="text.secondary"
@@ -211,7 +211,7 @@ export function ChatMessage({
                   {state === 'approving'
                     ? 'Confirm with your device\u2026'
                     : state === 'failed'
-                      ? 'Not confirmed with your device. Approve again to retry.'
+                      ? 'Not confirmed with your device. Select Try again to retry.'
                       : "You'll confirm with your fingerprint, face or screen lock."}
                 </Typography>
               )}
