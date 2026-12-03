@@ -2,7 +2,7 @@
 title: Deploy to WSO2 Cloud
 description: Deploy every Apex Banking AI Assistant component to a WSO2 Cloud organization, in dependency order.
 audience: [developers, operators, agents]
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-03
 ---
 
 # Deploy to WSO2 Cloud
@@ -25,8 +25,8 @@ To run everything on your laptop instead, see [Run locally](run-locally.md).
 | Bank API, agent API, MCP route | `backends/mock-bank/openapi.yaml`, `agents/banking-assistant/openapi.yaml` | API Platform gateway | REST APIs |
 | Agent | `agents/banking-assistant/` | WSO2 Agent Manager | Platform-hosted Custom API agent |
 | MCP proxy | none (configuration only) | Agent Manager gateway | MCP proxy |
-| Bank portal | `apps/portal/` | Web App Hosting | Web app, Docker preset |
-| Consent portal | `apps/consent-portal/` | Web App Hosting | Web app, Docker preset |
+| Bank portal | `apps/portal/` | WSO2 Developer Platform | `deployment/web-application` |
+| Consent portal | `apps/consent-portal/` | WSO2 Developer Platform | `deployment/service` |
 
 ## Before you begin
 
@@ -46,7 +46,8 @@ Write down these hosts as you find them. The rest of the guide uses these names:
 | `<IAM_HOST>` | The identity Data Plane that issues tokens (its `/.well-known/openid-configuration` returns it as `issuer`) |
 | `<API_GATEWAY_HOST>` | The API Platform gateway of the development environment |
 | `<AMP_GATEWAY_HOST>` | The Agent Manager gateway of the development environment |
-| `<BANK_PORTAL_URL>`, `<CONSENT_PORTAL_URL>` | Each web app's default URL |
+| `<PLATFORM_API_HOST>` | The platform API's host (`development-wso2cloud.gateway.dev.cloud.wso2.com` on the development cloud) |
+| `<BANK_PORTAL_URL>`, `<CONSENT_PORTAL_URL>` | Each portal's public URL (the consent portal's includes its path, `/apex-consent-portal-web`) |
 
 ## 1. Create the project
 
@@ -248,45 +249,61 @@ token. The agent's own endpoint accepts only the gateway's API key.
 
 ## 10. Deploy the portals
 
-Both portals run as **Docker preset** web apps in Web App Hosting. Each gets a
-host of its own and is served from the root path.
+The console has no option for these component types, so create, build and
+release the portals through the platform API
+(`https://<PLATFORM_API_HOST>/platform-api-service-platform-api-endpoint`).
+Call it with a Sample console token, and give each component the label
+`cloud.wso2.com/product-name: sample-product`. That is the plan its quota is
+checked against; created under the WSO2 Cloud plan, it fails with `402`.
 
-> Don't use the React preset for the bank portal: its nginx base image fails
-> the platform's security scan.
+| Component | Type | App path | Docker context and Dockerfile | Build argument |
+|---|---|---|---|---|
+| `apex-bank-portal` (*Apex Bank Portal*) | `deployment/web-application` | `/apps/portal` | `apps/portal`, `apps/portal/Dockerfile` | `PORTAL_CONFIG` |
+| `apex-consent-portal` (*Apex Consent Portal*) | `deployment/service` | `/apps/consent-portal` | `apps/consent-portal`, `apps/consent-portal/Dockerfile` | `BASE_PATH=/apex-consent-portal-web` |
 
-1. Create two web apps from this repository, with the Docker preset,
-   Dockerfile path `Dockerfile` and build context `.` (both relative to the
-   component directory). Use the display names below when you create them:
-   renaming a web app later through the Integration console drops its Docker
-   settings (see [Troubleshoot](troubleshoot.md)).
+Both build with the `dockerfile-builder` workflow, and each reads its endpoint
+from the `workload.yaml` in its app path.
 
-   | Web app | Component directory | Port |
-   |---|---|---|
-   | `apex-bank-web` (*Apex Bank Portal*) | `/apps/portal` | `18000` |
-   | `apex-consent-web` (*Apex Consent Portal*) | `/apps/consent-portal` | `18060` |
+1. **Bank portal.** A web-application component gets a host of its own and
+   is served from the root, but no environment reaches its container. Pass the
+   portal's settings at build time instead: `PORTAL_CONFIG` is one JSON object
+   of the `VITE_*` keys in `apps/portal/config.js.example`, and the image
+   serves it as `config.js`. None of it may be secret. Set it on the
+   component's `spec.workflow.parameters.buildArgs`, so every build carries it.
+2. **Consent portal.** It needs its secrets at run time, so it runs as a
+   service. A service is reached at `/<component>-<endpoint>` on a host the
+   organization's services share, here `/apex-consent-portal-web`, and is built
+   with that path as `BASE_PATH`.
+3. Build each (`POST /workflowruns`), generate a release
+   (`POST /components/<name>/generate-release`), and bind it to the
+   development environment (`/releasebindings`).
+4. On the consent portal's release binding, set the plain settings from
+   `apps/consent-portal/.env.example` in `spec.workloadOverrides.container.env`.
+   `APP__BASE_URL` is `<CONSENT_PORTAL_URL>`, path included.
+5. Add the consent portal's secrets in the Integration console, as an
+   environment group **marked sensitive** on the development environment:
+   `AUTH__CLIENT_SECRET`, `ASGARDEO__CLIENT_SECRET` and `SESSION__SECRET`.
+   The platform stores them as a secret and adds them to the release binding.
 
-2. Build both. Note each default URL.
-3. Add the bank portal's settings as a config: the `VITE_*` variables from
-   `apps/portal/.env.example`. The portal serves them to the browser as
-   `config.js`, so none may be secret.
-4. Add the consent portal's settings as a config, from
-   `apps/consent-portal/.env.example`. Store `AUTH__CLIENT_SECRET`,
-   `ASGARDEO__CLIENT_SECRET` and `SESSION__SECRET` as a **Secret** if your plan
-   allows it.
-5. Redeploy both.
+> The image is tagged by commit, not by build. To change `PORTAL_CONFIG`,
+> update it on the component and build a new commit: rebuilding the same
+> commit pushes the same tag, the release names the same image, and nothing
+> redeploys.
 
 ## 11. Point identity and CORS at the portals
 
-1. In `apex-thunderid.env`, set `APEX_PORTAL_ORIGIN` and
-   `APEX_CONSENT_PORTAL_ORIGIN` to the two web app URLs, `APEX_IDENTITY_ORIGIN`
-   to the identity Data Plane's URL, and `APEX_PASSKEY_RP_ID` to the host
-   suffix they share (`gateway.dp.dev.cloud.wso2.com`).
+1. In `apex-thunderid.env`, set `APEX_PORTAL_ORIGIN` to `<BANK_PORTAL_URL>`,
+   `APEX_CONSENT_PORTAL_ORIGIN` to `<CONSENT_PORTAL_URL>` (with its path),
+   `APEX_IDENTITY_ORIGIN` to the identity Data Plane's URL, and
+   `APEX_PASSKEY_RP_ID` to the host suffix they share
+   (`gateway.dp.dev.cloud.wso2.com`).
 2. Re-import `02-applications.yaml`, then capture and apply the changed keys.
-3. Add both origins to the identity server's CORS list
+3. Add the bank portal's origin to the identity server's CORS list
    (`PUT /_api/iam/server-config/cors`). The `writable.allowedOrigins` list is
    replaced as a whole. **Then capture a version and apply
    `server_config/cors`.** Until you apply it, the browser gets no CORS headers
-   and sign-in fails with "Invalid well-known response".
+   and sign-in fails with "Invalid well-known response". The consent portal
+   signs in from its server, so it needs no entry.
 4. On `apex-bank-api` and `apex-agent-api`, add an API-level `cors` policy that
    allows the bank portal's origin, methods `GET`, `POST`, `OPTIONS` and headers
    `authorization`, `content-type`, `traceparent`, `baggage`, plus `prefer` on
@@ -301,8 +318,8 @@ Add the agent's guardrails and evaluation monitors. See
 
 ## Verify
 
-Run the checks in [Verify a deployment](verify-deployment.md). Payments don't
-work yet on WSO2 Cloud. See [Known issues](../known-issues.md).
+Run the checks in [Verify a deployment](verify-deployment.md). For limits that
+still apply, see [Known issues](../known-issues.md).
 
 ## Related
 

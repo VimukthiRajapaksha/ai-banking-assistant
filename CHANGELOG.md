@@ -36,6 +36,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- WSO2 Cloud: the bank portal runs as a `deployment/web-application`
+  component, with its settings fixed at build time (`PORTAL_CONFIG`), and the
+  consent portal as a `deployment/service` under `/apex-consent-portal-web`,
+  with its secrets in a sensitive environment group. They replace the Web App
+  Hosting apps, whose builds stopped working.
 - A payment is approved with the passkey on the card that shows it. The card
   comes first; pressing Approve opens the device prompt and sends the approval
   and the signature together, instead of asking for the passkey before showing

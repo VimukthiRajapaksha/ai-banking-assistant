@@ -2,7 +2,7 @@
 title: Troubleshoot
 description: Symptoms seen while running and deploying the assistant, with their causes and fixes.
 audience: [developers, operators, agents]
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-03
 ---
 
 # Troubleshoot
@@ -179,38 +179,34 @@ that as `500` instead of `401`.
 **Fix:** set the environment again in one update, with every non-managed
 variable and the secrets.
 
-### The bank portal's React preset build fails the security scan
+### The bank portal shows a blank page
 
-**Cause:** the preset's nginx base image has critical vulnerabilities.
+**Cause:** its `config.js` is empty (`window.configs = {};`), so the portal has
+no settings. The image was built without `PORTAL_CONFIG`, or a later build with
+it reused the same commit: the image is tagged by commit, so that build pushed
+the same tag and the release did not redeploy.
 
-**Fix:** use the Docker preset with `apps/portal/Dockerfile`.
+**Fix:** set `PORTAL_CONFIG` on the component's
+`spec.workflow.parameters.buildArgs`, then build and release a new commit.
+Check with `curl <BANK_PORTAL_URL>/config.js`.
 
-### A web app build fails with "Dockerfile path './Dockerfile' does not exist"
+### The sign-in page stays blank for a long time
 
-**Cause:** the web app component lost its Docker build settings
-(`spec.workflow.parameters.docker`), so the builder looks for a Dockerfile at
-the repository root. Renaming a web app through the Integration console's
-component update does this. The Web App Hosting API cannot edit build settings.
+**Cause:** the sign-in page downloads about 2.5 MB of scripts from the identity
+Data Plane. When the development cloud's gateway is slow, it stays blank until
+they arrive.
 
-**Fix:** on the platform API, read the component, set
-`spec.workflow.parameters.docker` to `{"context": "<app path>", "filePath":
-"<app path>/Dockerfile"}` (paths from the repository root, for example
-`apps/portal`), write it back, and build again. Set display names when you
-create a web app rather than renaming it later.
-
-### A web app config of type Secret fails with 403
-
-**Cause:** the plan doesn't allow web-app secrets.
-
-**Fix:** store the values as a plain config for now, and restrict who can view
-the project.
+**Fix:** time a download from `<IAM_HOST>/gate/assets/`. If it is slow, wait
+for the gateway to recover, then reload without the cache.
 
 ### Creating a service fails with 402 "Quota limit reached"
 
 **Cause:** the component was created from a console whose plan allows no
 services.
 
-**Fix:** create it from the Integration Platform console.
+**Fix:** create it from the Integration Platform console, or, on the platform
+API, with the label `cloud.wso2.com/product-name: sample-product` and a Sample
+console token.
 
 ## Related
 
