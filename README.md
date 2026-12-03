@@ -53,6 +53,19 @@ README. A component that serves an interface keeps its spec beside its code:
 - **Understand it:** [Overview](docs/explanation/overview.md) and
   [Architecture](docs/explanation/architecture.md)
 
+### Live demo
+
+The development deployment on WSO2 Cloud:
+
+| Portal | URL |
+|---|---|
+| Bank portal (chat with the assistant) | <https://web-apex-bank-por-development-wc-01a1cfad--372d46e6.gateway.dp.dev.cloud.wso2.com> |
+| Consent portal (review and withdraw consents) | <https://xhgdmq9g96-gw-p1.gateway.dp.dev.cloud.wso2.com/apex-consent-portal-web> |
+
+These are development URLs. They change if the components are recreated; the
+current ones are on each component's endpoint in the WSO2 Cloud console. Sign
+in with the demo customer below.
+
 ### Demo sign-in
 
 The identity bundle creates one demo customer, used for both portals:
