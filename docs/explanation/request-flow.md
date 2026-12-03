@@ -2,7 +2,7 @@
 title: How a question flows
 description: One question to the assistant followed end to end, from the chat request to the answer, through identity, the model, the MCP server, consent and the bank.
 audience: [developers, agents]
-last_reviewed: 2026-11-27
+last_reviewed: 2026-12-03
 ---
 
 # How a question flows
@@ -28,11 +28,15 @@ sequenceDiagram
     participant C as Consent service
     participant B as Bank API
 
-    Note over P,I: Sign-in (authorization code + PKCE): customer token
+    P->>I: Redirect to sign in: code + PKCE, resource = urn:apex
+    Note over I: Hosted sign-in page: password or passkey
+    I-->>P: Authorization code
+    P->>I: Code + PKCE verifier
+    I-->>P: Customer token
     P->>A: POST /chat, Prefer: respond-async
     A-->>P: 202 Accepted, turn id
     A->>I: Token exchange: customer token, actor = agent
-    A->>M: tools/list
+    A->>M: tools/list (first turn of a session only)
     A->>L: Question + tool definitions
     L-->>A: PLAN line + call get_transactions
     A->>M: tools/call get_transactions (plan in _meta)
@@ -57,8 +61,9 @@ larger steps.
 
 ## The stages
 
-**Sign-in.** The portal signs the customer in with the authorization code flow
-and PKCE. The customer's token carries every scope a later hop may need,
+**Sign-in.** The portal sends the customer to the identity provider's hosted
+sign-in page, where they use a password or a passkey, and receives a code that
+it exchanges, with PKCE, for the customer's token. The customer's token carries every scope a later hop may need,
 because a token exchange can only narrow scopes. See
 [ADR 0001](../decisions/0001-one-resource-server.md).
 
@@ -98,8 +103,8 @@ the model writes the reply. The portal's next poll collects it.
 
 ## What the second question costs
 
-A later question in the same session skips most of this. The agent reuses its
-delegated token, and the MCP server finds the active consent and reuses its own
+A later question in the same session skips most of this. The agent reuses the
+MCP server's tool list and its delegated token, and the MCP server finds the active consent and reuses its own
 token. When the bank token for that tool's scopes is still valid, it is reused
 too. A new tool with different bank scopes needs one more exchange.
 

@@ -45,6 +45,74 @@ README. A component that serves an interface keeps its spec beside its code:
 `mcp-servers/banking/mcp-tools.json` (MCP tools) and
 `backends/mock-bank/openapi.yaml` (bank API).
 
+## How it works
+
+A question, from sign-in to the answer. The first question needs the
+customer's approval to read their accounts:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as Bank portal
+    participant I as Identity provider
+    participant A as Agent
+    participant M as MCP server
+    participant C as Consent service
+    participant B as Bank API
+
+    P->>I: Sign in: code + PKCE (password or passkey)
+    I-->>P: Customer token
+    P->>A: POST /chat (answer comes by polling)
+    A->>I: Token exchange: customer token, actor = agent
+    A->>M: tools/call get_transactions
+    M->>C: No active consent: create a pending one
+    M-->>A: Input required: consent form
+    A-->>P: Show the form
+    Note over P: Customer approves
+    P->>A: Approval
+    A->>M: tools/call again, with the answer
+    M->>C: Approve: consent active
+    M->>I: Token exchange: bank token, actor = MCP server
+    M->>B: GET /transactions
+    M-->>A: Transactions
+    A-->>P: The answer
+```
+
+A payment adds a passkey: the card shows the payment, and pressing Approve
+opens the device prompt.
+
+```mermaid
+sequenceDiagram
+    actor U as Customer
+    participant P as Bank portal
+    participant A as Agent
+    participant M as MCP server
+    participant I as Identity provider
+    participant C as Consent service
+    participant B as Bank API
+
+    A->>M: make_payment(payee, amount, reason)
+    M->>B: Read payee and accounts
+    M->>I: Start the passkey step-up
+    M-->>A: Payment card with passkey challenge
+    A-->>P: Show payee, amount, account choice
+    U->>P: Press Approve
+    P->>U: Device passkey prompt
+    P->>A: Approval, account, signed assertion
+    A->>M: make_payment again, with the answer
+    M->>I: Verify the assertion
+    M->>B: Re-read payee: unchanged?
+    M->>C: Create and approve a single-use consent
+    M->>I: Token exchange: bank token
+    M->>B: POST payment
+    M->>C: Revoke the consent
+    M-->>A: Payment record
+```
+
+The gateways and the MCP proxy sit between these hops and check tokens and
+scopes. For the details, see [How a question flows](docs/explanation/request-flow.md)
+and [Payment step-up](docs/explanation/payment-step-up.md).
+
 ## Getting started
 
 - **Try it:** [Your first conversation](docs/tutorials/first-conversation.md)

@@ -2,7 +2,7 @@
 title: Payment step-up
 description: Why a payment is shown in full and then approved with a passkey, as one answer, and how the two rounds work.
 audience: [developers, agents]
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-03
 ---
 
 # Payment step-up
@@ -34,6 +34,7 @@ sequenceDiagram
   participant A as Agent
   participant M as MCP server
   participant I as Identity provider
+  participant K as Consent service
   participant B as Bank API
   A->>M: make_payment(payee, amount, reason)
   M->>B: read payee and accounts
@@ -47,10 +48,10 @@ sequenceDiagram
   A->>M: make_payment(…, answer)
   M->>I: finish step-up, verify
   M->>B: re-read payee, check unchanged
-  M->>M: create and approve single-use payment consent
+  M->>K: create and approve single-use payment consent
   M->>I: exchange for bank token
   M->>B: POST payment
-  M->>M: revoke the consent
+  M->>K: revoke the consent
   M-->>A: payment record
 ```
 
