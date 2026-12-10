@@ -5,21 +5,27 @@
  * own: it sits behind the WSO2 API Manager gateway, which validates the token
  * and enforces consent before anything reaches here. Duplicating those checks
  * in this service would mean two places to keep correct and a second, weaker
- * copy of the policy that actually matters.
+ * copy of the policy that actually matters. The one exception is the loan
+ * decision, which needs a scope only a person's token carries (routes/loans.js).
  *
- * Only the three operations the assistant performs are exposed. Anything else
- * would be surface with no caller.
+ * The retail operations the assistant performs are below; loan applications,
+ * business customers, the credit calculator and the reset are in routes/. All
+ * mutable data lives in store.js, so one reset restores everything.
  */
 import { randomUUID } from 'node:crypto';
 
 import cors from 'cors';
 import express from 'express';
 
-import { accounts, allTransactions, executePayment, findAccount, transactionsFor } from './data/accounts.js';
 import { payeeList } from './data/payees.js';
 import { products } from './data/products.js';
 import { requestLogger } from './logging.js';
 import { now } from './data/utils.js';
+import { businessesRouter } from './routes/businesses.js';
+import { creditRouter } from './routes/credit.js';
+import { loansRouter } from './routes/loans.js';
+import { resetRouter } from './routes/reset.js';
+import { allTransactions, executePayment, findAccount, pageTransactions, state, transactionsFor } from './store.js';
 
 const app = express();
 // Defaults match .env.example. The file is loaded by `--env-file` in the start
@@ -29,14 +35,17 @@ const PORT = process.env.PORT ?? 18030;
 const HOST = process.env.HOST ?? '127.0.0.1';
 
 app.use(cors());
-app.use(express.json());
 app.use(requestLogger);
+// Loan applications carry papers as base64, so only these routes accept a large
+// body; every other route keeps the small default limit.
+app.use('/applications', express.json({ limit: '15mb' }), loansRouter);
+app.use(express.json());
 
 /** Liveness. */
 app.get('/health', (_req, res) => res.json({ status: 'ok', timestamp: now() }));
 
 /** The customer's accounts and balances. */
-app.get('/accounts', (_req, res) => res.json(accounts));
+app.get('/accounts', (_req, res) => res.json(state.accounts));
 
 /** Transactions, newest first.
  *
@@ -47,7 +56,8 @@ app.get('/accounts', (_req, res) => res.json(accounts));
  *
  * Paginated, so the caller states what it wants instead of taking whatever
  * default the server happens to have. `total` is the full match count, not
- * the page size -- a pager cannot render without it.
+ * the page size -- a pager cannot render without it. The optional `from` and
+ * `to` dates (inclusive) narrow the list before it is paged.
  */
 app.get('/transactions', (req, res) => {
   const { accountId } = req.query;
@@ -55,9 +65,9 @@ app.get('/transactions', (req, res) => {
     return res.status(404).json({ error: 'Account not found' });
   }
   const matching = accountId ? transactionsFor(accountId) : allTransactions();
-  const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 100);
-  const offset = Math.max(Number(req.query.offset) || 0, 0);
-  res.json({ items: matching.slice(offset, offset + limit), total: matching.length, limit, offset });
+  const page = pageTransactions(matching, req.query, { defaultLimit: 10, maxLimit: 100 });
+  if (page.error) return res.status(400).json({ error: page.error });
+  res.json(page);
 });
 
 /** The customer's saved beneficiaries -- who they can pay without re-entering
@@ -71,7 +81,7 @@ app.get('/products', (_req, res) => res.json(products));
 /** Execute one payment from the given account.
  *
  * Actually moves the money: the balance drops and the payment appears at the
- * top of the statement, for the life of this process. It used to return
+ * top of the statement, until the next reset. It used to return
  * EXECUTED and change nothing, which made every downstream check -- the
  * consent, the scope, the step-up -- untestable, because the one observable
  * effect they are all guarding was never there.
@@ -113,7 +123,16 @@ app.post('/accounts/:accountId/payments', (req, res) => {
   });
 });
 
+app.use('/businesses', businessesRouter);
+app.use('/credit', creditRouter);
+app.use('/reset', resetRouter);
+
 app.use((error, _req, res, _next) => {
+  // Body parser errors carry the right client status: 400 for malformed JSON,
+  // 413 for a body over the limit.
+  if (error.status === 400 || error.status === 413) {
+    return res.status(error.status).json({ error: error.status === 413 ? 'Request body too large' : 'Malformed JSON body' });
+  }
   console.error('Unhandled error:', error.message);
   res.status(500).json({ error: 'Internal server error' });
 });

@@ -32,5 +32,6 @@ change the decision, add a new record that supersedes it.
 | [0016](0016-event-bridge-starts-agents.md) | An event bridge starts the agents when an application changes status | Proposed |
 | [0017](0017-two-agents-least-access.md) | Two agents, each with only the access its job needs | Accepted |
 | [0018](0018-one-human-reviewer.md) | One human reviewer decides, with no passkey step | Accepted |
+| [0019](0019-application-is-one-document.md) | A loan application is one document, changed with PATCH | Accepted |
 
 To add a record, copy [template.md](template.md) to the next number.

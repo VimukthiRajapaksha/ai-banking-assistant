@@ -16,6 +16,14 @@ info:
       * the MCP server, with a token exchanged per tool and narrowed to just
         that tool's scopes (mcp-servers/banking/.../tools/catalog.py)
       * the customer portal, with the customer's own sign-in token
+      * the lending web app and the lending MCP server, for loan applications,
+        business customers and the credit calculator
+
+    One check lives in the backend: a PATCH that sets an application's status to
+    APPROVED or DECLINED, or writes its `decision`, needs the
+    `apex:bank:loans:decide` scope. The backend reads it from the forwarded
+    token without re-verifying the signature, because the gateway already did
+    and is the only way in. This needs `forwardToken` on that operation.
 servers:
   - url: http://127.0.0.1:18030
     description: Mock bank backend (local)
@@ -26,6 +34,10 @@ tags:
   - name: Payments
   - name: Products
   - name: Health
+  - name: Applications
+  - name: Businesses
+  - name: Credit
+  - name: Admin
 security:
   - ApexOAuth2: []
 paths:
@@ -64,12 +76,15 @@ paths:
         - in: query
           name: offset
           schema: { type: integer, default: 0, minimum: 0 }
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
       responses:
         '200':
           description: A page of transactions
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TransactionPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/AccountNotFound' }
@@ -122,6 +137,227 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/InsufficientFunds' }
+  /applications:
+    post:
+      summary: Submit a loan application
+      description: Saves the application with status SUBMITTED. Both consents must be true.
+      operationId: applications-POST
+      tags: [Applications]
+      security:
+        - ApexOAuth2: [apex:bank:loans:create]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationCreate' }
+      responses:
+        '201':
+          description: The saved application
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    get:
+      summary: List applications, newest change first
+      operationId: applications-GET
+      tags: [Applications]
+      security:
+        - ApexOAuth2: [apex:bank:loans:read]
+      parameters:
+        - in: query
+          name: businessId
+          schema: { type: string, example: biz-greenleaf }
+        - in: query
+          name: status
+          schema: { $ref: '#/components/schemas/ApplicationStatus' }
+      responses:
+        '200':
+          description: Summaries of the matching applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ApplicationSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /applications/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, example: app-1a2b3c4d }
+    get:
+      summary: Get one application
+      description: The whole record. Papers are listed by name, type and size; their content is fetched separately.
+      operationId: application-GET
+      tags: [Applications]
+      security:
+        - ApexOAuth2: [apex:bank:loans:read]
+      responses:
+        '200':
+          description: The application
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Change an application
+      description: |
+        Send only what changes. Simple fields replace the old value; `checklist`,
+        `figures`, `recommendation` and `decision` merge into the stored object,
+        one level deep; `documents` are added to the existing ones. Whoever does
+        a step sets the status that follows. There are no transition rules.
+
+        Setting `status` to APPROVED or DECLINED, or sending `decision`, also
+        needs the `apex:bank:loans:decide` scope, checked by the backend.
+      operationId: application-PATCH
+      tags: [Applications]
+      security:
+        - ApexOAuth2: [apex:bank:loans:update]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationPatch' }
+      responses:
+        '200':
+          description: The updated application
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: |
+            The token lacks a required scope (from the gateway), or the change
+            needs `apex:bank:loans:decide` and the token does not carry it (from
+            the backend).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /applications/{id}/documents/{docId}:
+    get:
+      summary: Download one stored paper
+      description: Returns the file with the content type it was uploaded with.
+      operationId: application-document-GET
+      tags: [Applications]
+      security:
+        - ApexOAuth2: [apex:bank:loans:read]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, example: app-1a2b3c4d }
+        - in: path
+          name: docId
+          required: true
+          schema: { type: string, example: doc-5e6f7a8b }
+      responses:
+        '200':
+          description: The file
+          content:
+            '*/*':
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /businesses/{id}:
+    get:
+      summary: Get a business customer's record
+      description: When the business joined, and whether screening found a match on a watch list.
+      operationId: business-GET
+      tags: [Businesses]
+      security:
+        - ApexOAuth2: [apex:bank:business:read]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, example: biz-greenleaf }
+      responses:
+        '200':
+          description: The customer record
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Business' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /businesses/{id}/transactions:
+    get:
+      summary: List a business account's transactions, newest first
+      description: The default page holds the whole seeded history (12 months).
+      operationId: business-transactions-GET
+      tags: [Businesses]
+      security:
+        - ApexOAuth2: [apex:bank:business:transactions:read]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, example: biz-greenleaf }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 100, minimum: 1, maximum: 200 }
+        - in: query
+          name: offset
+          schema: { type: integer, default: 0, minimum: 0 }
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: A page of transactions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BusinessTransactionPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /credit/assessment:
+    post:
+      summary: Assess a loan with the credit calculator
+      description: |
+        Monthly repayment uses the standard loan formula at a fixed 8.5% a year.
+        Cash cover is the monthly cash left divided by that repayment, rounded to
+        two decimals. 1.5 or more is COMFORTABLE, 1.1 up to 1.5 is TIGHT, below
+        1.1 is NOT_AFFORDABLE.
+      operationId: credit-assessment-POST
+      tags: [Credit]
+      security:
+        - ApexOAuth2: [apex:bank:credit:assess]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreditAssessmentRequest' }
+      responses:
+        '200':
+          description: The assessment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreditAssessment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /reset:
+    post:
+      summary: Put all data back to its defaults
+      description: Restores the accounts, drops every payment and every application. Backend data only.
+      operationId: reset-POST
+      tags: [Admin]
+      security:
+        - ApexOAuth2: [apex:bank:data:reset]
+      responses:
+        '204': { description: All data is back to its defaults }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /products:
     get:
       summary: List the product catalogue
@@ -171,7 +407,31 @@ components:
             apex:bank:accounts:transactions:read: Read transaction history
             apex:bank:payees:read: List saved payees
             apex:bank:payments:write: Initiate a payment
+            apex:bank:loans:create: Submit a loan application, add papers, accept an offer
+            apex:bank:loans:read: Read loan applications and their papers
+            apex:bank:loans:update: Change a loan application
+            apex:bank:loans:decide: Approve or decline a loan (checked by the backend on PATCH)
+            apex:bank:business:read: Read a business customer's record
+            apex:bank:business:transactions:read: Read a business account's transactions
+            apex:bank:credit:assess: Use the credit calculator
+            apex:bank:data:reset: Put all data back to its defaults
+  parameters:
+    From:
+      in: query
+      name: from
+      description: First day to include, as YYYY-MM-DD
+      schema: { type: string, format: date }
+    To:
+      in: query
+      name: to
+      description: Last day to include, as YYYY-MM-DD. Not before `from`.
+      schema: { type: string, format: date }
   responses:
+    NotFound:
+      description: No such application, document or business
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     BadRequest:
       description: The request body is invalid
       content:
@@ -187,6 +447,139 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    ApplicationStatus:
+      type: string
+      enum: [SUBMITTED, WAITING_FOR_OWNER, PAPERS_COMPLETE, ANALYSIS, READY_FOR_DECISION, APPROVED, DECLINED, ACCEPTED, MANUAL_WORK]
+    DocumentUpload:
+      type: object
+      required: [name, contentType, content]
+      properties:
+        name: { type: string, example: Accounts 2025.pdf }
+        contentType: { type: string, example: application/pdf }
+        content: { type: string, format: byte, description: 'The file, base64 encoded, at most 5 MB' }
+    DocumentInfo:
+      type: object
+      properties:
+        id: { type: string, example: doc-5e6f7a8b }
+        name: { type: string }
+        contentType: { type: string }
+        size: { type: integer, description: Bytes }
+    ApplicationCreate:
+      type: object
+      required: [businessId, amount, termYears, purpose, consent]
+      properties:
+        businessId: { type: string, example: biz-greenleaf }
+        amount: { type: number, example: 250000 }
+        termYears: { type: number, example: 5 }
+        purpose: { type: string, example: Equipment }
+        description: { type: string }
+        consent:
+          type: object
+          required: [accounting, transactions]
+          properties:
+            accounting: { type: boolean, description: Must be true }
+            transactions: { type: boolean, description: Must be true }
+        documents:
+          type: array
+          items: { $ref: '#/components/schemas/DocumentUpload' }
+    ApplicationPatch:
+      type: object
+      description: |
+        Any of these, and nothing else. `id`, `businessId`, `createdAt` and
+        `consent` cannot change, and `null` is not allowed.
+      properties:
+        amount: { type: number }
+        termYears: { type: number }
+        purpose: { type: string }
+        description: { type: string }
+        note: { type: string }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        documents:
+          type: array
+          description: Added to the existing papers
+          items: { $ref: '#/components/schemas/DocumentUpload' }
+        checklist: { type: object, additionalProperties: true }
+        figures: { type: object, additionalProperties: true }
+        recommendation: { type: object, additionalProperties: true }
+        decision: { type: object, additionalProperties: true }
+    Application:
+      type: object
+      properties:
+        id: { type: string, example: app-1a2b3c4d }
+        businessId: { type: string }
+        amount: { type: number }
+        termYears: { type: number }
+        purpose: { type: string }
+        description: { type: string, nullable: true }
+        consent:
+          type: object
+          properties:
+            accounting: { type: boolean }
+            transactions: { type: boolean }
+            at: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        documents:
+          type: array
+          items: { $ref: '#/components/schemas/DocumentInfo' }
+        checklist: { type: object, additionalProperties: true }
+        figures: { type: object, additionalProperties: true }
+        recommendation: { type: object, nullable: true, additionalProperties: true }
+        decision: { type: object, nullable: true, additionalProperties: true }
+        note: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ApplicationSummary:
+      type: object
+      properties:
+        id: { type: string }
+        businessId: { type: string }
+        amount: { type: number }
+        termYears: { type: number }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        updatedAt: { type: string, format: date-time }
+    Business:
+      type: object
+      properties:
+        id: { type: string, example: biz-greenleaf }
+        name: { type: string, example: GreenLeaf Packaging Ltd }
+        customerSince: { type: string, format: date }
+        watchListMatch: { type: boolean }
+    BusinessTransaction:
+      type: object
+      properties:
+        id: { type: string }
+        businessId: { type: string }
+        date: { type: string, format: date }
+        description: { type: string, example: Acme Retail Ltd }
+        category: { type: string, example: Sales }
+        amount: { type: number, description: 'Negative for money out, positive for money in' }
+        currency: { type: string, example: USD }
+    BusinessTransactionPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/BusinessTransaction' }
+        total: { type: integer, description: 'Every matching transaction, not the page size' }
+        limit: { type: integer }
+        offset: { type: integer }
+    CreditAssessmentRequest:
+      type: object
+      required: [amount, termYears, monthlyCashAvailable]
+      properties:
+        amount: { type: number, exclusiveMinimum: 0, example: 250000 }
+        termYears: { type: number, exclusiveMinimum: 0, example: 7 }
+        monthlyCashAvailable: { type: number, minimum: 0, description: Cash the business has left each month, example: 6054.5 }
+    CreditAssessment:
+      type: object
+      properties:
+        monthlyRepayment: { type: number, example: 3959.12 }
+        rate: { type: number, description: Fixed annual rate, example: 0.085 }
+        cashCover: { type: number, description: Monthly cash divided by monthly repayment, example: 1.53 }
+        verdict: { type: string, enum: [COMFORTABLE, TIGHT, NOT_AFFORDABLE] }
+        reasonCodes:
+          type: array
+          items: { type: string, enum: [CASH_COVER_BELOW_1_1] }
     Error:
       type: object
       properties:
