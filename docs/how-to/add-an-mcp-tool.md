@@ -57,7 +57,7 @@ these conventions.
 
 Then regenerate the tool list snapshot, `mcp-servers/banking/mcp-tools.json`,
 with `uv run python -m tests.test_tool_contract` from `mcp-servers/banking`. If the tool calls
-a new bank operation, update `backends/mock-bank/openapi.yaml` too.
+a new bank operation, update `backends/bank-backend/openapi.yaml` too.
 
 ## 3. Add the scopes to identity
 

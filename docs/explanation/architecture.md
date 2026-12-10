@@ -65,7 +65,7 @@ flowchart LR
 | Consent portal (`apps/consent-portal`) | Lists, approves and withdraws the customer's consents (server-side session) | Identity provider, consent store |
 | Banking agent (`agents/banking-assistant`) | Runs a chat turn: plans, calls MCP tools, relays approval prompts; exchanges the customer token for an MCP token | MCP server (through the proxy), LLM, identity provider |
 | Banking MCP server (`mcp-servers/banking`) | Exposes the tools; checks the token and scopes; gates reads on consent; runs the payment step-up; exchanges for a bank token | Bank API (through the gateway), consent store, identity provider |
-| Bank API (`backends/mock-bank`) | Accounts, transactions, payees, payments (in-memory sample data) | — |
+| Bank API (`backends/bank-backend`) | Accounts, transactions, payees, payments (in-memory sample data) | — |
 
 The gateway and the MCP proxy are deployment infrastructure, not code in this
 repository. They check every token before it reaches a service; the services
@@ -102,7 +102,7 @@ settings from environment variables. Ports, as set in each `.env.example`:
 | Bank portal | 18000 |
 | MCP server | 18010 |
 | Agent | 18020 |
-| Mock bank | 18030 |
+| Bank backend | 18030 |
 | Consent portal | 18060 |
 
 Supported targets:

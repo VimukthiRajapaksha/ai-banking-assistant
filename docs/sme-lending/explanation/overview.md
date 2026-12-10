@@ -43,7 +43,7 @@ When presenting to a bank, the loan system and credit calculator should be descr
 
 ## Scope of phase 1
 
-In scope: the two agents, the Lending MCP server, the lending web app (owner side and credit officer side), the event bridge, additions to the mock bank, and the Choreo Cloud configuration.
+In scope: the two agents, the Lending MCP server, the lending web app (owner side and credit officer side), the event bridge, additions to the bank backend, and the Choreo Cloud configuration.
 
 Out of scope (see the roadmap below): a chat assistant, a background-check agent, a second human reviewer, and paying out the loan.
 
@@ -72,7 +72,7 @@ Settled: the lending demo lives in this repository ([ADR 0014](../../decisions/0
 |---|---|---|---|
 | Q1 | Can the Agent Platform start agents on events or schedules by itself? If so, the event bridge gets smaller | Building the event bridge ([ADR 0016](../../decisions/0016-event-bridge-starts-agents.md), proposed) | Open |
 | Q2 | Which call and token does the event bridge use to start a Custom API agent on the Agent Platform? | Building the event bridge | Open |
-| Q3 | Should applications survive a mock bank restart (file or SQLite), or reset to the sample data? | Building the loan system endpoints | Open |
+| Q3 | Should applications survive a bank backend restart (file or SQLite), or reset to the sample data? | Building the loan system endpoints | Open |
 | Q4 | Consent: keep it in Asgardeo Consent Management as the reference assistant does, or move it to the Identity Platform? | Configuring consent | Open |
 | Q5 | Where does the "analyst time saved" figure shown in the demo come from (bank estimate or published research)? | Showing the demo to a bank | Open |
 | Q6 | Is $500,000 the right approval limit for the demo credit officer? | Seeding the demo users | Open |

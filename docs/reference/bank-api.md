@@ -7,13 +7,13 @@ last_reviewed: 2026-12-10
 
 # Bank API
 
-The bank API is the bank's own REST interface, served by the mock bank
-(`backends/mock-bank`). The source of truth is
-[`backends/mock-bank/openapi.yaml`](../../backends/mock-bank/openapi.yaml)
-(OpenAPI 3.0). It is written by hand and edited together with the mock bank.
+The bank API is the bank's own REST interface, served by the bank backend
+(`backends/bank-backend`). The source of truth is
+[`backends/bank-backend/openapi.yaml`](../../backends/bank-backend/openapi.yaml)
+(OpenAPI 3.0). It is written by hand and edited together with the bank backend.
 See [Interface specs](../../AGENTS.md#interface-specs).
 
-The mock bank does no authorization of its own. An API gateway in front of it
+The bank backend does no authorization of its own. An API gateway in front of it
 validates the bearer token (issuer: ThunderID, audience `urn:apex`) and enforces
 the scopes below. All scopes listed on an operation are required.
 
@@ -70,7 +70,7 @@ list before it is paged, so `total` counts the matches.
 
 The response is a payment record: `paymentId`, `status` (`EXECUTED`), `payee`,
 `amount`, `reference`, `debtorAccount`, `balanceAfter`, `currency` and
-`executedAt`. The mock bank debits the account and adds the payment to its
+`executedAt`. The bank backend debits the account and adds the payment to its
 statement, in memory.
 
 ### Loan applications
@@ -118,5 +118,5 @@ and returns `204`. It resets this service's data only.
 
 - [Scopes and roles](scopes-and-roles.md)
 - [MCP tools](mcp-tools.md)
-- [Configuration](configuration.md#mock-bank)
+- [Configuration](configuration.md#bank-backend)
 - [SME lending](../sme-lending/index.md)

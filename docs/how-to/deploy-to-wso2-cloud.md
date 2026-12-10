@@ -18,11 +18,11 @@ To run everything on your laptop instead, see [Run locally](run-locally.md).
 
 | Component | Source | Runs on | Component type |
 |---|---|---|---|
-| Mock bank | `backends/mock-bank/` | WSO2 Integration Platform | `deployment/integration-as-api` |
+| Bank backend | `backends/bank-backend/` | WSO2 Integration Platform | `deployment/integration-as-api` |
 | Banking MCP server | `mcp-servers/banking/` | WSO2 Integration Platform | `deployment/mcp-server` |
 | Identity | `platform/identity/thunderid/` | Identity Platform (ThunderID Control Plane and Data Plane) | Import bundle |
 | Consent store | `platform/consent/asgardeo/` | Asgardeo Consent Management API v2 | Seed script |
-| Bank API, agent API, MCP route | `backends/mock-bank/openapi.yaml`, `agents/banking-assistant/openapi.yaml` | API Platform gateway | REST APIs |
+| Bank API, agent API, MCP route | `backends/bank-backend/openapi.yaml`, `agents/banking-assistant/openapi.yaml` | API Platform gateway | REST APIs |
 | Agent | `agents/banking-assistant/` | WSO2 Agent Manager | Platform-hosted Custom API agent |
 | MCP proxy | none (configuration only) | Agent Manager gateway | MCP proxy |
 | Bank portal | `apps/portal/` | WSO2 Developer Platform | `deployment/web-application` |
@@ -31,7 +31,7 @@ To run everything on your laptop instead, see [Run locally](run-locally.md).
 ## Before you begin
 
 - A WSO2 Cloud organization with a **WSO2 Integration** subscription. Create
-  the mock bank and the MCP server from the **Integration Platform** console:
+  the bank backend and the MCP server from the **Integration Platform** console:
   quota is checked against the plan of the console you create a component
   from, and the WSO2 Cloud plan alone allows no services (`402`).
 - This repository on GitHub, public or connected to the organization. The
@@ -54,9 +54,9 @@ Write down these hosts as you find them. The rest of the guide uses these names:
 Create a project named **Apex Digital Banking** (handle `apex-digital-banking`).
 Every component goes in it.
 
-## 2. Deploy the mock bank
+## 2. Deploy the bank backend
 
-The mock bank is a Node service on port `18030`. It runs as UID `10014`,
+The bank backend is a Node service on port `18030`. It runs as UID `10014`,
 because the platform requires a numeric, non-root UID between 10000 and 20000.
 
 1. In the Integration Platform console, create a component:
@@ -66,8 +66,8 @@ because the platform requires a numeric, non-root UID between 10000 and 20000.
    | Name | `apex-bank-backend` (display name *Apex Bank Backend*) |
    | Type | `deployment/integration-as-api` |
    | Repository and branch | this repository, `development` |
-   | App path | `/backends/mock-bank` |
-   | Docker context and Dockerfile | `backends/mock-bank`, `backends/mock-bank/Dockerfile` |
+   | App path | `/backends/bank-backend` |
+   | Docker context and Dockerfile | `backends/bank-backend`, `backends/bank-backend/Dockerfile` |
 
 2. Build it and deploy the build to **development**.
 3. Note its internal service address (`http://<service>.svc.cluster.local:18030`).
@@ -98,16 +98,16 @@ bank, the MCP server, the agent and the consent portal check. See
 
 ## 4. Publish the bank API on the gateway
 
-The mock bank does no authorization itself. The API Platform gateway checks
+The bank backend does no authorization itself. The API Platform gateway checks
 the token before a request reaches it.
 
-1. In API Management, create a REST API by importing `backends/mock-bank/openapi.yaml`:
+1. In API Management, create a REST API by importing `backends/bank-backend/openapi.yaml`:
 
    | Setting | Value |
    |---|---|
    | Name and ID | *Apex Bank API*, `apex-bank-api` |
    | Context and version | `/apex-bank`, `v1.0` |
-   | Upstream | the mock bank's internal address from step 2 |
+   | Upstream | the bank backend's internal address from step 2 |
 
 2. Add a `jwt-auth` policy to every secured operation, with audience
    `urn:apex` and the scopes under **all of**:

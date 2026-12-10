@@ -1,7 +1,7 @@
 {
-  "name": "ai-banking-mock-backend",
+  "name": "ai-banking-bank-backend",
   "version": "1.0.0",
-  "description": "Mock banking backend for the Apex AI banking assistant",
+  "description": "Bank backend for the Apex AI banking assistant",
   "main": "src/server.js",
   "type": "module",
   "scripts": {

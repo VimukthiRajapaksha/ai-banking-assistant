@@ -1,5 +1,5 @@
 /**
- * All mutable state of the mock bank, retail and lending, in one place.
+ * All mutable state of the bank backend, retail and lending, in one place.
  *
  * In memory on purpose: this stands in for the bank's own systems, and a demo
  * that persisted would need migrations and a reset story for no extra

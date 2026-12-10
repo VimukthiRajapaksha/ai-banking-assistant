@@ -1,4 +1,4 @@
-# Apex Mock Bank
+# Apex Bank Backend
 
 A stand-in for the bank's own REST API. It serves the retail assistant (accounts,
 transactions, payees, payments, products) and the SME loan demo (loan
@@ -56,7 +56,7 @@ npm install
 
 Copy `.env.example` to `.env`. It sets `HOST` and `PORT` (default
 `127.0.0.1:18030`; use `0.0.0.0` in a container). See
-[docs/reference/configuration.md#mock-bank](../../docs/reference/configuration.md#mock-bank).
+[docs/reference/configuration.md#bank-backend](../../docs/reference/configuration.md#bank-backend).
 
 ## Run
 

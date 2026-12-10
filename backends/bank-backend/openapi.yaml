@@ -4,7 +4,7 @@ info:
   title: Apex Bank API
   description: |
     The bank's own APIs, published on the WSO2 Cloud API gateway in front of the
-    mock bank backend (backends/mock-bank).
+    bank backend (backends/bank-backend).
 
     The backend performs no authorization of its own. The gateway validates the
     bearer token before anything reaches it: issued by the Apex identity
@@ -31,7 +31,7 @@ info:
     error body.
 servers:
   - url: http://127.0.0.1:18030
-    description: Mock bank backend (local)
+    description: Bank backend (local)
 tags:
   - name: Accounts
   - name: Transactions

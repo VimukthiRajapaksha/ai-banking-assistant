@@ -18,7 +18,7 @@ component fails to start without the variable.
 - [MCP server](#mcp-server)
 - [Bank portal](#bank-portal)
 - [Consent portal](#consent-portal)
-- [Mock bank](#mock-bank)
+- [Bank backend](#bank-backend)
 - [Consent model seed scripts](#consent-model-seed-scripts)
 - [Identity bundle](#identity-bundle)
 
@@ -140,9 +140,9 @@ Everything here reaches the browser: no secrets.
 | `BASE_PATH` | No | empty | Path prefix. A build argument: set it when building the image. |
 | `PORT` | No | `18060` | Listen port (container). |
 
-## Mock bank
+## Bank backend
 
-`backends/mock-bank`.
+`backends/bank-backend`.
 
 | Variable | Required | Default | Description |
 |---|---|---|---|

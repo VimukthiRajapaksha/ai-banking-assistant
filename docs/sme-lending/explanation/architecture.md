@@ -73,9 +73,9 @@ flowchart LR
 | API Platform gateway | Checks who is calling and whether they are allowed, in front of every API | API Platform | Configured |
 | Identity Platform | Logins, agent identities, consent | Identity Platform | Configured |
 | Agent Platform controls | MCP proxy, AI guardrails, traces, kill switch | Agent Platform | Configured |
-| Loan system | Stores each application, its papers and its status; announces status changes | Integration Platform (mock bank) | Existing in a bank; mocked |
-| Credit calculator | Works out affordability, risk grade, rate and reason codes | Integration Platform (mock bank) | Existing in a bank; mocked |
-| Core banking | Accounts and transactions | Integration Platform (mock bank) | Existing in a bank; mocked |
+| Loan system | Stores each application, its papers and its status; announces status changes | Integration Platform (bank backend) | Existing in a bank; mocked |
+| Credit calculator | Works out affordability, risk grade, rate and reason codes | Integration Platform (bank backend) | Existing in a bank; mocked |
+| Core banking | Accounts and transactions | Integration Platform (bank backend) | Existing in a bank; mocked |
 | AI model | The agents' reasoning | External provider, reached through the Agent Platform | External |
 
 ## How the agents are started
@@ -110,7 +110,7 @@ In the demo the loan system is a mock, so the bridge is thin. It is kept because
 
 ## Where status is kept
 
-The loan system is the single record of every application and its status. The web app reads the status from it, through the API gateway, and refreshes it every few seconds. The agents keep no status of their own. The mock bank keeps data in memory today; if applications must survive a restart, store them in a small file or SQLite database.
+The loan system is the single record of every application and its status. The web app reads the status from it, through the API gateway, and refreshes it every few seconds. The agents keep no status of their own. The bank backend keeps data in memory today; if applications must survive a restart, store them in a small file or SQLite database.
 
 ## Safety controls
 

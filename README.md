@@ -35,7 +35,7 @@ flowchart LR
 | [`apps/consent-portal/`](apps/consent-portal/) | Consent portal: review, approve and withdraw consents | Next.js |
 | [`agents/banking-assistant/`](agents/banking-assistant/) | Chat agent: plans, calls MCP tools, relays approvals | Python, Pydantic AI |
 | [`mcp-servers/banking/`](mcp-servers/banking/) | Banking MCP server: tools, consent gate, payment step-up | Python, MCP SDK |
-| [`backends/mock-bank/`](backends/mock-bank/) | Mock bank API | Node.js, Express |
+| [`backends/bank-backend/`](backends/bank-backend/) | Bank backend API | Node.js, Express |
 | [`platform/identity/thunderid/`](platform/identity/thunderid/) | Identity bundle: apps, agent, roles, scopes, sign-in flows | ThunderID |
 | [`platform/consent/asgardeo/`](platform/consent/asgardeo/) | Consent model seed: elements and purposes | Asgardeo Consent Management |
 
@@ -43,7 +43,7 @@ Each component builds on its own: it has a `Dockerfile`, a `.env.example` and a
 README. A component that serves an interface keeps its spec beside its code:
 `agents/banking-assistant/openapi.yaml` (chat API),
 `mcp-servers/banking/mcp-tools.json` (MCP tools) and
-`backends/mock-bank/openapi.yaml` (bank API).
+`backends/bank-backend/openapi.yaml` (bank API).
 
 ## How it works
 

@@ -4,9 +4,9 @@
 # ("Service components must have at least one endpoint").
 apiVersion: openchoreo.dev/v1alpha1
 metadata:
-  name: apex-bank-mock-backend
+  name: apex-bank-backend
 endpoints:
-  # The public base path is /<component>-<endpoint>: /apex-bank-mock-backend-api.
+  # The public base path is /<component>-<endpoint>: /apex-bank-backend-api.
   - name: api
     # The port the server listens on (PORT, default 18030 in src/server.js).
     port: 18030

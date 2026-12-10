@@ -1,6 +1,6 @@
 ---
 title: Run locally
-description: Run the mock bank, MCP server, agent and both portals on your machine against a hosted identity server and consent store.
+description: Run the bank backend, MCP server, agent and both portals on your machine against a hosted identity server and consent store.
 audience: [developers, agents]
 last_reviewed: 2026-11-20
 ---
@@ -13,7 +13,7 @@ components call them over the internet.
 
 ## Before you begin
 
-- Node.js 22 and npm, for the mock bank and both portals.
+- Node.js 22 and npm, for the bank backend and both portals.
 - Python 3.12 and [uv](https://docs.astral.sh/uv/), for the MCP server and the
   agent.
 - A ThunderID Data Plane provisioned from `platform/identity/thunderid/`. See
@@ -34,7 +34,7 @@ commit them. For every setting, see
 | Bank portal | `apps/portal/` | `18000` |
 | MCP server | `mcp-servers/banking/` | `18010` |
 | Agent | `agents/banking-assistant/` | `18020` |
-| Mock bank | `backends/mock-bank/` | `18030` |
+| Bank backend | `backends/bank-backend/` | `18030` |
 | Consent portal | `apps/consent-portal/` | `18060` |
 
 ## 1. Register the local origins
@@ -54,9 +54,9 @@ The identity server only redirects to registered URLs. In
 The bundle holds one origin per portal, so this replaces the deployed origins.
 Use a separate identity project if a deployment shares the same Data Plane.
 
-## 2. Start the mock bank
+## 2. Start the bank backend
 
-In `backends/mock-bank/`, run `npm install`, then `npm start`. The bank listens
+In `backends/bank-backend/`, run `npm install`, then `npm start`. The bank listens
 on port `18030`. It performs no authorization itself; locally, nothing sits in
 front of it.
 

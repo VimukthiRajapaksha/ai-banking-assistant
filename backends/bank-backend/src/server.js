@@ -1,5 +1,5 @@
 /**
- * Mock banking backend for the Apex AI banking assistant.
+ * Bank backend for the Apex AI banking assistant.
  *
  * Stands in for the bank's own APIs. Deliberately has no authorization of its
  * own: it sits behind the WSO2 API Manager gateway, which validates the token
@@ -141,4 +141,4 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-app.listen(PORT, HOST, () => console.log(`Mock bank backend listening on http://${HOST}:${PORT}`));
+app.listen(PORT, HOST, () => console.log(`Bank backend listening on http://${HOST}:${PORT}`));
