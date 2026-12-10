@@ -2,7 +2,7 @@
 title: Apex Banking AI Assistant documentation
 description: Map of the documentation, organised by what you want to do.
 audience: [developers, operators, agents]
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-10
 ---
 
 # Apex Banking AI Assistant documentation
@@ -55,6 +55,12 @@ only that job.
 | [Configuration](reference/configuration.md) | Every environment variable, by component |
 | [Example exchanges](reference/example-exchanges.md) | Real requests and responses behind one question |
 | [Glossary](reference/glossary.md) | Terms used in these docs |
+
+## SME lending
+
+| Page | Read it to |
+|---|---|
+| [SME lending documentation](sme-lending/index.md) | Understand the SME loan demo: overview, architecture, flow, screens, use cases and stories |
 
 ## Decisions and limits
 

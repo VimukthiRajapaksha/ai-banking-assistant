@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apex Business Lending – UI mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#0050cb;--pd:#003fa4;--pl:#dae1ff;--t:#0b1c30;--t2:#424656;--bg:#f3f4f6;--s:#eff4ff;--ok:#0b6b3c;--err:#ba1a1a;--warn:#a33200;--warnbg:#ffdbd0;--line:#0b1c3014}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,sans-serif;color:var(--t);background:radial-gradient(1200px 600px at 10% -10%,#dce9ff,transparent),radial-gradient(900px 500px at 100% 0,#e5eaf5,transparent),var(--bg);font-size:14px}
+.switch{position:sticky;top:0;z-index:5;background:#0b1c30;color:#fff;display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px;align-items:center}
+.switch b{margin-right:8px;font-size:12px;opacity:.7}.switch button{background:#ffffff1a;color:#fff;border:0;border-radius:6px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}.switch button.on{background:var(--p)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#ffffffb3;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.logo{font-weight:700;font-size:18px;color:var(--p)}.logo span{color:var(--t);font-weight:500;margin-left:8px;font-size:13px}
+.who{display:flex;gap:10px;align-items:center;color:var(--t2)}.av{width:30px;height:30px;border-radius:50%;background:var(--pl);display:grid;place-items:center;color:var(--p);font-weight:600}
+main{max-width:1120px;margin:0 auto;padding:24px 16px}.scroll{overflow-x:auto}.screen{display:none}.screen.on{display:block}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 12px}.sub{color:var(--t2);margin:0 0 20px}
+.card{background:#ffffffd9;border:1px solid #fff;border-radius:16px;padding:20px;box-shadow:0 8px 24px #0b1c300f;margin-bottom:16px}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g73{grid-template-columns:7fr 4fr}
+@media(max-width:820px){.g2,.g3,.g73{grid-template-columns:1fr}}
+label{display:block;font-size:12px;color:var(--t2);margin-bottom:4px}.in{border:1px solid #c3c6d7;border-radius:8px;padding:10px 12px;background:#fff;margin-bottom:14px}
+.btn{display:inline-block;border:0;border-radius:999px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer;background:linear-gradient(90deg,#1a66e0,#0040a8);color:#fff}.btn.ghost{background:#fff;color:var(--p);border:1px solid var(--pl)}.btn.red{background:#fff;color:var(--err);border:1px solid #f0c4c4}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.file{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}
+.drop{border:2px dashed #b8c4e0;border-radius:12px;padding:18px;text-align:center;color:var(--t2);margin-bottom:12px}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--s);color:var(--p)}.chip.ok{background:#e1f5ea;color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.err{background:#fde3e3;color:var(--err)}.chip.ai{background:#efe7ff;color:#5b3cc4}
+.note{background:var(--s);border-radius:10px;padding:12px 14px;color:var(--t2);font-size:13px}
+.banner{border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:flex-start}.banner.warn{background:var(--warnbg);color:#5c1a00}.banner.ok{background:#e1f5ea;color:#0b5c35}
+.steps{display:flex;gap:0;margin:8px 0 4px}.st{flex:1;text-align:center;font-size:12px;color:var(--t2);position:relative;padding-top:26px}.st:before{content:"";position:absolute;top:8px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#c3c6d7}.st:after{content:"";position:absolute;top:14px;left:calc(50% + 10px);right:calc(-50% + 10px);height:2px;background:#c3c6d7}.st:last-child:after{display:none}.st.done:before,.st.done:after{background:var(--ok)}.st.now:before{background:var(--p);box-shadow:0 0 0 4px var(--pl)}.st.now{color:var(--t);font-weight:600}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--t2);font-weight:500;font-size:12px}
+.big{font-size:26px;font-weight:700}.mut{color:var(--t2);font-size:12px}.link{color:var(--p);text-decoration:underline;cursor:pointer}
+.tabs{display:flex;gap:4px;margin-bottom:14px}.tabs span{padding:6px 12px;border-radius:999px;font-size:13px;color:var(--t2)}.tabs span.on{background:var(--pl);color:var(--p);font-weight:600}
+textarea{width:100%;min-height:120px;border:1px solid #c3c6d7;border-radius:10px;padding:10px;font:inherit;resize:vertical}
+.modal{position:fixed;inset:0;background:#0b1c3066;display:none;place-items:center;z-index:9}.modal.on{display:grid}.modal .card{max-width:400px;width:calc(100% - 32px);text-align:left}.modal textarea{min-height:70px}.modal .row{margin-top:12px}
+.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.check i{width:18px;height:18px;border:2px solid var(--p);border-radius:4px;flex:none;margin-top:1px;background:var(--p);color:#fff;font-size:12px;font-style:normal;display:grid;place-items:center;line-height:1}.step-tag{display:block;font-size:11px;color:var(--warn);font-weight:600}
+</style>
+</head>
+<body>
+<div class="switch"><b>MOCKUP · pick a screen</b>
+<button data-s="o1" class="on">Owner · Apply</button><button data-s="o2">Owner · Status</button><button data-s="o3">Owner · Action needed</button><button data-s="o4">Owner · Offer</button><button data-s="o5">Owner · Not approved</button>
+<button data-s="c1">Officer · Queue</button><button data-s="c2">Officer · Review</button></div>
+
+<div class="top" id="topbar"><div class="logo">Apex<span id="area">Business Banking</span></div><div class="who"><span id="whoname">GreenLeaf Packaging Ltd</span><div class="av" id="whoav">GP</div></div></div>
+
+<main>
+<!-- OWNER: APPLY -->
+<section class="screen on" id="o1">
+<h1>Apply for a business loan</h1><p class="sub">Takes about 5 minutes. You can save and come back later.</p>
+<div class="grid g73"><div>
+<div class="card"><h2>1. Loan details</h2>
+<div class="grid g3"><div><label>Amount</label><div class="in">$250,000</div></div><div><label>Term</label><div class="in">5 years</div></div><div><label>Purpose</label><div class="in">Equipment</div></div></div>
+<label>Tell us more (optional)</label><div class="in">New printing machine to take on two large packaging contracts.</div></div>
+<div class="card"><h2>2. Upload your papers</h2>
+<div class="drop">Drag files here or <span class="link">browse</span> · PDF, JPG or PNG</div>
+<div class="file"><span>📄 Accounts 2024–2025.pdf</span><span class="chip">Annual accounts</span></div>
+<div class="file"><span>📄 Tax return 2025.pdf</span><span class="chip">Tax return</span></div>
+<div class="file"><span>📄 Bank statements Jun–Nov 2026.pdf</span><span class="chip">Bank statements</span></div></div>
+<div class="card"><h2>3. Your permission</h2>
+<p class="mut" style="margin-top:-6px">Apex will use this data only to assess this loan. You can withdraw permission at any time.</p>
+<div class="check"><i>✓</i><div><b>Accounting records</b><div class="mut">Revenue, costs and debts from your uploaded accounts</div></div></div>
+<div class="check"><i>✓</i><div><b>Transactions on your Apex business account</b><div class="mut">Last 12 months</div></div></div>
+</div>
+<div class="row"><button class="btn">Submit application</button><button class="btn ghost">Save draft</button></div>
+</div>
+<div><div class="card"><h2>What happens next</h2>
+<p>1. We check your papers, usually within minutes.<br><br>2. A credit officer reviews your application.<br><br>3. You see our decision here.</p>
+<div class="note">🤖 AI helps us prepare your application. A person makes every decision.</div></div></div></div>
+</section>
+
+<!-- OWNER: STATUS -->
+<section class="screen" id="o2">
+<div class="row sp"><div><h1>Business loan · $250,000</h1><p class="sub">Reference APX-L-0123 · submitted 10 Dec 2026, 10:15</p></div><span class="chip">In progress</span></div>
+<div class="card"><div class="steps"><div class="st done">Submitted</div><div class="st now">Checking your papers</div><div class="st">Under review</div><div class="st">Decision</div></div></div>
+<div class="grid g2"><div class="card"><h2>Where we are</h2><p>We're checking your papers. You don't need to do anything right now.</p><p class="mut">Expected next update: today</p></div>
+<div class="card"><h2>Your application</h2><table><tr><td>Amount</td><td>$250,000</td></tr><tr><td>Term</td><td>5 years</td></tr><tr><td>Purpose</td><td>Equipment</td></tr><tr><td>Papers</td><td>3 uploaded</td></tr></table></div></div>
+</section>
+
+<!-- OWNER: ACTION NEEDED -->
+<section class="screen" id="o3">
+<div class="row sp"><div><h1>Business loan · $250,000</h1><p class="sub">Reference APX-L-0123</p></div><span class="chip warn">Action needed</span></div>
+<div class="banner warn"><span>⚠️</span><div><b>We need two things from you before we can continue</b><br>Fix these and your application carries on straight away.</div></div>
+<div class="card"><h2>What to fix</h2>
+<div class="file"><div><b>2025 tax return – page 3 is unreadable</b><div class="mut">The scan is blurred. Please upload a clearer copy.</div></div><button class="btn ghost">Upload</button></div>
+<div class="file"><div><b>Bank statement for October is missing</b><div class="mut">We have June to September and November.</div></div><button class="btn ghost">Upload</button></div></div>
+<div class="card"><div class="steps"><div class="st done">Submitted</div><div class="st now">Checking your papers<span class="step-tag">Needs you</span></div><div class="st">Under review</div><div class="st">Decision</div></div></div>
+</section>
+
+<!-- OWNER: OFFER -->
+<section class="screen" id="o4">
+<div class="banner ok"><span>✅</span><div><b>Good news: your loan is approved</b><br>Approved by a credit officer on 10 Dec 2026.</div></div>
+<div class="grid g73"><div class="card"><h2>Your offer</h2>
+<div class="grid g3"><div><div class="mut">Amount</div><div class="big">$250,000</div></div><div><div class="mut">Term</div><div class="big">7 years</div></div><div><div class="mut">Rate</div><div class="big">8.5%</div></div></div>
+<table style="margin-top:14px"><tr><td>Monthly repayment</td><td><b>$3,959</b></td></tr><tr><td>Condition</td><td>Share monthly management accounts</td></tr><tr><td>Offer valid until</td><td>24 Dec 2026</td></tr></table>
+<p class="note">We changed the term from 5 to 7 years so the monthly repayment fits your cash flow more comfortably.</p>
+<div class="row"><button class="btn">Accept offer</button><button class="btn ghost">Talk to us</button></div></div>
+<div class="card"><h2>How this was decided</h2><p class="mut">🤖 AI helped prepare the review. A credit officer checked it and made the decision.</p></div></div>
+</section>
+
+<!-- OWNER: DECLINED -->
+<section class="screen" id="o5">
+<div class="row sp"><div><h1>Business loan · $400,000</h1><p class="sub">Reference APX-L-0124</p></div><span class="chip err">Not approved</span></div>
+<div class="grid g73"><div class="card"><h2>We can't offer this loan right now</h2>
+<p>Here's why:</p><ul><li>The monthly repayment would be higher than the cash your business has left each month.</li><li>Your business has gone overdrawn several times in the last six months.</li></ul>
+<p>What could help: a smaller amount, a longer term, or applying again after six months of steady balances.</p>
+<div class="row"><button class="btn">Talk to us</button><button class="btn ghost">Start a new application</button></div></div>
+<div class="card"><h2>How this was decided</h2><p class="mut">🤖 AI helped prepare the review. A credit officer checked it and made the decision.</p></div></div>
+</section>
+
+<!-- OFFICER: QUEUE -->
+<section class="screen" id="c1">
+<h1>My applications</h1><p class="sub">Applications ready for your decision, prepared by the agents.</p>
+<div class="tabs"><span class="on">All (3)</span><span>Ready for decision (2)</span><span>Do by hand (1)</span><span>In progress (3)</span><span>Decided</span></div>
+<div class="card scroll" style="padding:8px 12px"><table style="min-width:640px">
+<tr><th>Reference</th><th>Business</th><th>Amount</th><th>Agent recommends</th><th>Waiting</th><th></th></tr>
+<tr><td>APX-L-0123</td><td>GreenLeaf Packaging Ltd</td><td>$250,000</td><td><span class="chip ok">Approve with changes</span></td><td>12 min</td><td><span class="link" data-go="c2">Open</span></td></tr>
+<tr><td>APX-L-0124</td><td>Northside Print Co</td><td>$400,000</td><td><span class="chip err">Decline</span></td><td>40 min</td><td><span class="link">Open</span></td></tr>
+<tr><td>APX-L-0119</td><td>Harbour Foods</td><td>$90,000</td><td><span class="chip warn">Agent stopped · do by hand</span></td><td>2 h</td><td><span class="link">Open</span></td></tr>
+</table></div>
+</section>
+
+<!-- OFFICER: REVIEW -->
+<section class="screen" id="c2">
+<div class="row sp"><div><h1>GreenLeaf Packaging Ltd · $250,000</h1><p class="sub">APX-L-0123 · Equipment · existing customer since 2019</p></div><span class="chip">Ready for decision</span></div>
+<div class="card"><div class="row" style="gap:18px"><span class="chip ok">✓ Papers checked · Document agent</span><span class="chip ok">✓ Background check (fixed rules) · no issues found</span><span class="chip ok">✓ Analysis · Credit agent</span><span class="chip ai" style="font-size:13px">⏱ Prepared in 6 min · usually hours by hand [baseline to confirm]</span></div></div>
+<div class="grid g73"><div>
+<div class="card"><div class="row sp"><h2>Recommendation</h2><span class="chip ai">🤖 Drafted by Credit agent · you can edit</span></div>
+<div class="mut" id="edited" style="display:none;margin-bottom:6px">✏️ Edited by you</div>
+<textarea id="rec" oninput="edited.style.display='block'">Approve $250,000 over 7 years at 8.5%, on condition of monthly management accounts.
+
+Revenue is steady and matches bank deposits. Over 5 years the repayment is tight; over 7 years it is comfortable. Main risk: one customer pays 38% of revenue.</textarea></div>
+<div class="card"><h2>Findings</h2><table>
+<tr><th>Finding</th><th>Evidence</th></tr>
+<tr><td>Claimed revenue $1.20m matches bank deposits $1.17m (within 3%)</td><td><span class="link">Accounts p.4</span> · <span class="link">Bank deposits, 12 months</span></td></tr>
+<tr><td>Removed a one-off equipment sale of $60,000 from income</td><td><span class="link">Accounts p.7</span> · <span class="link">Transaction 14 Mar</span></td></tr>
+<tr><td>Seasonal dip in December, about 25% lower income</td><td><span class="link">12-month chart</span></td></tr>
+<tr><td>One customer pays 38% of revenue</td><td><span class="link">Deposits by payer</span></td></tr>
+<tr><td>No bounced payments in 12 months</td><td><span class="link">Transactions, 12 months</span></td></tr></table></div>
+</div><div>
+<div class="card"><h2>Credit calculator</h2><p class="mut" style="margin-top:-6px">Numbers from the bank's calculator, not the AI.</p>
+<table><tr><th></th><th>5 years</th><th>7 years</th></tr><tr><td>Monthly repayment</td><td>$5,129</td><td>$3,959</td></tr><tr><td>Cash covers repayment</td><td><span class="chip warn">1.18× · tight</span></td><td><span class="chip ok">1.53× · comfortable</span></td></tr><tr><td>Risk grade</td><td>B</td><td>B</td></tr><tr><td>Rate</td><td>8.5%</td><td>8.5%</td></tr></table>
+<p class="link" style="font-size:12px">Show calculator inputs</p></div>
+<div class="card"><h2>Papers</h2><div class="file"><span>Accounts 2024–2025</span><span class="link">View</span></div><div class="file"><span>Tax return 2025</span><span class="link">View</span></div><div class="file"><span>Bank statements</span><span class="link">View</span></div></div>
+<div class="card"><h2>Your decision</h2><p class="mut">Within your limit of $500,000.</p>
+<div class="row"><button class="btn" id="approve">Approve</button><button class="btn red" id="decline">Decline</button></div>
+<div style="margin-top:12px"><button class="btn ghost" id="sendback">Send back to the agent with a note</button></div></div>
+</div></div>
+</section>
+</main>
+
+<div class="modal" id="mApprove"><div class="card"><h2>Approve this loan?</h2><table><tr><td>Business</td><td>GreenLeaf Packaging Ltd</td></tr><tr><td>Amount</td><td>$250,000</td></tr><tr><td>Term and rate</td><td>7 years at 8.5%</td></tr><tr><td>Monthly repayment</td><td>$3,959</td></tr><tr><td>Condition</td><td>Monthly management accounts</td></tr></table><p class="mut">The owner will see this as an offer. Recorded as approved by you, using the agents' work.</p><div class="row"><button class="btn" data-close>Confirm approval</button><button class="btn ghost" data-close>Cancel</button></div></div></div>
+<div class="modal" id="mDecline"><div class="card"><h2>Decline this loan?</h2><label>Reasons the owner will see (plain words)</label><textarea>The monthly repayment would be higher than the cash left each month.</textarea><p class="mut">The owner will also see that AI helped prepare the review and a person decided.</p><div class="row"><button class="btn red" data-close>Confirm decline</button><button class="btn ghost" data-close>Cancel</button></div></div></div>
+<div class="modal" id="mBack"><div class="card"><h2>Send back to the agent</h2><label>Note for the Credit agent</label><textarea>Check the March payments again.</textarea><div class="row"><button class="btn" data-close>Send back</button><button class="btn ghost" data-close>Cancel</button></div></div></div>
+
+<script>
+const officer={name:'Credit officer',av:'CO',area:'Credit Workbench'},owner={name:'GreenLeaf Packaging Ltd',av:'GP',area:'Business Banking'},northside={name:'Northside Print Co',av:'NP',area:'Business Banking'};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('.switch button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));const u=id[0]==='c'?officer:(id==='o5'?northside:owner);area.textContent=u.area;whoname.textContent=u.name;whoav.textContent=u.av;scrollTo(0,0)}
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>show(b.dataset.s));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+approve.onclick=()=>mApprove.classList.add('on');decline.onclick=()=>mDecline.classList.add('on');sendback.onclick=()=>mBack.classList.add('on');document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on')));
+</script>
+</body>
+</html>

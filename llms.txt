@@ -17,6 +17,13 @@ Start with AGENTS.md for repository rules and commands. Facts have one source ea
 - [Known issues](docs/known-issues.md): current limitations
 - [Troubleshoot](docs/how-to/troubleshoot.md): symptom → cause → fix
 
+## SME lending
+
+- [SME lending docs](docs/sme-lending/index.md): AI agents prepare a small business loan; a credit officer decides
+- [Architecture](docs/sme-lending/explanation/architecture.md): components, event bridge, safety controls
+- [Demo flow](docs/sme-lending/explanation/demo-flow.md), [screens](docs/sme-lending/explanation/ui-screens.md) and [application status](docs/sme-lending/reference/application-status.md)
+- [Use cases](docs/sme-lending/requirements/use-cases.md) and [user stories](docs/sme-lending/requirements/user-stories.md)
+
 ## Reference
 
 - [Chat API](docs/reference/chat-api.md)

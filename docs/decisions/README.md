@@ -2,7 +2,7 @@
 title: Architecture decision records
 description: Index of the decisions that shaped the assistant, in MADR format.
 audience: [developers, agents]
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-10
 ---
 
 # Architecture decision records
@@ -27,5 +27,10 @@ change the decision, add a new record that supersedes it.
 | [0011](0011-tool-design-conventions.md) | Tool design conventions | Accepted |
 | [0012](0012-passkeys-on-the-sign-in-page.md) | Passkeys are set up and used on the identity provider's sign-in page | Accepted |
 | [0013](0013-approve-payments-with-the-passkey.md) | A payment is approved with the passkey, on the card that shows it | Accepted |
+| [0014](0014-sme-lending-in-this-repository.md) | The SME lending demo lives in this repository and reuses the shared platform | Accepted |
+| [0015](0015-loan-system-and-calculator-are-mocks.md) | The loan system and credit calculator are mocks in the mock bank | Accepted |
+| [0016](0016-event-bridge-starts-agents.md) | An event bridge starts the agents when an application changes status | Proposed |
+| [0017](0017-two-agents-least-access.md) | Two agents, each with only the access its job needs | Accepted |
+| [0018](0018-one-human-reviewer.md) | One human reviewer decides, with no passkey step | Accepted |
 
 To add a record, copy [template.md](template.md) to the next number.
