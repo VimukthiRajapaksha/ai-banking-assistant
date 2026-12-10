@@ -24,6 +24,11 @@ info:
     `apex:bank:loans:decide` scope. The backend reads it from the forwarded
     token without re-verifying the signature, because the gateway already did
     and is the only way in. This needs `forwardToken` on that operation.
+
+    Request bodies are limited to 100 KB, except under `/applications`, where the
+    limit is 15 MB: papers travel as base64 and each file may be at most 5 MB.
+    A larger body gets 413. A path that does not exist gets 404 with the usual
+    error body.
 servers:
   - url: http://127.0.0.1:18030
     description: Mock bank backend (local)
@@ -72,9 +77,11 @@ paths:
           schema: { type: string, example: acc-chk-1120 }
         - in: query
           name: limit
+          description: "A missing, zero or non-numeric value uses the default; a negative value counts as 1; a value above the maximum is lowered to it. Nothing is rejected."
           schema: { type: integer, default: 10, minimum: 1, maximum: 100 }
         - in: query
           name: offset
+          description: "A negative or non-numeric value counts as 0. Nothing is rejected."
           schema: { type: integer, default: 0, minimum: 0 }
         - $ref: '#/components/parameters/From'
         - $ref: '#/components/parameters/To'
@@ -140,7 +147,11 @@ paths:
   /applications:
     post:
       summary: Submit a loan application
-      description: Saves the application with status SUBMITTED. Both consents must be true.
+      description: |
+        Saves the application with status SUBMITTED. `businessId` must be the id of
+        a known business, `amount` and `termYears` positive numbers, `purpose`
+        present, and both consents true; otherwise 400. Papers are optional here
+        and can be added later with PATCH.
       operationId: applications-POST
       tags: [Applications]
       security:
@@ -159,6 +170,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
     get:
       summary: List applications, newest change first
       operationId: applications-GET
@@ -215,6 +227,10 @@ paths:
 
         Setting `status` to APPROVED or DECLINED, or sending `decision`, also
         needs the `apex:bank:loans:decide` scope, checked by the backend.
+
+        Order of checks: an unknown id is 404; then a change that needs the
+        decide scope and lacks it is 403, even if the body is also invalid; then
+        the body is validated (400).
       operationId: application-PATCH
       tags: [Applications]
       security:
@@ -241,6 +257,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
   /applications/{id}/documents/{docId}:
     get:
       summary: Download one stored paper
@@ -304,9 +321,11 @@ paths:
           schema: { type: string, example: biz-greenleaf }
         - in: query
           name: limit
+          description: "A missing, zero or non-numeric value uses the default; a negative value counts as 1; a value above the maximum is lowered to it. Nothing is rejected."
           schema: { type: integer, default: 100, minimum: 1, maximum: 200 }
         - in: query
           name: offset
+          description: "A negative or non-numeric value counts as 0. Nothing is rejected."
           schema: { type: integer, default: 0, minimum: 0 }
         - $ref: '#/components/parameters/From'
         - $ref: '#/components/parameters/To'
@@ -427,6 +446,11 @@ components:
       description: Last day to include, as YYYY-MM-DD. Not before `from`.
       schema: { type: string, format: date }
   responses:
+    PayloadTooLarge:
+      description: The request body is over the limit (15 MB under /applications)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     NotFound:
       description: No such application, document or business
       content:

@@ -50,8 +50,8 @@ the scopes below. All scopes listed on an operation are required.
 | Name | In | Type | Default | Description |
 |---|---|---|---|---|
 | `accountId` | query | string | none | Account to read. Omit it for activity across every account. |
-| `limit` | query | integer | 10 | 1–100. |
-| `offset` | query | integer | 0 | Paging offset. |
+| `limit` | query | integer | 10 | 1–100. A missing, zero or non-numeric value uses the default, a negative value counts as 1, and a larger value is lowered to 100. Nothing is rejected. |
+| `offset` | query | integer | 0 | Paging offset. A negative or non-numeric value counts as 0. |
 | `from` | query | date | none | First day to include, `YYYY-MM-DD`, inclusive. |
 | `to` | query | date | none | Last day to include, `YYYY-MM-DD`, inclusive. Not before `from`. |
 
@@ -86,6 +86,7 @@ object, one level deep; `documents` are added to the existing ones. There are no
 transition rules. Setting `status` to `APPROVED` or `DECLINED`, or sending
 `decision`, also needs the `apex:bank:loans:decide` scope. The backend checks it
 in the token the gateway forwards, which needs `forwardToken` on that operation.
+The order of checks is: unknown id (404), then the scope (403), then the body (400).
 See [ADR 0019](../decisions/0019-application-is-one-document.md).
 
 ### Credit calculator
@@ -105,10 +106,10 @@ and returns `204`. It resets this service's data only.
 
 | Status | When |
 |---|---|
-| `400` | `payee` or `amount` missing, or `amount` not a positive number. A bad `from` or `to` date, or `from` after `to`. An invalid loan application or `PATCH` body, or a malformed JSON body. |
+| `400` | `payee` or `amount` missing, or `amount` not a positive number. A bad `from` or `to` date, or `from` after `to`. An invalid loan application or `PATCH` body (for example an unknown or missing `businessId`), or a malformed JSON body. |
 | `401` | Missing or invalid token (from the gateway). |
 | `403` | Token lacks a required scope (from the gateway), or a loan decision without `apex:bank:loans:decide` (from the backend). |
-| `404` | `Account not found`, or no such application, document or business. |
+| `404` | `Account not found`, or no such application, document or business, or a path that does not exist (`{error: "Not found"}`). |
 | `413` | A request body over the limit (15 MB on `/applications`, 100 KB elsewhere). |
 | `422` | The account cannot cover the payment: `{error, balance, currency}`. |
 | `500` | `Internal server error`. |

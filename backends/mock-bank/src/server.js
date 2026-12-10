@@ -127,6 +127,10 @@ app.use('/businesses', businessesRouter);
 app.use('/credit', creditRouter);
 app.use('/reset', resetRouter);
 
+// A path that matches no route gets the same JSON error body as everything else,
+// not Express's default HTML page.
+app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
+
 app.use((error, _req, res, _next) => {
   // Body parser errors carry the right client status: 400 for malformed JSON,
   // 413 for a body over the limit.
