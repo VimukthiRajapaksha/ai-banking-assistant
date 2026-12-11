@@ -58,3 +58,14 @@ class BusinessResult(_Result):
     name: str
     customerSince: str = Field(description="YYYY-MM-DD.")
     watchListMatch: bool = Field(description="Whether the bank's screening matched the business to a watch list.")
+
+
+class DocumentResult(_Result):
+    documentId: str = Field(description="The paper's identifier, as listed by get_application.")
+    name: str = Field(description="The paper's file name.")
+    pages: int = Field(description="How many pages the paper has.")
+    pagesIncluded: int = Field(description="How many pages are in `markdown`; fewer than `pages` when truncated.")
+    truncated: bool = Field(description="True when the paper was cut at the size limit.")
+    markdown: str = Field(
+        description="The paper's text as Markdown. Each page starts with `## Page N`; tables are Markdown tables."
+    )

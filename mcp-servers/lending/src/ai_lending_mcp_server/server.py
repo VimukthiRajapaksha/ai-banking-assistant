@@ -9,13 +9,15 @@ from ai_lending_mcp_server.state import ApplicationLocks
 from ai_lending_mcp_server.telemetry import ToolIOMiddleware
 from ai_lending_mcp_server.tools.application import register as register_application
 from ai_lending_mcp_server.tools.business import register as register_business
-from ai_lending_mcp_server.tools.catalog import GET_APPLICATION, GET_BUSINESS
+from ai_lending_mcp_server.tools.catalog import GET_APPLICATION, GET_BUSINESS, GET_DOCUMENT
+from ai_lending_mcp_server.tools.documents import register as register_documents
 
 logger = logging.getLogger(__name__)
 
 #: Each tool's registration function, keyed by the tool it registers.
 REGISTRATIONS = {
     GET_APPLICATION: register_application,
+    GET_DOCUMENT: register_documents,
     GET_BUSINESS: register_business,
 }
 
