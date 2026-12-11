@@ -98,5 +98,13 @@ Option 3: `mcp-servers/lending`, six tools (see
   A figure saved under a name that is later dropped stays.
 - **Bad, accepted:** reading a paper has no decompression limit and no timeout
   (see [Known issues](../known-issues.md)).
+- **Bad, accepted:** the MCP proxy forwards a tool name that has no
+  `mcp-authz` rule. Every tool the server gains needs a rule, or any caller that
+  passes `mcp-auth` can call it.
+- **Bad, open:** the public route in front of the server requires one of the six
+  `apex:mcp:*` scopes, not the one scope each tool needs, because all tools share
+  `POST /mcp`. A token that holds a single tool's scope can therefore call every
+  tool by going to the route and skipping the proxy's per-tool rules. See
+  [Known issues](../known-issues.md).
 - **Follow-up:** these pages still describe the old flow and need updating:
   [0016](0016-event-bridge-starts-agents.md), the use cases and the demo flow.

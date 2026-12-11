@@ -316,6 +316,68 @@ from the `workload.yaml` in its app path.
 Add the agent's guardrails and evaluation monitors. See
 [Add guardrails and monitors](add-guardrails-and-monitors.md).
 
+## Add the SME lending MCP server
+
+The lending use case has its own MCP server (`mcp-servers/lending`, port `18040`)
+in its own project, `apex-sme-lending-agent`. It follows steps 6 and 7 with the
+differences below. The server verifies no token and trusts the `application_id`
+claim of the forwarded one, so it must be reachable **only** through the route
+and the MCP proxy.
+
+1. **Bind the project to the environment first.** A project created from the
+   identity console has no data-plane namespace in the development environment,
+   and the component's release binding then fails with `namespaces "dp-…" not
+   found`. Create a `ProjectReleaseBinding` named `apex-sme-lending-agent-development`
+   (environment `development`, the project's latest release, and the
+   `cloud.wso2.com/orguuid` namespace label), copied from
+   `apex-digital-banking-development`. A project created from the Integration
+   console gets it already.
+2. **Create the component** `apex-lending-mcp` (type `deployment/mcp-server`, app
+   path `/mcp-servers/lending`) from the Integration console. Build it with the
+   Docker context `mcp-servers/lending` and the Dockerfile
+   `mcp-servers/lending/Dockerfile`; a console rebuild fails without them (see
+   the memory note on Docker paths).
+3. **Keep the endpoint internal.** `workload.yaml` has no `external` visibility.
+   After the first deployment, confirm that nothing answers on the component's
+   host: `/apex-lending-mcp-server-api/mcp`, `/apex-lending-mcp-api/mcp` and
+   `/apex-lending-mcp/mcp` on both gateway hosts all return `404`.
+4. **Save two environment groups, then redeploy.** The first deployment
+   crash-loops, because the client secret is required. A sensitive group holds
+   `LENDING_MCP_OUTBOUND_OAUTH__CLIENT_SECRET`; a plain group holds
+   `LENDING_MCP_ALLOWED_HOSTS`, which must list the service's internal host
+   (from the binding's endpoint status) with `:*`, or the route's calls get
+   `421`.
+5. **Check that the platform created no route of its own** for the component: no
+   REST API in the project and no MCP proxy other than yours. A second way in
+   would have different authentication.
+6. **Publish the route.** Import `mcp-servers/lending/openapi.yaml` as the REST
+   API `apex-lending-mcp-api` (context `/apex-lending-mcp`, version `v1.0`,
+   upstream the internal address on port `18040`). Then attach `jwt-auth` to each
+   of `POST`, `GET` and `DELETE /mcp` by hand: audience `urn:apex:lending`,
+   `forwardToken: true`, `forwardedTokenHeader: Authorization`, and
+   `scopes.anyOf` set to the six `apex:mcp:*` scopes. Without the scope rule the
+   public route accepts the server's own outbound token, which has the same
+   audience, and anyone holding it could call tools without the proxy's per-tool
+   rules. Deploy it to the development gateway.
+7. **Create the MCP proxy** `apex-lending-mcp-proxy` in Agent Manager: context
+   `/apex-lending-mcp-proxy`, upstream the route's public URL ending in `/mcp`,
+   security off, on the development environment. `mcp-auth`: issuer
+   `ThunderKeyManager`, `audiences: [urn:apex:lending]`, `forwardToken: true`,
+   `forwardedTokenHeader: Authorization`. `mcp-authz`: one rule per tool, with
+   its scope under `scopes.allOf` (the table in
+   [Lending MCP tools](../sme-lending/reference/lending-mcp-tools.md)).
+8. **Test it** with a client that holds the six scopes and then a subset. A
+   subset token is refused with `403` at the proxy for each tool it lacks the
+   scope for. A token for the retail audience gets `401`, and the server's own
+   token gets `403`. A tool name with no `mcp-authz` rule is forwarded to the
+   server, so **every new tool needs a rule**.
+
+What this does not show: a real application pass reaching its own application
+(no way to issue the claim yet, see
+[ADR 0017](../decisions/0017-two-agents-least-access.md)), any write through the
+gateway (the server's client has no create scope), and a paper read within the
+route's 15-second limit.
+
 ## Verify
 
 Run the checks in [Verify a deployment](verify-deployment.md). For limits that
