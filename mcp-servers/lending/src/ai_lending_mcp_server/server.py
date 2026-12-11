@@ -9,7 +9,12 @@ from ai_lending_mcp_server.state import ApplicationLocks
 from ai_lending_mcp_server.telemetry import ToolIOMiddleware
 from ai_lending_mcp_server.tools.application import register as register_application
 from ai_lending_mcp_server.tools.business import register as register_business
-from ai_lending_mcp_server.tools.catalog import GET_APPLICATION, GET_BUSINESS, GET_DOCUMENT
+from ai_lending_mcp_server.tools.affordability import register as register_affordability
+from ai_lending_mcp_server.tools.catalog import (
+    ASSESS_AFFORDABILITY, GET_APPLICATION, GET_BUSINESS, GET_DOCUMENT, SAVE_EXTRACTED_FIGURES, SAVE_RECOMMENDATION,
+)
+from ai_lending_mcp_server.tools.figures import register as register_figures
+from ai_lending_mcp_server.tools.recommendation import register as register_recommendation
 from ai_lending_mcp_server.tools.documents import register as register_documents
 
 logger = logging.getLogger(__name__)
@@ -18,7 +23,10 @@ logger = logging.getLogger(__name__)
 REGISTRATIONS = {
     GET_APPLICATION: register_application,
     GET_DOCUMENT: register_documents,
+    SAVE_EXTRACTED_FIGURES: register_figures,
     GET_BUSINESS: register_business,
+    ASSESS_AFFORDABILITY: register_affordability,
+    SAVE_RECOMMENDATION: register_recommendation,
 }
 
 

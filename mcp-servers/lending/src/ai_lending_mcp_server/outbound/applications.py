@@ -48,3 +48,9 @@ async def fetch_application(client: GatewayClient, application_id: str) -> Appli
             raise LoanApiError("The application was not found.", status=404) from exc
         raise
     return Application.model_validate(data)
+
+
+async def patch_application(client: GatewayClient, application_id: str, body: dict) -> Application:
+    """Send one PATCH. The body comes from patch.py, which has already checked it."""
+    data = await client.json("PATCH", f"/applications/{path_id(application_id)}", json=body)
+    return Application.model_validate(data)

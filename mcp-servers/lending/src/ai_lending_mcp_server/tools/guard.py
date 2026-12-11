@@ -29,6 +29,9 @@ Fetch = Callable[[str], Awaitable[Application]]
 class Cleared:
     application_id: str
     application: Application
+    #: The application is already in the status this tool's retry rule names;
+    #: the tool answers from what is stored and writes nothing new.
+    already_done: bool = False
 
 
 @asynccontextmanager
@@ -47,6 +50,10 @@ async def guarded(
             application = await fetch(application_id)
         except LoanApiError as exc:
             raise ToolError(messages.loan_api_failure("read the application", exc)) from exc
+        already_done = False
         if rule.allowed is not None and application.status not in rule.allowed:
-            raise ToolError(messages.wrong_status(application.status, rule.allowed))
-        yield Cleared(application_id, application)
+            if rule.retry_status is not None and application.status == rule.retry_status:
+                already_done = True
+            else:
+                raise ToolError(messages.wrong_status(application.status, rule.allowed))
+        yield Cleared(application_id, application, already_done)

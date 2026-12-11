@@ -306,6 +306,193 @@
       }
     },
     {
+      "name": "save_extracted_figures",
+      "title": "Save figures read from the papers",
+      "description": "Save the figures read from this application's papers, and which required papers are present.\n\n        Takes `figures` (each: `name`, `value`, `unit`, `documentId`, `page`,\n        `confidence`) and `checklist` (each: `paper`, `status` PRESENT, MISSING\n        or UNREADABLE, `documentId` when PRESENT, optional `note`). The\n        application is the one this call belongs to. A `documentId` must be a\n        paper's `id` from get_application, and `page` the N of the `## Page N`\n        heading the figure was read under.\n\n        The server decides what happens next, not you: when every required\n        paper is PRESENT the application moves on, otherwise it waits for the\n        owner, with a note naming what is missing. Each required paper needs\n        its own distinct paper. Saving a figure again under the same name\n        replaces it. Figures you save are your readings of the papers and are\n        stored as yours.\n\n        Returns `status`, `figuresSaved` and `papersWaitingFor`. Works only\n        while the application is waiting for its papers to be read. Saving the\n        same thing twice is safe; saving something different once the papers\n        are complete is refused.\n        ",
+      "inputSchema": {
+        "$defs": {
+          "ChecklistInput": {
+            "additionalProperties": false,
+            "properties": {
+              "paper": {
+                "description": "Which required paper this line is about.",
+                "maxLength": 40,
+                "minLength": 1,
+                "title": "Paper",
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "PRESENT",
+                  "MISSING",
+                  "UNREADABLE"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "documentId": {
+                "anyOf": [
+                  {
+                    "pattern": "^doc-[0-9a-f]{8}$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Required when PRESENT: the paper that is it.",
+                "title": "Documentid"
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "maxLength": 300,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Note"
+              }
+            },
+            "required": [
+              "paper",
+              "status"
+            ],
+            "title": "ChecklistInput",
+            "type": "object"
+          },
+          "FigureInput": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "description": "A short name, letters, digits and underscores, for example `turnover_2025`.",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+                "title": "Name",
+                "type": "string"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "description": "The number as printed on the paper.",
+                "title": "Value"
+              },
+              "unit": {
+                "description": "For example `USD`, `percent` or `count`.",
+                "maxLength": 20,
+                "minLength": 1,
+                "title": "Unit",
+                "type": "string"
+              },
+              "documentId": {
+                "description": "The paper it was read from: its `id` from get_application.",
+                "pattern": "^doc-[0-9a-f]{8}$",
+                "title": "Documentid",
+                "type": "string"
+              },
+              "page": {
+                "description": "The page of that paper, from its `## Page N` heading.",
+                "maximum": 10000,
+                "minimum": 1,
+                "title": "Page",
+                "type": "integer"
+              },
+              "confidence": {
+                "description": "How sure the reading is.",
+                "enum": [
+                  "HIGH",
+                  "MEDIUM",
+                  "LOW"
+                ],
+                "title": "Confidence",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "value",
+              "unit",
+              "documentId",
+              "page",
+              "confidence"
+            ],
+            "title": "FigureInput",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "figures": {
+            "items": {
+              "$ref": "#/$defs/FigureInput"
+            },
+            "maxItems": 50,
+            "title": "Figures",
+            "type": "array"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/$defs/ChecklistInput"
+            },
+            "maxItems": 10,
+            "title": "Checklist",
+            "type": "array"
+          }
+        },
+        "required": [
+          "figures",
+          "checklist"
+        ],
+        "title": "save_extracted_figuresArguments",
+        "type": "object",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "description": "PAPERS_COMPLETE when every required paper is present, else WAITING_FOR_OWNER.",
+            "title": "Status",
+            "type": "string"
+          },
+          "figuresSaved": {
+            "description": "How many figures this call saved.",
+            "title": "Figuressaved",
+            "type": "integer"
+          },
+          "papersWaitingFor": {
+            "description": "Required papers still missing, unreadable or unchecked; empty when complete.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Paperswaitingfor",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "figuresSaved",
+          "papersWaitingFor"
+        ],
+        "title": "FiguresSaved",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
       "name": "get_business",
       "title": "Get the applicant business",
       "description": "Read the customer record of the business behind this loan application.\n\n        Takes no arguments: the business is the one that made this application.\n\n        Returns the business's `name`, `customerSince` (YYYY-MM-DD) and\n        `watchListMatch`, whether the bank's screening matched it to a watch\n        list. It returns no account history; the affordability assessment\n        works from that itself.\n\n        Read-only and safe to repeat. Works only on an application that has\n        all its papers and has not yet been recommended.\n        ",
@@ -343,6 +530,302 @@
       },
       "annotations": {
         "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "assess_affordability",
+      "title": "Assess affordability",
+      "description": "Work out whether the business can afford the loan applied for, using the bank's calculator.\n\n        Takes no arguments: the application and its business are the ones\n        this call belongs to. The server screens the business, reads its\n        account history, works out the monthly cash it has left (one-off\n        items set aside) and runs the bank's calculator on the amount and\n        term applied for. You cannot supply or change any number.\n\n        Returns `monthlyCash` (can be negative), `monthsCovered`,\n        `oneOffExcluded`, `largestSource`, `feeCount`, `monthlyRepayment`,\n        `rate`, `cashCover` and `verdict` (COMFORTABLE, TIGHT or\n        NOT_AFFORDABLE). If screening matches the business, the application\n        is referred to a person and the result says to stop: do not carry on.\n\n        Moves the application on to analysis the first time it succeeds.\n        Safe to repeat. Works only on an application that has all its papers\n        and has not yet been recommended.\n        ",
+      "inputSchema": {
+        "properties": {},
+        "title": "assess_affordabilityArguments",
+        "type": "object",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$defs": {
+          "LargestSource": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "description": "The customer or payer that paid the most.",
+                "title": "Name",
+                "type": "string"
+              },
+              "percentOfSales": {
+                "title": "Percentofsales",
+                "type": "number"
+              }
+            },
+            "required": [
+              "name",
+              "percentOfSales"
+            ],
+            "title": "LargestSource",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "description": "ASSESSED, or REFERRED_TO_PERSON when the business must be handled by a person.",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "monthlyCash": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cash left each month, one-off items set aside; can be negative. Null when referred.",
+            "title": "Monthlycash"
+          },
+          "monthsCovered": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthscovered"
+          },
+          "oneOffExcluded": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total of one-off items set aside.",
+            "title": "Oneoffexcluded"
+          },
+          "largestSource": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/LargestSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feeCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many bank fees appear in the history.",
+            "title": "Feecount"
+          },
+          "monthlyRepayment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthlyrepayment"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Annual rate used, as a fraction: 0.085 is 8.5%.",
+            "title": "Rate"
+          },
+          "cashCover": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Monthly cash divided by the repayment.",
+            "title": "Cashcover"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "COMFORTABLE, TIGHT or NOT_AFFORDABLE.",
+            "title": "Verdict"
+          },
+          "reasonCodes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoncodes"
+          }
+        },
+        "required": [
+          "outcome",
+          "message",
+          "monthlyCash",
+          "monthsCovered",
+          "oneOffExcluded",
+          "largestSource",
+          "feeCount",
+          "monthlyRepayment",
+          "rate",
+          "cashCover",
+          "verdict",
+          "reasonCodes"
+        ],
+        "title": "AffordabilityResult",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "save_recommendation",
+      "title": "Save the recommendation",
+      "description": "Save your recommendation on this loan application for the credit officer.\n\n        Takes `suggestion` (APPROVE or DECLINE), a plain-language `summary`,\n        `reasons` (each: `point` and the `evidence` it rests on) and optional\n        `conditions`. The application is the one this call belongs to. The\n        server screens the business again and recalculates affordability\n        itself, and stores its own numbers with your words; it refuses an\n        APPROVE when the calculator says NOT_AFFORDABLE. This only records a\n        suggestion: a person decides.\n\n        Returns `status`, `suggestion`, the calculated `verdict` and\n        `cashCover`. Moves the application to the credit officer's queue.\n        Works only on an application that has been assessed. Saving the same\n        thing twice is safe; saving something different once it is saved is\n        refused.\n        ",
+      "inputSchema": {
+        "$defs": {
+          "ReasonInput": {
+            "additionalProperties": false,
+            "properties": {
+              "point": {
+                "description": "One reason for the suggestion.",
+                "maxLength": 300,
+                "minLength": 1,
+                "title": "Point",
+                "type": "string"
+              },
+              "evidence": {
+                "description": "What it rests on: a figure and its paper, or the assessment.",
+                "maxLength": 500,
+                "title": "Evidence",
+                "type": "string"
+              }
+            },
+            "required": [
+              "point",
+              "evidence"
+            ],
+            "title": "ReasonInput",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "suggestion": {
+            "enum": [
+              "APPROVE",
+              "DECLINE"
+            ],
+            "title": "Suggestion",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/$defs/ReasonInput"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Reasons",
+            "type": "array"
+          },
+          "conditions": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Conditions",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suggestion",
+          "summary",
+          "reasons"
+        ],
+        "title": "save_recommendationArguments",
+        "type": "object",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "description": "READY_FOR_DECISION once saved.",
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestion": {
+            "title": "Suggestion",
+            "type": "string"
+          },
+          "verdict": {
+            "description": "The affordability verdict the server calculated.",
+            "title": "Verdict",
+            "type": "string"
+          },
+          "cashCover": {
+            "title": "Cashcover",
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "suggestion",
+          "verdict",
+          "cashCover"
+        ],
+        "title": "RecommendationSaved",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true
       }

@@ -19,6 +19,7 @@ def _build() -> MCPServer:
     settings = SimpleNamespace(runtime=SimpleNamespace(
         application_claim="application_id", cache_entries=4, conversion_slots=1,
         max_document_bytes=1000, max_pages=3, max_characters=1000,
+        required_papers=["annual_accounts", "tax_return", "bank_statements"],
     ))
     mcp = MCPServer(name="test")
     for register in REGISTRATIONS.values():

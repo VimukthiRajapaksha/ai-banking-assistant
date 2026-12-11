@@ -31,6 +31,10 @@ class ToolRule:
     mcp_scope: str
     allowed: frozenset[str] | None = None
     result_status: str | None = None
+    #: A status in which a repeat of the same request is answered from what is
+    #: stored (never a different request). Kept apart from `result_status`:
+    #: assess_affordability may run again in ANALYSIS and must still do its work.
+    retry_status: str | None = None
     #: Whether the tool changes the application; such a tool holds the
     #: application's lock across its read, check and write.
     writes: bool = False
@@ -46,6 +50,7 @@ CATALOG: dict[str, ToolRule] = {
         mcp_scope="apex:mcp:figures:write",
         allowed=frozenset({SUBMITTED, WAITING_FOR_OWNER}),
         result_status=PAPERS_COMPLETE,
+        retry_status=PAPERS_COMPLETE,
         writes=True,
     ),
     GET_BUSINESS: ToolRule(
@@ -56,12 +61,15 @@ CATALOG: dict[str, ToolRule] = {
         mcp_scope="apex:mcp:assessment:run",
         allowed=frozenset({PAPERS_COMPLETE, ANALYSIS}),
         result_status=ANALYSIS,
+        # Referred to a person: a repeat call gets the same "stop" answer.
+        retry_status=MANUAL_WORK,
         writes=True,
     ),
     SAVE_RECOMMENDATION: ToolRule(
         mcp_scope="apex:mcp:recommendation:write",
         allowed=frozenset({ANALYSIS}),
         result_status=READY_FOR_DECISION,
+        retry_status=READY_FOR_DECISION,
         writes=True,
     ),
 }

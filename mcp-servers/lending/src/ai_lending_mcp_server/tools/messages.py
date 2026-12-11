@@ -23,3 +23,16 @@ def loan_api_failure(action: str, exc: LoanApiError) -> str:
     if exc.status in (401, 403):
         return f"The loan system refused to {action}. This is a setup problem, not something to retry."
     return f"The loan system could not {action} right now. Nothing was changed; you may try again once."
+
+
+REFERRED = (
+    "This application has been referred to a person and is not for further automated work. "
+    "Stop here: do not save a recommendation or try another route."
+)
+
+NO_HISTORY = "The business has no account history to assess, so nothing was calculated or changed."
+
+ALREADY_SAVED = (
+    "This was already saved at this step, and what you sent is different. Changes are not accepted now. "
+    "Nothing was changed."
+)

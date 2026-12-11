@@ -8,7 +8,7 @@ from functools import cache, lru_cache
 
 import httpx
 from opentelemetry.instrumentation.utils import suppress_http_instrumentation
-from pydantic import AnyHttpUrl, SecretStr
+from pydantic import AnyHttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _ENV_FILES = {
@@ -59,6 +59,14 @@ class OutboundOAuthSettings(BaseSettings):
     audience: str
     #: Space-separated scopes, never including apex:bank:loans:decide.
     scope: str
+
+    @field_validator("scope")
+    @classmethod
+    def _never_decide(cls, value: str) -> str:
+        """This server records suggestions; only a person decides. Refuse to start with the decide scope."""
+        if "apex:bank:loans:decide" in value.split():
+            raise ValueError("apex:bank:loans:decide must never be requested by the lending MCP server")
+        return value
 
     @property
     def token_endpoint(self) -> str:
