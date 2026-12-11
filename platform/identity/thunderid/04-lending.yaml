@@ -1,0 +1,195 @@
+# Apex SME lending -- hosted ThunderID bundle. A separate project from the
+# customer assistant (01-03): its own OU, resource server, agent type and the
+# lending MCP server's client. Import with apex-thunderid.env. Order: README.md.
+#
+# APEX_LENDING_IAM_PROJECT_ID is the id of the project `apex-sme-lending-agent`
+# (GET /_api/iam/projects). The lending MCP server's secret is
+# APEX_LENDING_MCP_CLIENT_SECRET.
+---
+resource_type: organization_unit
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+handle: apex-lending
+name: Apex Lending
+description: Applications and agents of Apex Bank's SME lending
+---
+# The Document agent's and the Credit agent's type. Same schema as `apex-agent`
+# in 01-foundation.yaml; its own handle, because an agent must be in its type's
+# OU or below it (AGT-1053).
+resource_type: agent_type
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: "93ad4ccb-d36a-4f42-b081-ca3f17d2296d"
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+handle: apex-lending-agent
+displayName: Apex Lending Agent
+systemAttributes:
+  display: name
+schema:
+  name:
+    type: string
+    displayName: Name
+    required: true
+    unique: true
+  modelProvider:
+    type: string
+    displayName: Model Provider
+    required: false
+    enum: [openai, anthropic, gemini, mistral, custom]
+  model:
+    type: string
+    displayName: Model
+    required: false
+  function:
+    type: string
+    displayName: Function
+    required: false
+---
+# Every permission the lending use case needs. Its identifier is
+# `urn:apex:lending`: `urn:apex` already belongs to the retail resource server
+# (RES-1013). The bank API's loan, business, credit and reset operations take
+# this audience; its retail operations take `urn:apex`. A token carries the
+# scopes of one resource server only. Parents are full paths, as in
+# 01-foundation.yaml.
+#
+# apex:bank:*   the loan system behind the bank API (backends/bank-backend).
+# apex:mcp:*    one scope per lending MCP tool, enforced by the MCP proxy's
+#               `mcp-authz` rules (see mcp-servers/lending).
+resource_type: resource_server
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: apex-lending-resource-server
+name: Apex Lending API
+description: Permissions of the loan system and of the lending MCP tools
+identifier: "urn:apex:lending"
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+delimiter: ":"
+resources:
+  - { name: Apex, handle: apex, description: "Top-level namespace for Apex permissions" }
+
+  # --- The loan system behind the bank API ------------------------------
+  - { name: Bank, handle: bank, parent: "apex", description: "Bank resource APIs" }
+  - name: Loans
+    handle: loans
+    parent: "apex:bank"
+    description: "SME loan applications"
+    actions:
+      - { name: Create, handle: create, description: "Create a loan application" }
+      - { name: Read, handle: read, description: "Read loan applications and their papers" }
+      - { name: Update, handle: update, description: "Save figures, checklist and recommendation on an application" }
+      - { name: Decide, handle: decide, description: "Approve or decline an application (a person only)" }
+  - name: Business
+    handle: business
+    parent: "apex:bank"
+    description: "The business behind an application"
+    actions:
+      - { name: Read, handle: read, description: "Read the business record" }
+  - name: Business Transactions
+    handle: transactions
+    parent: "apex:bank:business"
+    description: "The business's account history"
+    actions:
+      - { name: Read, handle: read, description: "Read the business's transactions" }
+  - name: Credit
+    handle: credit
+    parent: "apex:bank"
+    description: "Credit calculator"
+    actions:
+      - { name: Assess, handle: assess, description: "Run the affordability calculation" }
+  - name: Data
+    handle: data
+    parent: "apex:bank"
+    description: "Demo data"
+    actions:
+      - { name: Reset, handle: reset, description: "Reset the demo data" }
+
+  # --- The lending MCP tool surface ---------------------------------------
+  - { name: MCP, handle: mcp, parent: "apex", description: "MCP tool surface" }
+  - name: Applications
+    handle: applications
+    parent: "apex:mcp"
+    description: "Loan applications through the lending tools"
+    actions:
+      - { name: Read, handle: read, description: "Read the application" }
+  - name: Documents
+    handle: documents
+    parent: "apex:mcp"
+    description: "Papers attached to an application"
+    actions:
+      - { name: Read, handle: read, description: "Read a paper as text" }
+  - name: Figures
+    handle: figures
+    parent: "apex:mcp"
+    description: "Figures read from the papers"
+    actions:
+      - { name: Write, handle: write, description: "Save extracted figures and the papers checklist" }
+  - name: Business
+    handle: business
+    parent: "apex:mcp"
+    description: "The business behind an application"
+    actions:
+      - { name: Read, handle: read, description: "Read the business record" }
+  - name: Assessment
+    handle: assessment
+    parent: "apex:mcp"
+    description: "Affordability assessment"
+    actions:
+      - { name: Run, handle: run, description: "Run the affordability assessment" }
+  - name: Recommendation
+    handle: recommendation
+    parent: "apex:mcp"
+    description: "The Credit agent's recommendation"
+    actions:
+      - { name: Write, handle: write, description: "Save a recommendation for the credit officer" }
+---
+# The lending MCP server's own client. It calls the loan system as itself
+# (client credentials), not with the agent's token: no token exchange. It never
+# holds apex:bank:loans:decide or apex:bank:loans:create.
+resource_type: application
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: apex-lending-mcp-client
+type: custom
+template: custom
+name: Apex Lending MCP Server
+description: Lending tools for the document and credit agents; reads and updates loan applications
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+inboundAuthConfig:
+  - type: oauth2
+    config:
+      clientId: apex-lending-mcp-client
+      clientSecret: "{{.APEX_LENDING_MCP_CLIENT_SECRET}}"
+      grantTypes: ["client_credentials"]
+      tokenEndpointAuthMethod: "client_secret_basic"
+      publicClient: false
+      scopes:
+        - openid
+        - "apex:bank:loans:read"
+        - "apex:bank:loans:update"
+        - "apex:bank:business:read"
+        - "apex:bank:business:transactions:read"
+        - "apex:bank:credit:assess"
+      token:
+        accessToken:
+          clientConfig:
+            validityPeriod: 3600
+            attributes: ["ouId", "ouHandle"]
+---
+# A client's scopes are granted by a role, not by the application's `scopes`
+# list: the token endpoint keeps a requested scope only if the resource server
+# defines it AND a role grants it to the app (the same as `apex-role-mcp`).
+# Without this role the token has the right `aud` and no `scope` claim.
+resource_type: role
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: apex-lending-role-mcp
+name: Apex Lending MCP Client
+description: Loan system access for the lending MCP server (never decide or create)
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+permissions:
+  - resourceServerId: apex-lending-resource-server
+    permissions:
+      - "apex:bank:loans:read"
+      - "apex:bank:loans:update"
+      - "apex:bank:business:read"
+      - "apex:bank:business:transactions:read"
+      - "apex:bank:credit:assess"
+assignments:
+  - id: apex-lending-mcp-client
+    type: app

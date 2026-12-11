@@ -17,6 +17,7 @@ project the resources belong to (`GET /_api/iam/projects`).
 | 2 | Applications and the agent | Import `02-applications.yaml` |
 | 3 | The customer and the roles | Import `03-users-and-roles.yaml` |
 | 4 | Push to the Data Plane | Capture a configuration version and apply it to the environment |
+| 5 | SME lending: OU, agent type, resource server, the lending MCP server's client | Import `04-lending.yaml` into the separate `apex-sme-lending-agent` project (`APEX_LENDING_IAM_PROJECT_ID`), then apply that project to the environment as in step 4 |
 
 Re-importing a file is safe: import updates resources that already exist.
 
