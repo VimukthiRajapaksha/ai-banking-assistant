@@ -13,7 +13,7 @@ from ai_lending_mcp_server.settings import Settings
 from ai_lending_mcp_server.state import ApplicationLocks
 from ai_lending_mcp_server.tools import guard, messages
 from ai_lending_mcp_server.tools.catalog import PAPERS_COMPLETE, SAVE_EXTRACTED_FIGURES
-from ai_lending_mcp_server.tools.inputs import MAX_FIGURES_STORED, Checklist, Figures
+from ai_lending_mcp_server.tools.inputs import MAX_FIGURES_STORED, ApplicationId, Checklist, Figures
 from ai_lending_mcp_server.tools.results import FiguresSaved
 
 
@@ -28,13 +28,15 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
         title="Save figures read from the papers",
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=True),
     )
-    async def save_extracted_figures(ctx: Context, figures: Figures, checklist: Checklist) -> FiguresSaved:
+    async def save_extracted_figures(
+        ctx: Context, application_id: ApplicationId, figures: Figures, checklist: Checklist
+    ) -> FiguresSaved:
         """Save the figures read from this application's papers, and which required papers are present.
 
-        Takes `figures` (each: `name`, `value`, `unit`, `documentId`, `page`,
-        `confidence`) and `checklist` (each: `paper`, `status` PRESENT, MISSING
-        or UNREADABLE, `documentId` when PRESENT, optional `note`). The
-        application is the one this call belongs to. A `documentId` must be a
+        Takes `application_id`, `figures` (each: `name`, `value`, `unit`,
+        `documentId`, `page`, `confidence`) and `checklist` (each: `paper`,
+        `status` PRESENT, MISSING or UNREADABLE, `documentId` when PRESENT,
+        optional `note`). A `documentId` must be a
         paper's `id` from get_application, and `page` the N of the `## Page N`
         heading the figure was read under.
 
@@ -52,7 +54,8 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
         """
         required_papers = required
         async with guard.guarded(
-            ctx, SAVE_EXTRACTED_FIGURES, claim=settings.runtime.application_claim, locks=locks,
+            ctx, SAVE_EXTRACTED_FIGURES, application_id=application_id, claim=settings.runtime.application_claim,
+            require_claim=settings.runtime.require_application_claim, locks=locks,
             fetch=lambda application_id: fetch_application(client, application_id),
         ) as cleared:
             app = cleared.application

@@ -20,7 +20,7 @@ from ai_lending_mcp_server.state import ApplicationLocks
 from ai_lending_mcp_server.tools import guard, messages
 from ai_lending_mcp_server.tools.affordability import WATCH_LIST_NOTE
 from ai_lending_mcp_server.tools.catalog import SAVE_RECOMMENDATION
-from ai_lending_mcp_server.tools.inputs import Reasons
+from ai_lending_mcp_server.tools.inputs import ApplicationId, Reasons
 from ai_lending_mcp_server.tools.results import RecommendationSaved
 
 
@@ -31,6 +31,7 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
     )
     async def save_recommendation(
         ctx: Context,
+        application_id: ApplicationId,
         suggestion: Literal["APPROVE", "DECLINE"],
         summary: Annotated[str, Field(min_length=1, max_length=2000)],
         reasons: Reasons,
@@ -38,10 +39,9 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
     ) -> RecommendationSaved:
         """Save your recommendation on this loan application for the credit officer.
 
-        Takes `suggestion` (APPROVE or DECLINE), a plain-language `summary`,
-        `reasons` (each: `point` and the `evidence` it rests on) and optional
-        `conditions`. The application is the one this call belongs to. The
-        server screens the business again and recalculates affordability
+        Takes `application_id`, `suggestion` (APPROVE or DECLINE), a
+        plain-language `summary`, `reasons` (each: `point` and the `evidence`
+        it rests on) and optional `conditions`. The server screens the business again and recalculates affordability
         itself, and stores its own numbers with your words; it refuses an
         APPROVE when the calculator says NOT_AFFORDABLE. This only records a
         suggestion: a person decides.
@@ -53,7 +53,8 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
         refused.
         """
         async with guard.guarded(
-            ctx, SAVE_RECOMMENDATION, claim=settings.runtime.application_claim, locks=locks,
+            ctx, SAVE_RECOMMENDATION, application_id=application_id, claim=settings.runtime.application_claim,
+            require_claim=settings.runtime.require_application_claim, locks=locks,
             fetch=lambda application_id: fetch_application(client, application_id),
         ) as cleared:
             app = cleared.application

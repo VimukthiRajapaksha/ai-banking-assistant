@@ -9,11 +9,11 @@ See [ADR 0020](../../docs/decisions/0020-lending-mcp-server.md) and
 
 ## How it behaves
 
-- **The application pass.** The agent's token carries an `application_id` claim.
-  The server reads it from the forwarded `Authorization` header and does **not**
-  verify the signature: the gateway's MCP proxy has already validated the token.
-  Keep this server reachable through the gateways only. No tool takes an
-  application id, a business id or a status.
+- **The application.** Every tool takes `application_id`, the loan application to
+  work on. If the agent's token also carries an `application_id` claim, it must
+  equal the argument (an optional binding; the claim is read, not verified, because
+  the gateway's MCP proxy has already validated the token). Keep this server
+  reachable through the gateways only. No tool takes a business id or a status.
 - **Its own token.** It calls the loan system with its own client-credentials
   token (`resource` = `urn:apex:lending`), never the agent's, and never with
   `apex:bank:loans:decide`.

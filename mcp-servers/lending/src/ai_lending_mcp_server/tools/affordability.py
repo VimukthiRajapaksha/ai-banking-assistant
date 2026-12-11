@@ -16,6 +16,7 @@ from ai_lending_mcp_server.settings import Settings
 from ai_lending_mcp_server.state import ApplicationLocks
 from ai_lending_mcp_server.tools import guard, messages
 from ai_lending_mcp_server.tools.catalog import ASSESS_AFFORDABILITY, PAPERS_COMPLETE
+from ai_lending_mcp_server.tools.inputs import ApplicationId
 from ai_lending_mcp_server.tools.results import AffordabilityResult, LargestSource
 
 WATCH_LIST_NOTE = "Referred to a person: the business matched the bank's screening."
@@ -34,11 +35,11 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
         title="Assess affordability",
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=True),
     )
-    async def assess_affordability(ctx: Context) -> AffordabilityResult:
+    async def assess_affordability(ctx: Context, application_id: ApplicationId) -> AffordabilityResult:
         """Work out whether the business can afford the loan applied for, using the bank's calculator.
 
-        Takes no arguments: the application and its business are the ones
-        this call belongs to. The server screens the business, reads its
+        Takes `application_id`; the business is the one that made that
+        application. The server screens the business, reads its
         account history, works out the monthly cash it has left (one-off
         items set aside) and runs the bank's calculator on the amount and
         term applied for. You cannot supply or change any number.
@@ -54,7 +55,8 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
         and has not yet been recommended.
         """
         async with guard.guarded(
-            ctx, ASSESS_AFFORDABILITY, claim=settings.runtime.application_claim, locks=locks,
+            ctx, ASSESS_AFFORDABILITY, application_id=application_id, claim=settings.runtime.application_claim,
+            require_claim=settings.runtime.require_application_claim, locks=locks,
             fetch=lambda application_id: fetch_application(client, application_id),
         ) as cleared:
             if cleared.already_done:  # already referred to a person

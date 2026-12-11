@@ -7,7 +7,7 @@
 #   LENDING_MCP_OUTBOUND_OAUTH__CLIENT_SECRET  apex-lending-mcp-client's secret (APEX_LENDING_MCP_CLIENT_SECRET)
 # Values set in the console override the ones below, and need only a redeploy.
 #
-# This server verifies no token and trusts the `application_id` claim of the
+# This server verifies no token and reads an optional `application_id` claim of the
 # forwarded one, so it must be reached through the gateways only: the API
 # Platform route in front of it, then the Agent Manager MCP proxy.
 apiVersion: openchoreo.dev/v1alpha1

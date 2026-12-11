@@ -43,6 +43,14 @@ class ReasonInput(_Input):
     evidence: str = Field(max_length=500, description="What it rests on: a figure and its paper, or the assessment.")
 
 
+#: The loan application a call works on. It is the LOAN application's id (not an OAuth client id).
+ApplicationId = Annotated[
+    str,
+    Field(
+        pattern=r"^app-[0-9a-f]{8}$",
+        description="The loan application to work on: its id, as given in your task (it looks like app-1a2b3c4d).",
+    ),
+]
 Figures = Annotated[list[FigureInput], Field(max_length=MAX_FIGURES_PER_CALL)]
 Checklist = Annotated[list[ChecklistInput], Field(max_length=MAX_CHECKLIST_PER_CALL)]
 Reasons = Annotated[list[ReasonInput], Field(min_length=1, max_length=10)]

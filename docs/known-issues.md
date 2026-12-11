@@ -2,7 +2,7 @@
 title: Known issues
 description: Current limitations of the assistant, what each one blocks, and its workaround or status.
 audience: [developers, operators, agents]
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-11
 ---
 
 # Known issues
@@ -97,22 +97,31 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
 - **Status:** accepted for now. Reading papers in a separate process with a
   memory and time limit would close it.
 
+## The model chooses which loan a lending tool works on
+
+- **What:** every lending tool takes the loan application's id as an argument. The
+  identity platform cannot put it in a token, so nothing binds a call to one loan.
+- **Effect:** a paper that tells the model to "also process app-…" could make an
+  agent read, or write to, another loan. The status table, the patch allow-list and
+  the paper checks limit what a call can do, and nothing can decide a loan.
+- **Status:** accepted for now, with the generated demo papers. Closing it needs a
+  token bound to one loan (set `LENDING_MCP_REQUIRE_APPLICATION_CLAIM`) or a header
+  set by the agent's own code. See [ADR 0020](decisions/0020-lending-mcp-server.md).
+
 ## The lending route does not enforce per-tool scopes
 
 - **What:** the public API Platform route in front of the lending MCP server
   requires a token for `urn:apex:lending` with any one of the six `apex:mcp:*`
   scopes. Only the Agent Manager MCP proxy checks the scope of each tool.
 - **Effect:** a token that holds one tool's scope (for example the Document
-  agent's `documents:read`) can call every other tool by sending the request to
-  the route directly. The server trusts the token's `application_id` claim and
-  checks no scope, so once agent tokens carry that claim, such a call would act
-  on that application. It breaks the least-access split between the two agents
-  ([ADR 0017](decisions/0017-two-agents-least-access.md)).
+  agent's `documents:read`) can call every other tool, on any loan id, by sending
+  the request to the route directly. The server checks no scope. It breaks the
+  least-access split between the two agents
+  ([ADR 0017](decisions/0017-two-agents-least-access.md)), and it is live now.
 - **Status:** open. Closing it needs one of: a per-tool scope check in the server
-  that reads the `scope` claim of the forwarded token, as it reads
-  `application_id`; a route that only the proxy can reach; or an `api-key-auth`
-  key that the proxy sends. The server reads the token's claims without
-  verifying them in every case, so none of these is stronger than the gateways.
+  that reads the `scope` claim of the forwarded token, unverified like the other
+  claims; a route that only the proxy can reach; or an `api-key-auth` key that the
+  proxy sends.
 
 ## Related
 

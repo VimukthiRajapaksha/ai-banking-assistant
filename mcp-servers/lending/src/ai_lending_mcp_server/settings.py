@@ -99,10 +99,14 @@ class RuntimeSettings(BaseSettings):
     #: Host headers this server answers to (the SDK's DNS-rebinding check).
     #: List every name a caller reaches it by, including the gateway's host.
     allowed_hosts: list[str] = ["localhost:*", "127.0.0.1:*", "[::1]:*"]
-    #: The claim of the forwarded token that names the application. It is read
+    #: The claim of the forwarded token that may bind it to one application (the OPTIONAL
+    #: binding): if present it must equal the call's `application_id`. It is read
     #: WITHOUT verifying the signature: the MCP proxy has already validated the
     #: token, and this server must be reachable through the gateways only.
     application_claim: str = "application_id"
+    #: Refuse a call whose token has no such claim. Off while the identity platform
+    #: cannot issue it; turn it on once it does, or a missing claim stays a downgrade.
+    require_application_claim: bool = False
     #: The papers every application needs, by name.
     required_papers: list[str] = ["annual_accounts", "tax_return", "bank_statements"]
     #: get_document limits.

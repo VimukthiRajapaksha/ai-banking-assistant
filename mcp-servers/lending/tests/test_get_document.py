@@ -36,7 +36,7 @@ class FakeClient:
 
 def _tool(client):
     settings = SimpleNamespace(runtime=SimpleNamespace(
-        application_claim="application_id", cache_entries=4, conversion_slots=1,
+        application_claim="application_id", require_application_claim=False, cache_entries=4, conversion_slots=1,
         max_document_bytes=5_000_000, max_pages=30, max_characters=60_000,
     ))
     mcp = MCPServer(name="t")
@@ -44,9 +44,9 @@ def _tool(client):
     return mcp._tool_manager.get_tool("get_document").fn
 
 
-def _call(fn, document_id, headers=None):
+def _call(fn, document_id, headers=None, application_id=APP):
     ctx = SimpleNamespace(headers=bearer({"application_id": APP}) if headers is None else headers)
-    return asyncio.run(fn(ctx, document_id))
+    return asyncio.run(fn(ctx, application_id, document_id))
 
 
 GOOD = pdfs.table_pdf([["Item", "Amount"], ["Revenue", "100"]])
@@ -84,11 +84,24 @@ def test_allowed_while_papers_are_being_read(status):
     assert out.pages == 1
 
 
-def test_no_pass_no_read():
+@pytest.mark.parametrize("bad", ["", "app-1a2b3c4", "../x", "app-1a2b3c4d/../../businesses/b"])
+def test_an_invalid_application_id_reads_nothing(bad):
     client = FakeClient(files={"doc-aaaaaaaa": GOOD})
     with pytest.raises(ToolError):
-        _call(_tool(client), "doc-aaaaaaaa", headers={})
+        _call(_tool(client), "doc-aaaaaaaa", application_id=bad)
     assert client.paths == []
+
+
+def test_a_token_bound_to_another_application_reads_nothing():
+    client = FakeClient(files={"doc-aaaaaaaa": GOOD})
+    with pytest.raises(ToolError) as err:
+        _call(_tool(client), "doc-aaaaaaaa", headers=bearer({"application_id": "app-ffffffff"}))
+    assert "different application" in str(err.value) and client.paths == []
+
+
+def test_an_unbound_call_is_allowed_by_default():
+    client = FakeClient(files={"doc-aaaaaaaa": GOOD})
+    assert _call(_tool(client), "doc-aaaaaaaa", headers={}).pages == 1
 
 
 def test_a_second_call_for_the_same_file_does_not_convert_again(monkeypatch):

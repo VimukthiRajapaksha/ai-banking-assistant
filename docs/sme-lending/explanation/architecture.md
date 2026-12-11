@@ -68,7 +68,7 @@ flowchart LR
 | Lending web app | Owner side: apply, upload, consent, status, offer. Credit officer side: queue, review, decide | Developer Platform | Built (adapted from the reference portal) |
 | Document agent | Reads the uploaded papers, pulls out figures with page references, flags missing or unclear items | Agent Platform | Built |
 | Credit agent | Compares figures with bank activity, finds patterns, asks the credit calculator for numbers, writes a recommendation with evidence | Agent Platform | Built |
-| Lending MCP server | The only way agents reach bank data and the credit calculator. Checks each agent's one-application pass and the owner's consent | Integration Platform | Built |
+| Lending MCP server | The only way agents reach bank data and the credit calculator. Works on the one application named in each call, reads the owner's consent record from it, and sets its status | Integration Platform | Built |
 | Event bridge | Hears status changes from the loan system and starts the right agent | Integration Platform | Built (small integration flows) |
 | API Platform gateway | Checks who is calling and whether they are allowed, in front of every API | API Platform | Configured |
 | Identity Platform | Logins, agent identities, consent | Identity Platform | Configured |
@@ -117,7 +117,7 @@ The loan system is the single record of every application and its status. The we
 | Control | How it works |
 |---|---|
 | Agent identity | Each agent has its own identity on the Identity Platform, separate from any person |
-| One-application pass | Each task carries a pass that works for one application only. The MCP server refuses any other application and raises an alert |
+| One application per call | Each tool call names one application, and the status rules limit what a call can do to it. The model chooses the application, an accepted risk ([ADR 0020](../../decisions/0020-lending-mcp-server.md)) |
 | Least access | The Document agent cannot read transactions. The Credit agent cannot contact the owner. Neither can approve, decline or pay |
 | Consent | The MCP server checks the owner's consent before handing over accounting or transaction data |
 | Numbers from the calculator | Every figure in the recommendation comes from the credit calculator, with its inputs shown |

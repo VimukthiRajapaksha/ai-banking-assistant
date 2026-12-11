@@ -1,4 +1,4 @@
-"""Reading a loan application. The id always comes from the application pass."""
+"""Reading a loan application. The id is the call's validated `application_id` argument."""
 
 from __future__ import annotations
 

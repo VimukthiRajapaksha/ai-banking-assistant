@@ -31,7 +31,7 @@ def today(monkeypatch):
 
 def tools(api):
     settings = SimpleNamespace(runtime=SimpleNamespace(
-        application_claim="application_id", required_papers=REQUIRED, cache_entries=4, conversion_slots=1,
+        application_claim="application_id", require_application_claim=False, required_papers=REQUIRED, cache_entries=4, conversion_slots=1,
         max_document_bytes=1000, max_pages=3, max_characters=1000))
     mcp = MCPServer(name="t")
     locks = ApplicationLocks()
@@ -42,6 +42,7 @@ def tools(api):
 
 def call(fn, **kwargs):
     ctx = SimpleNamespace(headers=bearer({"application_id": APP}))
+    kwargs.setdefault("application_id", APP)
     return asyncio.run(fn(ctx, **kwargs))
 
 
@@ -283,12 +284,12 @@ def test_the_same_recommendation_twice_succeeds_and_a_different_one_is_refused()
 
 def test_the_recommendation_input_has_no_number_to_set():
     props = set(tools_schema("save_recommendation"))
-    assert props == {"suggestion", "summary", "reasons", "conditions"}
+    assert props == {"application_id", "suggestion", "summary", "reasons", "conditions"}
 
 
 def tools_schema(name):
     mcp = MCPServer(name="t")
-    settings = SimpleNamespace(runtime=SimpleNamespace(application_claim="application_id", required_papers=REQUIRED,
+    settings = SimpleNamespace(runtime=SimpleNamespace(application_claim="application_id", require_application_claim=False, required_papers=REQUIRED,
                                cache_entries=4, conversion_slots=1, max_document_bytes=1, max_pages=1, max_characters=1))
     for register in REGISTRATIONS.values():
         register(mcp, settings=settings, client=None, locks=None)

@@ -1,13 +1,13 @@
 ---
-title: "0020: The lending MCP server reads a pass, calls with its own token, and sets the status"
-description: A separate MCP server gives the Document and Credit agents six tools for one application each, with no token checks of its own, its own client credentials, and its own identity project.
+title: "0020: The lending MCP server takes the application id as an argument, calls with its own token, and sets the status"
+description: A separate MCP server gives the Document and Credit agents six tools that take the loan application id as an argument, with no token checks of its own, its own client credentials, and its own identity project.
 status: accepted
 date: 2026-12-11
 audience: [developers, agents]
 last_reviewed: 2026-12-11
 ---
 
-# 0020: The lending MCP server reads a pass, calls with its own token, and sets the status
+# 0020: The lending MCP server takes the application id as an argument, calls with its own token, and sets the status
 
 Builds on [0005](0005-tools-defined-by-mcp-server.md), [0006](0006-mcp-through-proxy.md),
 [0011](0011-tool-design-conventions.md), [0017](0017-two-agents-least-access.md) and
@@ -35,14 +35,23 @@ keep every affordability number out of the model's hands.
 Option 3: `mcp-servers/lending`, six tools (see
 [Lending MCP tools](../sme-lending/reference/lending-mcp-tools.md)).
 
-- **One application per call, named by a pass.** No tool takes an application
-  id, a business id or a status. The id is the `application_id` claim of the
-  agent's token, which the MCP proxy forwards. The server **reads the claim
-  without verifying the signature**: the proxy has already validated the token.
-  That is sound only while the server is reachable through the gateways alone.
-  The claim is checked against the backend's id format before it is used in a
-  path. How the pass is issued is still open (0017, overview question Q7); this
-  server only reads it.
+- **One application per call, named by an argument.** Every tool takes
+  `application_id`, the **loan** application's id (it looks like `app-1a2b3c4d`; it
+  has nothing to do with an OAuth client id). No tool takes a business id or a
+  status: the business is read from the application, and the tools set the status.
+  The id is checked against the backend's id format before it is used in a path.
+  This reverses the first version of this decision, which named the application by
+  an `application_id` claim in the agent's token. The identity platform cannot issue
+  that claim (overview question Q7, see ADR 0017), so every tool refused every call.
+- **An optional binding to the token.** If the forwarded token does carry an
+  `application_id` claim, it must equal the argument, so a model cannot name a
+  different loan than the one the token is bound to. A missing claim is allowed
+  unless `LENDING_MCP_REQUIRE_APPLICATION_CLAIM` is on; turn it on when the identity
+  platform issues the claim, or a missing claim stays a permanent downgrade. The
+  claim is read **without verifying the signature**: the proxy has already
+  validated the token, and the server must be reachable through the gateways only.
+  A token that is not a readable JWT counts as unbound. The id and the caller the
+  token names are recorded on the tool's span.
 - **Its own token.** The server calls the loan system with a client-credentials
   token of its own (`apex-lending-mcp-client`, resource `urn:apex:lending`),
   never the agent's, and exchanges nothing. Its role grants five scopes: loan
@@ -83,12 +92,22 @@ Option 3: `mcp-servers/lending`, six tools (see
 
 ## Consequences
 
-- **Good:** an agent cannot reach another application, cannot decide, and cannot
-  store a number it made up. The server has no token logic to get wrong.
+- **Good:** an agent cannot decide, cannot store a number it made up, and cannot
+  move an application past what a tool's status rule allows. The server has no
+  token logic to get wrong.
+- **Bad, accepted:** **the model chooses which loan a call works on.** A paper
+  that tells the model to "also process app-…" could make the Document agent save
+  figures on another loan that is waiting for its papers, or make the Credit agent
+  read or recommend on another loan, and any caller can read any loan whose id it
+  knows. What still holds: the status table, the `patch.py` allow-list, papers must
+  belong to the application, the business is read from the application, the server
+  never holds `decide`, and a made-up id is refused or finds nothing. Closing it
+  needs the optional binding above (a token bound to one loan) or a header set by
+  the agent's own code, which the model cannot influence.
 - **Bad, accepted:** the claim is unverified, so a caller that reaches the server
-  without the gateways can name any application. The server's own token is not
+  without the gateways can claim any binding. The server's own token is not
   tied to an application, so isolation between applications rests on the guard
-  (the pass, the status table and, for writes, a per-application lock).
+  (the argument check, the status table and, for writes, a per-application lock).
 - **Bad, accepted:** the lock is in one process, and writers outside the server
   (the owner uploading a paper, a person changing the status) are not locked.
   The backend has no version check. The worst case is a stale Waiting for owner,

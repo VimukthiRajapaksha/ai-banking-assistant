@@ -4,7 +4,7 @@ description: A Document agent reads and checks the papers, and a Credit agent do
 status: accepted
 date: 2026-12-10
 audience: [developers, agents]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-11
 ---
 
 # 0017: Two agents, each with only the access its job needs
@@ -25,4 +25,4 @@ Use two agents. The Document agent reads the papers and never sees transactions.
 ## Consequences
 
 - **Good:** Least access is easy to show, and the same control layer serves both agents.
-- **Bad:** Two agents to build, deploy and monitor. If time is short, one agent with two task types works, with the pass deciding which tools each task may use.
+- **Bad:** Two agents to build, deploy and monitor. If time is short, one agent with two task types works, with the pass deciding which tools each task may use. [ADR 0020](0020-lending-mcp-server.md) amends the pass: the tools take the application id as an argument.

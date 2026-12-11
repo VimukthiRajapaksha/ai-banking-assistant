@@ -1,41 +1,42 @@
 """Per-application locks, for this server instance.
 
 A write tool reads the application, checks its status and writes, so two calls
-for the same application must not interleave. The lock is in-process: the
-server runs as a single replica.
+for the same application must not interleave. The lock is in-process: the server
+runs as a single replica.
+
+The application id now comes from the model, so a caller can name ids that do not
+exist. An entry therefore lives only while someone holds or waits for it, and is
+removed when the last one leaves: made-up ids cannot grow the dictionary.
 """
 
 from __future__ import annotations
 
-import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 import anyio
 
-_IDLE_TTL_SECONDS = 3600.0
-
 
 class ApplicationLocks:
-    """One lock per application id, evicted once idle so the dictionary does not
-    grow for the life of the process. A held lock is never evicted."""
-
     def __init__(self) -> None:
-        self._locks: dict[str, anyio.Lock] = {}
-        self._last_used: dict[str, float] = {}
+        #: application id -> [lock, number of holders and waiters]
+        self._entries: dict[str, list] = {}
 
-    def _sweep(self) -> None:
-        cutoff = time.monotonic() - _IDLE_TTL_SECONDS
-        for key in [k for k, seen in self._last_used.items() if seen < cutoff]:
-            lock = self._locks.get(key)
-            if lock is not None:
-                try:
-                    if lock.locked():
-                        continue
-                except RuntimeError:
-                    continue
-            self._locks.pop(key, None)
-            self._last_used.pop(key, None)
+    @asynccontextmanager
+    async def hold(self, application_id: str) -> AsyncIterator[None]:
+        entry = self._entries.setdefault(application_id, [anyio.Lock(), 0])
+        entry[1] += 1
+        try:
+            async with entry[0]:
+                yield
+        finally:
+            entry[1] -= 1
+            if entry[1] == 0 and self._entries.get(application_id) is entry:
+                del self._entries[application_id]
 
-    def for_application(self, application_id: str) -> anyio.Lock:
-        self._sweep()
-        self._last_used[application_id] = time.monotonic()
-        return self._locks.setdefault(application_id, anyio.Lock())
+    def is_held(self, application_id: str) -> bool:
+        entry = self._entries.get(application_id)
+        return entry is not None and entry[0].locked()
+
+    def __len__(self) -> int:
+        return len(self._entries)

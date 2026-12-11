@@ -15,11 +15,16 @@ This page says how the tools behave; it does not copy their schemas.
 
 ## How a call works
 
-- **No tool takes an application id, a business id or a status.** The
-  application is the one named by the `application_id` claim of the agent's
-  token. A call without a valid claim is refused and nothing is read or changed.
+- **Every tool takes `application_id`**, the loan application to work on (it looks
+  like `app-1a2b3c4d`). It is checked against the backend's id format first. No tool
+  takes a business id or a status: the business is read from the application.
+- **An optional binding.** If the agent's token carries an `application_id` claim
+  too, it must equal the argument, or the call is refused. A missing claim is
+  allowed unless `LENDING_MCP_REQUIRE_APPLICATION_CLAIM` is on. The claim is read,
+  not verified; see [ADR 0020](../../decisions/0020-lending-mcp-server.md).
 - **Status first.** Each tool works only in the statuses below. In any other
   status it returns a plain refusal and changes nothing.
+- **The model chooses the application.** That is an accepted risk; see the ADR.
 - **Writes take a per-application lock** across their read, check and write.
 - The server calls the loan system with its own token. The agent's scopes are
   checked by the MCP proxy, not by the server.

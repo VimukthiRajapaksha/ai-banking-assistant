@@ -11,6 +11,7 @@ from ai_lending_mcp_server.settings import Settings
 from ai_lending_mcp_server.state import ApplicationLocks
 from ai_lending_mcp_server.tools import guard
 from ai_lending_mcp_server.tools.catalog import GET_APPLICATION
+from ai_lending_mcp_server.tools.inputs import ApplicationId
 from ai_lending_mcp_server.tools.results import (
     ApplicationResult, ChecklistEntry, Consent, Figure, Paper,
 )
@@ -25,10 +26,10 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
         title="Get the loan application",
         annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=True),
     )
-    async def get_application(ctx: Context) -> ApplicationResult:
-        """Read the loan application this task is about.
+    async def get_application(ctx: Context, application_id: ApplicationId) -> ApplicationResult:
+        """Read a loan application.
 
-        Takes no arguments: the application is the one this call belongs to.
+        Takes `application_id`, the application to read, as given in your task.
         Use it first, to see what was asked for, which papers are attached
         (each paper's `id` is what get_document takes), what has been saved so
         far, and where the application stands.
@@ -41,7 +42,8 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
         Read-only and safe to repeat, in any status.
         """
         async with guard.guarded(
-            ctx, GET_APPLICATION, claim=settings.runtime.application_claim, locks=locks,
+            ctx, GET_APPLICATION, application_id=application_id, claim=settings.runtime.application_claim,
+            require_claim=settings.runtime.require_application_claim, locks=locks,
             fetch=lambda application_id: fetch_application(client, application_id),
         ) as cleared:
             app = cleared.application

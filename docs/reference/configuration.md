@@ -118,7 +118,8 @@ MCP proxy validates the agent's token.
 | `LENDING_MCP_HOST` | No | `0.0.0.0` | Listen address. |
 | `LENDING_MCP_PORT` | No | `18040` | Listen port. |
 | `LENDING_MCP_ALLOWED_HOSTS` | No | `["localhost:*","127.0.0.1:*","[::1]:*"]` | JSON array of `Host` values the server answers. Add the gateway's host when deployed. |
-| `LENDING_MCP_APPLICATION_CLAIM` | No | `application_id` | The claim of the forwarded token that names the application. Read, not verified. |
+| `LENDING_MCP_APPLICATION_CLAIM` | No | `application_id` | The claim of the forwarded token that may bind it to one loan. If present it must equal the call's `application_id`. Read, not verified. |
+| `LENDING_MCP_REQUIRE_APPLICATION_CLAIM` | No | `false` | Refuse a call whose token has no such claim. Turn on once the identity platform issues it. |
 | `LENDING_MCP_REQUIRED_PAPERS` | No | annual accounts, tax return, bank statements | JSON array of the paper names every application needs. |
 | `LENDING_MCP_MAX_DOCUMENT_BYTES` | No | `5000000` | Largest paper `get_document` reads. |
 | `LENDING_MCP_MAX_PAGES` | No | `30` | Most pages `get_document` reads. |

@@ -5,7 +5,7 @@
 # section, so `jwt-auth` is attached by hand after the import, on each operation,
 # with audience `urn:apex:lending`, `forwardToken: true` and
 # `forwardedTokenHeader: Authorization`. Without `forwardToken` the gateway removes
-# the Authorization header and the server cannot read the application pass.
+# the Authorization header and the server cannot read its optional claims.
 # The route is public, so `jwt-auth` also sets `scopes.anyOf` to the six
 # apex:mcp:* scopes: a token for urn:apex:lending without one of them (the
 # server's own outbound token, for instance) cannot call a tool directly and
@@ -50,7 +50,7 @@ paths:
         "202":
           description: A notification or response was accepted.
         "401":
-          description: The gateway refused the token (missing, expired or wrong audience). A missing or invalid application pass is a tool error inside a 200 response.
+          description: The gateway refused the token (missing, expired or wrong audience). A refused tool call (an invalid application id, say) is a tool error inside a 200 response.
     get:
       operationId: mcpGet
       summary: Open a server-sent event stream
@@ -81,4 +81,4 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: An access token for `urn:apex:lending`, carrying the `application_id` claim.
+      description: An access token for `urn:apex:lending`, optionally carrying an `application_id` claim.

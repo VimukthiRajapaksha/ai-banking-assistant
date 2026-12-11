@@ -2,7 +2,7 @@
 title: Deploy to WSO2 Cloud
 description: Deploy every Apex Banking AI Assistant component to a WSO2 Cloud organization, in dependency order.
 audience: [developers, operators, agents]
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-11
 ---
 
 # Deploy to WSO2 Cloud
@@ -320,8 +320,9 @@ Add the agent's guardrails and evaluation monitors. See
 
 The lending use case has its own MCP server (`mcp-servers/lending`, port `18040`)
 in its own project, `apex-sme-lending-agent`. It follows steps 6 and 7 with the
-differences below. The server verifies no token and trusts the `application_id`
-claim of the forwarded one, so it must be reachable **only** through the route
+differences below. The server verifies no token, and reads an optional
+`application_id` claim of the forwarded one without verifying it, so it must be
+reachable **only** through the route
 and the MCP proxy.
 
 1. **Bind the project to the environment first.** A project created from the
@@ -372,9 +373,9 @@ and the MCP proxy.
    token gets `403`. A tool name with no `mcp-authz` rule is forwarded to the
    server, so **every new tool needs a rule**.
 
-What this does not show: a real application pass reaching its own application
-(no way to issue the claim yet, see
-[ADR 0017](../decisions/0017-two-agents-least-access.md)), any write through the
+What this does not show: a token bound to one loan (the identity platform cannot
+issue the claim, see [ADR 0017](../decisions/0017-two-agents-least-access.md);
+the tools take the application id as an argument instead), any write through the
 gateway (the server's client has no create scope), and a paper read within the
 route's 15-second limit.
 

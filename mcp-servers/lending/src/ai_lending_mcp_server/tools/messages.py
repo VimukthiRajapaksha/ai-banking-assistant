@@ -36,3 +36,8 @@ ALREADY_SAVED = (
     "This was already saved at this step, and what you sent is different. Changes are not accepted now. "
     "Nothing was changed."
 )
+
+BAD_APPLICATION_ID = (
+    "`application_id` is not a valid loan application id (it looks like app-1a2b3c4d). "
+    "Nothing was read or changed."
+)

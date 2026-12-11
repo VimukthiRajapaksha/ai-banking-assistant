@@ -12,6 +12,7 @@ from ai_lending_mcp_server.settings import Settings
 from ai_lending_mcp_server.state import ApplicationLocks
 from ai_lending_mcp_server.tools import guard, messages
 from ai_lending_mcp_server.tools.catalog import GET_BUSINESS
+from ai_lending_mcp_server.tools.inputs import ApplicationId
 from ai_lending_mcp_server.tools.results import BusinessResult
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -21,10 +22,10 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
         title="Get the applicant business",
         annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=True),
     )
-    async def get_business(ctx: Context) -> BusinessResult:
-        """Read the customer record of the business behind this loan application.
+    async def get_business(ctx: Context, application_id: ApplicationId) -> BusinessResult:
+        """Read the customer record of the business behind a loan application.
 
-        Takes no arguments: the business is the one that made this application.
+        Takes `application_id`; the business is the one that made that application.
 
         Returns the business's `name`, `customerSince` (YYYY-MM-DD) and
         `watchListMatch`, whether the bank's screening matched it to a watch
@@ -35,7 +36,8 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
         all its papers and has not yet been recommended.
         """
         async with guard.guarded(
-            ctx, GET_BUSINESS, claim=settings.runtime.application_claim, locks=locks,
+            ctx, GET_BUSINESS, application_id=application_id, claim=settings.runtime.application_claim,
+            require_claim=settings.runtime.require_application_claim, locks=locks,
             fetch=lambda application_id: fetch_application(client, application_id),
         ) as cleared:
             try:
