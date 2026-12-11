@@ -1,0 +1,282 @@
+{
+  "$comment": "Snapshot of the Apex lending MCP server tool list (MCP tools/list, protocol 2025-06-18). The server is the source of truth; regenerate it after changing a tool (AGENTS.md, Interface specs).",
+  "protocolVersion": "2025-06-18",
+  "server": "AI lending MCP server",
+  "tools": [
+    {
+      "name": "get_application",
+      "title": "Get the loan application",
+      "description": "Read the loan application this task is about.\n\n        Takes no arguments: the application is the one this call belongs to.\n        Use it first, to see what was asked for, which papers are attached\n        (each paper's `id` is what get_document takes), what has been saved so\n        far, and where the application stands.\n\n        Returns `amount`, `termYears`, `purpose`, `description`, `status`,\n        `consent`, `papers` (`id`, `name`, `type`, `size`), the `checklist`\n        and `figures` saved so far, and any `note` left on the application. It\n        returns no paper content and no customer record.\n\n        Read-only and safe to repeat, in any status.\n        ",
+      "inputSchema": {
+        "properties": {},
+        "title": "get_applicationArguments",
+        "type": "object",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$defs": {
+          "ChecklistEntry": {
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "description": "PRESENT, MISSING or UNREADABLE.",
+                "title": "Status",
+                "type": "string"
+              },
+              "documentId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Documentid"
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Note"
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "title": "ChecklistEntry",
+            "type": "object"
+          },
+          "Consent": {
+            "additionalProperties": false,
+            "properties": {
+              "accounting": {
+                "description": "The owner agreed to the accounts being read.",
+                "title": "Accounting",
+                "type": "boolean"
+              },
+              "transactions": {
+                "description": "The owner agreed to the account transactions being read.",
+                "title": "Transactions",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "accounting",
+              "transactions"
+            ],
+            "title": "Consent",
+            "type": "object"
+          },
+          "Figure": {
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "title": "Value",
+                "type": "number"
+              },
+              "unit": {
+                "title": "Unit",
+                "type": "string"
+              },
+              "documentId": {
+                "title": "Documentid",
+                "type": "string"
+              },
+              "page": {
+                "title": "Page",
+                "type": "integer"
+              },
+              "confidence": {
+                "description": "HIGH, MEDIUM or LOW.",
+                "title": "Confidence",
+                "type": "string"
+              }
+            },
+            "required": [
+              "value",
+              "unit",
+              "documentId",
+              "page",
+              "confidence"
+            ],
+            "title": "Figure",
+            "type": "object"
+          },
+          "Paper": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "description": "The paper's identifier; get_document takes it as `document_id`.",
+                "title": "Id",
+                "type": "string"
+              },
+              "name": {
+                "title": "Name",
+                "type": "string"
+              },
+              "type": {
+                "description": "The file's content type, for example application/pdf.",
+                "title": "Type",
+                "type": "string"
+              },
+              "size": {
+                "description": "Size in bytes.",
+                "title": "Size",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "type",
+              "size"
+            ],
+            "title": "Paper",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "The amount asked for.",
+            "title": "Amount",
+            "type": "number"
+          },
+          "termYears": {
+            "description": "The term asked for, in years.",
+            "title": "Termyears",
+            "type": "number"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description"
+          },
+          "status": {
+            "description": "Where the application is in the process.",
+            "title": "Status",
+            "type": "string"
+          },
+          "consent": {
+            "$ref": "#/$defs/Consent"
+          },
+          "papers": {
+            "description": "The papers attached; their content is read with get_document.",
+            "items": {
+              "$ref": "#/$defs/Paper"
+            },
+            "title": "Papers",
+            "type": "array"
+          },
+          "checklist": {
+            "additionalProperties": {
+              "$ref": "#/$defs/ChecklistEntry"
+            },
+            "description": "The papers checklist saved so far, by paper name.",
+            "title": "Checklist",
+            "type": "object"
+          },
+          "figures": {
+            "additionalProperties": {
+              "$ref": "#/$defs/Figure"
+            },
+            "description": "The figures saved so far, by name.",
+            "title": "Figures",
+            "type": "object"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A note left on the application, or null.",
+            "title": "Note"
+          }
+        },
+        "required": [
+          "amount",
+          "termYears",
+          "purpose",
+          "status",
+          "consent",
+          "papers",
+          "checklist",
+          "figures",
+          "note"
+        ],
+        "title": "ApplicationResult",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_business",
+      "title": "Get the applicant business",
+      "description": "Read the customer record of the business behind this loan application.\n\n        Takes no arguments: the business is the one that made this application.\n\n        Returns the business's `name`, `customerSince` (YYYY-MM-DD) and\n        `watchListMatch`, whether the bank's screening matched it to a watch\n        list. It returns no account history; the affordability assessment\n        works from that itself.\n\n        Read-only and safe to repeat. Works only on an application that has\n        all its papers and has not yet been recommended.\n        ",
+      "inputSchema": {
+        "properties": {},
+        "title": "get_businessArguments",
+        "type": "object",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "customerSince": {
+            "description": "YYYY-MM-DD.",
+            "title": "Customersince",
+            "type": "string"
+          },
+          "watchListMatch": {
+            "description": "Whether the bank's screening matched the business to a watch list.",
+            "title": "Watchlistmatch",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "customerSince",
+          "watchListMatch"
+        ],
+        "title": "BusinessResult",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    }
+  ]
+}
