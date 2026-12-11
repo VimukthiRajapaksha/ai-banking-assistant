@@ -6,6 +6,10 @@
 # with audience `urn:apex:lending`, `forwardToken: true` and
 # `forwardedTokenHeader: Authorization`. Without `forwardToken` the gateway removes
 # the Authorization header and the server cannot read the application pass.
+# The route is public, so `jwt-auth` also sets `scopes.anyOf` to the six
+# apex:mcp:* scopes: a token for urn:apex:lending without one of them (the
+# server's own outbound token, for instance) cannot call a tool directly and
+# skip the proxy's per-tool `mcp-authz` rules.
 #
 # There is no /.well-known/oauth-protected-resource operation: this server does
 # not serve one, because the MCP proxy in front of it does the authentication.

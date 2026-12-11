@@ -1,0 +1,53 @@
+# OpenChoreo workload descriptor, read from the component directory (appPath)
+# when the WSO2 Developer Platform builds this service: the endpoint, plus every
+# setting that is not a secret.
+#
+# The secret is NOT here. Set it per environment in the console (environment
+# groups, marked sensitive):
+#   LENDING_MCP_OUTBOUND_OAUTH__CLIENT_SECRET  apex-lending-mcp-client's secret (APEX_LENDING_MCP_CLIENT_SECRET)
+# Values set in the console override the ones below, and need only a redeploy.
+#
+# This server verifies no token and trusts the `application_id` claim of the
+# forwarded one, so it must be reached through the gateways only: the API
+# Platform route in front of it, then the Agent Manager MCP proxy.
+apiVersion: openchoreo.dev/v1alpha1
+metadata:
+  name: apex-lending-mcp-server
+endpoints:
+  # Internal only: no `external` visibility. The API Platform route reaches this
+  # service by its internal address, and nothing else should reach it at all.
+  # After the first deployment, confirm that nothing answers on the component's
+  # own host, on /apex-lending-mcp-server-api and /apex-lending-mcp-api.
+  - name: api
+    port: 18040
+    type: HTTP
+configurations:
+  env:
+    # --- This server's own token for the loan system (client credentials) ---
+    - name: LENDING_MCP_OUTBOUND_OAUTH__DISCOVERY_URL
+      value: https://zh2p3wn6kb-iam.gateway.dp.dev.cloud.wso2.com/.well-known/openid-configuration
+    - name: LENDING_MCP_OUTBOUND_OAUTH__CLIENT_ID
+      value: apex-lending-mcp-client
+    # Sent as the `resource` parameter; the lending resource server's identifier.
+    - name: LENDING_MCP_OUTBOUND_OAUTH__AUDIENCE
+      value: urn:apex:lending
+    # Never apex:bank:loans:decide: the server refuses to start with it.
+    - name: LENDING_MCP_OUTBOUND_OAUTH__SCOPE
+      value: apex:bank:loans:read apex:bank:loans:update apex:bank:business:read apex:bank:business:transactions:read apex:bank:credit:assess
+
+    # --- The loan system, through the API gateway (not the backend) ---------
+    - name: LENDING_MCP_OUTBOUND_API__BASE_URL
+      value: https://n7bqxrw8k6-gw-p1.gateway.dp.dev.cloud.wso2.com/apex-bank
+
+    # --- Runtime --------------------------------------------------------------
+    # Host headers the server answers to (the MCP SDK's DNS-rebinding check).
+    # The API Platform route calls this service by its internal address, so that
+    # host must be listed; add it from the console after the first deployment.
+    # Anything else gets 421 "Invalid Host header". JSON list.
+    - name: LENDING_MCP_ALLOWED_HOSTS
+      value: '["localhost:*","127.0.0.1:*"]'
+    # Selects the env file to load; none ships in the image.
+    - name: LENDING_MCP_ENV
+      value: production
+    - name: LENDING_MCP_PORT
+      value: "18040"
