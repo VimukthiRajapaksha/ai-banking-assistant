@@ -8,9 +8,10 @@ info:
 
     The backend performs no authorization of its own. The gateway validates the
     bearer token before anything reaches it: issued by the Apex identity
-    platform (ThunderID), for the `urn:apex` resource server, carrying the
-    scopes each operation lists below. All scopes listed on an operation are
-    required.
+    platform (ThunderID), carrying the scopes each operation lists below. All
+    scopes listed on an operation are required. The retail operations take the
+    `urn:apex` audience; the loan, business, credit and reset operations take
+    `urn:apex:lending`.
 
     Callers:
       * the MCP server, with a token exchanged per tool and narrowed to just
@@ -591,8 +592,8 @@ components:
       type: object
       required: [amount, termYears, monthlyCashAvailable]
       properties:
-        amount: { type: number, exclusiveMinimum: 0, example: 250000 }
-        termYears: { type: number, exclusiveMinimum: 0, example: 7 }
+        amount: { type: number, minimum: 0, exclusiveMinimum: true, example: 250000 }
+        termYears: { type: number, minimum: 0, exclusiveMinimum: true, example: 7 }
         monthlyCashAvailable: { type: number, minimum: 0, description: Cash the business has left each month, example: 6054.5 }
     CreditAssessment:
       type: object
