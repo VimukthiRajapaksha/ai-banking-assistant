@@ -2,7 +2,7 @@
 title: Configuration
 description: Every environment variable each component reads, with whether it is required, its default, and what it does.
 audience: [developers, agents]
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-11
 ---
 
 # Configuration
@@ -96,6 +96,36 @@ namespaced `AGENT_<GROUP>__<FIELD>`. `AGENT_ENV` selects the env file:
 | `MCP_ALLOWED_HOSTS` | No | `["localhost:*","127.0.0.1:*","[::1]:*"]` | JSON array of `Host` values the server answers (DNS-rebinding protection). `*` matches any port. Add every name callers use. |
 | `MCP_READ_ONLY` | No | `false` | Offer only tools that read. Tools that change anything (`make_payment`) are not registered, so they are absent from the tool list. |
 | `MCP_TRACE_CONTENT` | No | `true` | Put tool inputs and outputs on trace spans. |
+| `AMP_OTEL_ENDPOINT`, `AMP_AGENT_API_KEY` | No | none | Trace export, as for the agent. |
+
+## Lending MCP server
+
+`mcp-servers/lending`. Settings are in `src/ai_lending_mcp_server/settings.py`;
+`.env.example` is the source for the defaults. `LENDING_MCP_ENV` selects the env
+file the same way as `MCP_ENV`. The server has no inbound token settings: the
+MCP proxy validates the agent's token.
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `LENDING_MCP_OUTBOUND_OAUTH__DISCOVERY_URL` | Yes | none | Discovery URL of the identity provider that issues this server's own token. |
+| `LENDING_MCP_OUTBOUND_OAUTH__CLIENT_ID` | Yes | none | This server's client (`apex-lending-mcp-client`). |
+| `LENDING_MCP_OUTBOUND_OAUTH__CLIENT_SECRET` | Yes, secret | none | Its secret. |
+| `LENDING_MCP_OUTBOUND_OAUTH__AUDIENCE` | Yes | none | Sent as the `resource` parameter; becomes the token's audience (`urn:apex:lending`). |
+| `LENDING_MCP_OUTBOUND_OAUTH__SCOPE` | Yes | none | Space-separated scopes. The server refuses to start if it contains `apex:bank:loans:decide`. |
+| `LENDING_MCP_OUTBOUND_API__BASE_URL` | Yes | none | Bank API root: the API gateway, not the backend. |
+| `LENDING_MCP_OUTBOUND_API__VERIFY_TLS` | No | `true` | Verify the gateway's TLS certificate. |
+| `LENDING_MCP_ENV` | No | `development` | Profile; selects the env file. |
+| `LENDING_MCP_HOST` | No | `0.0.0.0` | Listen address. |
+| `LENDING_MCP_PORT` | No | `18040` | Listen port. |
+| `LENDING_MCP_ALLOWED_HOSTS` | No | `["localhost:*","127.0.0.1:*","[::1]:*"]` | JSON array of `Host` values the server answers. Add the gateway's host when deployed. |
+| `LENDING_MCP_APPLICATION_CLAIM` | No | `application_id` | The claim of the forwarded token that names the application. Read, not verified. |
+| `LENDING_MCP_REQUIRED_PAPERS` | No | annual accounts, tax return, bank statements | JSON array of the paper names every application needs. |
+| `LENDING_MCP_MAX_DOCUMENT_BYTES` | No | `5000000` | Largest paper `get_document` reads. |
+| `LENDING_MCP_MAX_PAGES` | No | `30` | Most pages `get_document` reads. |
+| `LENDING_MCP_MAX_CHARACTERS` | No | `60000` | Longest text `get_document` returns; it cuts at a page boundary. |
+| `LENDING_MCP_CACHE_ENTRIES` | No | `32` | Converted papers kept in memory. |
+| `LENDING_MCP_CONVERSION_SLOTS` | No | `2` | Papers converted at the same time. |
+| `LENDING_MCP_TRACE_CONTENT` | No | `true` | Put tool inputs and outputs on trace spans. |
 | `AMP_OTEL_ENDPOINT`, `AMP_AGENT_API_KEY` | No | none | Trace export, as for the agent. |
 
 ## Bank portal

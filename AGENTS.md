@@ -18,6 +18,7 @@ consent, and a passkey that approves each payment. Start with
 |---|---|---|
 | `agents/banking-assistant/` | Chat agent (`/chat` API) | Python 3.12, Pydantic AI, `uv` |
 | `mcp-servers/banking/` | Banking MCP server (tools, consent gate, step-up) | Python, MCP SDK, `uv` |
+| `mcp-servers/lending/` | Lending MCP server (the Document and Credit agents' tools) | Python, MCP SDK, `uv` |
 | `apps/portal/` | Bank portal and chat widget | TypeScript, React, Vite |
 | `apps/consent-portal/` | Consent portal | TypeScript, Next.js |
 | `backends/bank-backend/` | Bank backend API | JavaScript, Express |
@@ -34,12 +35,13 @@ Run each from the component's folder. Every component reads its settings from a
 |---|---|---|---|
 | Agent | `uv sync` | `uv run ai-banking-agent` | `uv run python -m compileall -q src` |
 | MCP server | `uv sync` | `uv run ai-banking-mcp-server` | `uv run python -m compileall -q src` |
+| Lending MCP server | `uv sync` | `uv run ai-lending-mcp-server` | `uv run python -m compileall -q src && uv run pytest` |
 | Bank portal | `npm ci` | `npm run dev` | `npm run lint && npm run build` |
 | Consent portal | `npm ci` | `npm run dev` | `npm run lint && npm run typecheck && npm test` |
 | Bank backend | `npm ci` | `npm run dev` | — |
 | Docs | — | — | `markdownlint-cli2 "**/*.md"` and `vale docs` |
 
-Ports, as set in each `.env.example`: portal 18000, MCP server 18010, agent 18020, bank backend 18030,
+Ports, as set in each `.env.example`: portal 18000, MCP server 18010, agent 18020, bank backend 18030, lending MCP server 18040,
 consent portal 18060.
 
 ## Where facts live
@@ -50,7 +52,7 @@ Put a fact in one place and link to it. Do not copy it.
 |---|---|
 | Environment variables | Each component's `settings` module and `.env.example`; indexed in [docs/reference/configuration.md](docs/reference/configuration.md) |
 | Scopes, roles, apps, agent | `platform/identity/thunderid/*.yaml`; explained in [docs/reference/scopes-and-roles.md](docs/reference/scopes-and-roles.md) |
-| MCP tools | `mcp-servers/banking/src/ai_banking_mcp_server/tools/`; documented in [docs/reference/mcp-tools.md](docs/reference/mcp-tools.md) |
+| MCP tools | `mcp-servers/banking/src/ai_banking_mcp_server/tools/`; documented in [docs/reference/mcp-tools.md](docs/reference/mcp-tools.md). The lending server's are in `mcp-servers/lending/src/ai_lending_mcp_server/tools/`; documented in [docs/sme-lending/reference/lending-mcp-tools.md](docs/sme-lending/reference/lending-mcp-tools.md) |
 | Bank API | `backends/bank-backend/openapi.yaml`; summarised in [docs/reference/bank-api.md](docs/reference/bank-api.md) |
 | Consent model | `platform/consent/asgardeo/seed.sh`; documented in [docs/reference/consent-model.md](docs/reference/consent-model.md) |
 | Why something is built a certain way | [docs/decisions/](docs/decisions/) |
@@ -66,7 +68,8 @@ interface.
 | Interface | Spec | How to regenerate |
 |---|---|---|
 | Chat API | `agents/banking-assistant/openapi.yaml` (OpenAPI 3.1) | Start the agent and save `GET /openapi.json` as YAML, keeping the header comment. Agent Manager reads this file when it registers the agent. |
-| MCP tools | `mcp-servers/banking/mcp-tools.json` (MCP `tools/list`, protocol 2025-06-18) | From `mcp-servers/banking`, run `uv run python -m tests.test_tool_contract`; it lists the tools in process, and `tests/test_tool_contract.py` fails while the snapshot is stale. An MCP server has no OpenAPI: its contract is the tool list. |
+| MCP tools | `mcp-servers/banking/mcp-tools.json` and `mcp-servers/lending/mcp-tools.json` (MCP `tools/list`, protocol 2025-06-18) | From the server's folder, run `uv run python -m tests.test_tool_contract`; it lists the tools in process, and `tests/test_tool_contract.py` fails while the snapshot is stale. An MCP server's contract is its tool list, not an OpenAPI file. |
+| Lending MCP route | `mcp-servers/lending/openapi.yaml` (OpenAPI 3.0.3) | Hand-written. It describes only the HTTP route (`POST`, `GET`, `DELETE /mcp`) so the API Platform can import it; the tool contract is the snapshot above. |
 | Bank API | `backends/bank-backend/openapi.yaml` (OpenAPI 3) | Hand-written. Edit it with the bank backend, and re-import it on the API gateway. |
 
 ## Rules

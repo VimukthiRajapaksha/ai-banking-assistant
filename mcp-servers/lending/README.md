@@ -4,7 +4,7 @@ The only way the Document agent and the Credit agent reach the loan system. It
 is a separate server from the retail one (`../banking`): the caller is a
 background agent, there is no customer present, and nothing here moves money.
 
-Status: work in progress. See the plan in the project notes and
+See [ADR 0020](../../docs/decisions/0020-lending-mcp-server.md) and
 [docs/sme-lending/](../../docs/sme-lending/).
 
 ## How it behaves
@@ -18,16 +18,9 @@ Status: work in progress. See the plan in the project notes and
   token (`resource` = `urn:apex:lending`), never the agent's, and never with
   `apex:bank:loans:decide`.
 - **No scope checks here.** The proxy's `mcp-authz` rules enforce each tool's
-  scope. They must match this table:
-
-| Tool | Agent | Scope the proxy requires |
-|---|---|---|
-| `get_application` | both | `apex:mcp:applications:read` |
-| `get_document` | Document | `apex:mcp:documents:read` |
-| `save_extracted_figures` | Document | `apex:mcp:figures:write` |
-| `get_business` | Credit | `apex:mcp:business:read` |
-| `assess_affordability` | Credit | `apex:mcp:assessment:run` |
-| `save_recommendation` | Credit | `apex:mcp:recommendation:write` |
+  scope. The tools, the status each works in and the scope each needs are in
+  [Lending MCP tools](../../docs/sme-lending/reference/lending-mcp-tools.md); the
+  source is `src/ai_lending_mcp_server/tools/catalog.py`.
 
 ## Run and check
 

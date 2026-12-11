@@ -2,7 +2,7 @@
 title: Architecture decision records
 description: Index of the decisions that shaped the assistant, in MADR format.
 audience: [developers, agents]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-11
 ---
 
 # Architecture decision records
@@ -33,5 +33,6 @@ change the decision, add a new record that supersedes it.
 | [0017](0017-two-agents-least-access.md) | Two agents, each with only the access its job needs | Accepted |
 | [0018](0018-one-human-reviewer.md) | One human reviewer decides, with no passkey step | Accepted |
 | [0019](0019-application-is-one-document.md) | A loan application is one document, changed with PATCH | Accepted |
+| [0020](0020-lending-mcp-server.md) | The lending MCP server reads a pass, calls with its own token, and sets the status | Accepted |
 
 To add a record, copy [template.md](template.md) to the next number.

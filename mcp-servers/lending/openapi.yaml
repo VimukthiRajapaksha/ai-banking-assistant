@@ -1,0 +1,80 @@
+# The lending MCP server's HTTP route, for the API Platform import only.
+#
+# This file describes the transport (`POST`, `GET`, `DELETE /mcp`), not the tools:
+# the tool contract is mcp-tools.json. The gateway ignores this spec's `security`
+# section, so `jwt-auth` is attached by hand after the import, on each operation,
+# with audience `urn:apex:lending`, `forwardToken: true` and
+# `forwardedTokenHeader: Authorization`. Without `forwardToken` the gateway removes
+# the Authorization header and the server cannot read the application pass.
+#
+# There is no /.well-known/oauth-protected-resource operation: this server does
+# not serve one, because the MCP proxy in front of it does the authentication.
+#
+# OpenAPI 3.0.3 only: the import rejects 3.1 forms (a numeric exclusiveMinimum,
+# a type list). Check it before importing:
+#   uvx --from openapi-spec-validator openapi-spec-validator mcp-servers/lending/openapi.yaml
+openapi: 3.0.3
+info:
+  title: Apex Lending MCP Server
+  version: 0.1.0
+  description: Streamable HTTP endpoint of the lending MCP server (MCP protocol 2025-06-18).
+servers:
+  - url: /apex-lending-mcp
+paths:
+  /mcp:
+    post:
+      operationId: mcpPost
+      summary: Send an MCP JSON-RPC message
+      security:
+        - ApexLendingBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: A JSON-RPC response, as JSON or as a server-sent event stream.
+          content:
+            application/json:
+              schema:
+                type: object
+            text/event-stream:
+              schema:
+                type: string
+        "202":
+          description: A notification or response was accepted.
+        "401":
+          description: The gateway refused the token (missing, expired or wrong audience). A missing or invalid application pass is a tool error inside a 200 response.
+    get:
+      operationId: mcpGet
+      summary: Open a server-sent event stream
+      security:
+        - ApexLendingBearer: []
+      responses:
+        "200":
+          description: A server-sent event stream.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "405":
+          description: The server does not offer a standalone stream.
+    delete:
+      operationId: mcpDelete
+      summary: End an MCP session
+      security:
+        - ApexLendingBearer: []
+      responses:
+        "200":
+          description: The session ended.
+        "404":
+          description: There is no such session.
+components:
+  securitySchemes:
+    ApexLendingBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: An access token for `urn:apex:lending`, carrying the `application_id` claim.
