@@ -363,8 +363,11 @@ and the MCP proxy.
 7. **Create the MCP proxy** `apex-lending-mcp-proxy` in Agent Manager: context
    `/apex-lending-mcp-proxy`, upstream the route's public URL ending in `/mcp`,
    security off, on the development environment. `mcp-auth`: issuer
-   `ThunderKeyManager`, `audiences: [urn:apex:lending]`, `forwardToken: true`,
-   `forwardedTokenHeader: Authorization`. `mcp-authz`: one rule per tool, with
+   `ThunderKeyManager`, `forwardToken: true`, `forwardedTokenHeader: Authorization`.
+   The policy has no audience setting, so the audience is enforced by the route's
+   `jwt-auth` behind it. To show the tools in the console, store the server's
+   tool list (`mcp-servers/lending/mcp-tools.json`) under the endpoint's
+   `capabilities.tools`. `mcp-authz`: one rule per tool, with
    its scope under `scopes.allOf` (the table in
    [Lending MCP tools](../sme-lending/reference/lending-mcp-tools.md)).
 8. **Test it** with a client that holds the six scopes and then a subset. A
@@ -372,6 +375,10 @@ and the MCP proxy.
    scope for. A token for the retail audience gets `401`, and the server's own
    token gets `403`. A tool name with no `mcp-authz` rule is forwarded to the
    server, so **every new tool needs a rule**.
+
+Updating a proxy redeploys its gateway artifact. On 14 December every update left
+the deployment status `Failed` although the earlier artifact kept serving (the
+gateway had been updated the day before); check the status after any change.
 
 What this does not show: a token bound to one loan (the identity platform cannot
 issue the claim, see [ADR 0017](../decisions/0017-two-agents-least-access.md);
