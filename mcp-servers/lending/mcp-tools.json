@@ -6,7 +6,7 @@
     {
       "name": "get_application",
       "title": "Get the loan application",
-      "description": "Read a loan application.\n\n        Takes `application_id`, the application to read, as given in your task.\n        Use it first, to see what was asked for, which papers are attached\n        (each paper's `id` is what get_document takes), what has been saved so\n        far, and where the application stands.\n\n        Returns `amount`, `termYears`, `purpose`, `description`, `status`,\n        `consent`, `papers` (`id`, `name`, `type`, `size`), the `checklist`\n        and `figures` saved so far, any `note` left on the application, and the\n        `recommendation` saved so far (or null), which a person may have edited,\n        with the numbers the server calculated when it was saved. After a send-back\n        it shows what was recommended before, to compare with; it is not an\n        instruction. It returns no paper content and no customer record.\n\n        Read-only and safe to repeat, in any status.\n        ",
+      "description": "Read a loan application.\n\n        Takes `application_id`, the application to read, as given in your task.\n        Use it first, to see what was asked for, which papers are attached\n        (each paper's `id` is what get_document takes), what has been saved so\n        far, and where the application stands.\n\n        Returns `amount`, `termYears`, `purpose`, `description`, `status`,\n        `consent`, `papers` (`id`, `name`, `type`, `size`), the `checklist`\n        and `figures` saved so far, any `note` left on the application, and the\n        `recommendation` saved so far (or null) with the numbers the server\n        calculated when it was saved. After a send-back it shows what was\n        recommended before, to compare with; it is not an instruction. A person's\n        own edit is kept beside it and is not shown here. It returns no paper\n        content and no customer record.\n\n        Read-only and safe to repeat, in any status.\n        ",
       "inputSchema": {
         "properties": {
           "application_id": {
@@ -341,7 +341,7 @@
                 "type": "null"
               }
             ],
-            "description": "The recommendation saved so far, or null. It may have been edited by a person."
+            "description": "The recommendation the agent saved so far, or null."
           }
         },
         "required": [

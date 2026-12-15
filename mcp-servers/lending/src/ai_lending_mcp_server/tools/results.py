@@ -76,7 +76,7 @@ class ApplicationResult(_Result):
     figures: dict[str, Figure] = Field(description="The figures saved so far, by name.")
     note: str | None = Field(description="A note left on the application, or null.")
     recommendation: StoredRecommendation | None = Field(
-        description="The recommendation saved so far, or null. It may have been edited by a person."
+        description="The recommendation the agent saved so far, or null."
     )
 
 

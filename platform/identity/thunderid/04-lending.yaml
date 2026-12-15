@@ -72,10 +72,30 @@ resources:
     parent: "apex:bank"
     description: "SME loan applications"
     actions:
-      - { name: Create, handle: create, description: "Create a loan application" }
-      - { name: Read, handle: read, description: "Read loan applications and their papers" }
-      - { name: Update, handle: update, description: "Save figures, checklist and recommendation on an application" }
+      - { name: Create, handle: create, description: "System access: create a loan application (not for the portal)" }
+      - { name: Read, handle: read, description: "System access: read loan applications and their papers (not for the portal)" }
+      - { name: Update, handle: update, description: "System access: save figures, checklist and recommendation on an application (not for the portal)" }
       - { name: Decide, handle: decide, description: "Approve or decline an application (a person only)" }
+  # The lending web app's own scopes. The portal never holds create/read/update above, which mean
+  # system access to every application (the lending MCP server's client). An owner's token carries
+  # only `own` scopes and sees only their own applications; an officer's carries `staff` scopes plus
+  # decide. The loan API decides which kind of caller a token is from these names (ADR 0023).
+  - name: Owner access
+    handle: own
+    parent: "apex:bank:loans"
+    description: "A business owner's access to their own applications"
+    actions:
+      - { name: Create, handle: create, description: "Submit an application for the signed-in owner's business" }
+      - { name: Read, handle: read, description: "Read the owner's own applications and papers (owner view)" }
+      - { name: Add papers, handle: add-papers, description: "Add papers to the owner's own application that is waiting for them" }
+      - { name: Accept, handle: accept, description: "Accept the owner's own approved offer" }
+  - name: Staff access
+    handle: staff
+    parent: "apex:bank:loans"
+    description: "A credit officer's access to every application"
+    actions:
+      - { name: Read, handle: read, description: "Read every application in full, and its papers" }
+      - { name: Edit, handle: edit, description: "Edit the recommendation, send an application back, or decide it (with decide)" }
   - name: Business
     handle: business
     parent: "apex:bank"

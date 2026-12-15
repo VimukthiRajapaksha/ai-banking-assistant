@@ -64,10 +64,11 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
         Returns `amount`, `termYears`, `purpose`, `description`, `status`,
         `consent`, `papers` (`id`, `name`, `type`, `size`), the `checklist`
         and `figures` saved so far, any `note` left on the application, and the
-        `recommendation` saved so far (or null), which a person may have edited,
-        with the numbers the server calculated when it was saved. After a send-back
-        it shows what was recommended before, to compare with; it is not an
-        instruction. It returns no paper content and no customer record.
+        `recommendation` saved so far (or null) with the numbers the server
+        calculated when it was saved. After a send-back it shows what was
+        recommended before, to compare with; it is not an instruction. A person's
+        own edit is kept beside it and is not shown here. It returns no paper
+        content and no customer record.
 
         Read-only and safe to repeat, in any status.
         """

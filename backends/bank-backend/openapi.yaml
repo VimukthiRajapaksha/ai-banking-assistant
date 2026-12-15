@@ -6,28 +6,41 @@ info:
     The bank's own APIs, published on the WSO2 Cloud API gateway in front of the
     bank backend (backends/bank-backend).
 
-    The backend performs no authorization of its own. The gateway validates the
-    bearer token before anything reaches it: issued by the Apex identity
-    platform (ThunderID), carrying the scopes each operation lists below. All
-    scopes listed on an operation are required. The retail operations take the
+    The gateway validates the bearer token before anything reaches the backend:
+    issued by the Apex identity platform (ThunderID), carrying the scopes each
+    operation lists below. Where an operation lists several alternatives, the
+    token needs any one of them (the gateway's `scopes.anyOf`); within one
+    alternative, all of its scopes are required. The retail operations take the
     `urn:apex` audience; the loan, business, credit and reset operations take
-    `urn:apex:lending`.
+    `urn:apex:lending`. Every loan operation needs `forwardToken: true`, because
+    the backend reads the forwarded token (below).
 
     Callers:
       * the MCP server, with a token exchanged per tool and narrowed to just
         that tool's scopes (mcp-servers/banking/.../tools/catalog.py)
       * the customer portal, with the customer's own sign-in token
-      * the lending web app and the lending MCP server, for loan applications,
-        business customers and the credit calculator
+      * the lending web app, for a business owner (`apex:bank:loans:own:*`) and for
+        a credit officer (`apex:bank:loans:staff:*` and `decide`)
+      * the lending MCP server, for loan applications, business customers and the
+        credit calculator, with the older system scopes `apex:bank:loans:create|read|update`
 
-    One check lives in the backend: a PATCH that sets an application's status to
-    APPROVED or DECLINED, or writes its `decision`, needs the
-    `apex:bank:loans:decide` scope. The backend reads it from the forwarded
-    token without re-verifying the signature, because the gateway already did
-    and is the only way in. This needs `forwardToken` on that operation.
+    The loan operations check more than scopes in the backend, because the
+    gateway cannot express whose application is whose. The backend reads the
+    scopes and the `sub` and `business_id` claims of the forwarded token without
+    re-verifying the signature, because the gateway already did and is the only
+    way in. A token with an `own` scope is an owner: it sees and changes only its
+    own applications, in an owner view (no recommendation, figures, checklist or
+    agent notes; the internal statuses ANALYSIS, READY_FOR_DECISION and MANUAL_WORK
+    show as `IN_REVIEW`) and only through the papers and acceptance operations. A
+    token with a `staff` scope sees everything and may only edit the
+    recommendation's `officerEdit`, send an application back, approve or decline
+    (the last two also need `apex:bank:loans:decide`), each from the right status.
+    A token with a system scope keeps the original behaviour. A token that is none
+    of these gets 403. See ADR 0023.
 
     Request bodies are limited to 100 KB, except under `/applications`, where the
-    limit is 15 MB: papers travel as base64 and each file may be at most 5 MB.
+    limit is 15 MB: papers travel as base64, must be PDFs, and each file may be at
+    most 5,000,000 bytes.
     A larger body gets 413. A path that does not exist gets 404 with the usual
     error body.
 servers:
@@ -149,13 +162,16 @@ paths:
     post:
       summary: Submit a loan application
       description: |
-        Saves the application with status SUBMITTED. `businessId` must be the id of
-        a known business, `amount` and `termYears` positive numbers, `purpose`
-        present, and both consents true; otherwise 400. Papers are optional here
-        and can be added later with PATCH.
+        Saves the application with status SUBMITTED. An owner token must carry a
+        `business_id` claim equal to `businessId` (otherwise 403) and becomes the
+        application's owner. `amount` and `termYears` are positive numbers,
+        `purpose` is present (at most 300 characters), `description` at most 2000,
+        and both consents are true; otherwise 400. Papers are optional here and are
+        PDFs only. Staff tokens cannot submit.
       operationId: applications-POST
       tags: [Applications]
       security:
+        - ApexOAuth2: [apex:bank:loans:own:create]
         - ApexOAuth2: [apex:bank:loans:create]
       requestBody:
         required: true
@@ -164,19 +180,27 @@ paths:
             schema: { $ref: '#/components/schemas/ApplicationCreate' }
       responses:
         '201':
-          description: The saved application
+          description: The saved application (the owner view for an owner token)
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Application' }
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Application'
+                  - $ref: '#/components/schemas/OwnerApplication'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
     get:
       summary: List applications, newest change first
+      description: |
+        An owner gets only their own, as owner summaries. Staff and system tokens
+        get every application, as staff summaries.
       operationId: applications-GET
       tags: [Applications]
       security:
+        - ApexOAuth2: [apex:bank:loans:own:read]
+        - ApexOAuth2: [apex:bank:loans:staff:read]
         - ApexOAuth2: [apex:bank:loans:read]
       parameters:
         - in: query
@@ -184,15 +208,19 @@ paths:
           schema: { type: string, example: biz-greenleaf }
         - in: query
           name: status
-          schema: { $ref: '#/components/schemas/ApplicationStatus' }
+          description: An owner may filter by SUBMITTED, WAITING_FOR_OWNER, PAPERS_COMPLETE, IN_REVIEW, APPROVED, DECLINED or ACCEPTED
+          schema: { type: string }
       responses:
         '200':
           description: Summaries of the matching applications
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: '#/components/schemas/ApplicationSummary' }
+                oneOf:
+                  - type: array
+                    items: { $ref: '#/components/schemas/StaffApplicationSummary' }
+                  - type: array
+                    items: { $ref: '#/components/schemas/OwnerApplicationSummary' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -204,37 +232,61 @@ paths:
         schema: { type: string, example: app-1a2b3c4d }
     get:
       summary: Get one application
-      description: The whole record. Papers are listed by name, type and size; their content is fetched separately.
+      description: |
+        The whole record for staff and system tokens (papers are listed by name, type
+        and size; their content is fetched separately). An owner gets the owner view,
+        and only for their own application: another owner's reads as 404.
       operationId: application-GET
       tags: [Applications]
       security:
+        - ApexOAuth2: [apex:bank:loans:own:read]
+        - ApexOAuth2: [apex:bank:loans:staff:read]
         - ApexOAuth2: [apex:bank:loans:read]
       responses:
         '200':
           description: The application
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Application' }
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Application'
+                  - $ref: '#/components/schemas/OwnerApplication'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
       summary: Change an application
       description: |
-        Send only what changes. Simple fields replace the old value; `checklist`,
-        `figures`, `recommendation` and `decision` merge into the stored object,
-        one level deep; `documents` are added to the existing ones. Whoever does
-        a step sets the status that follows. There are no transition rules.
+        Not for owners (403): an owner adds papers or accepts an offer through the two
+        operations below.
 
-        Setting `status` to APPROVED or DECLINED, or sending `decision`, also
-        needs the `apex:bank:loans:decide` scope, checked by the backend.
+        A staff token may make only these changes, each from the status shown, and
+        anything else is 403 (wrong status is 409):
 
-        Order of checks: an unknown id is 404; then a change that needs the
-        decide scope and lacks it is 403, even if the body is also invalid; then
-        the body is validated (400).
+        | Change | Body | From |
+        |---|---|---|
+        | Edit the recommendation | `{recommendation: {officerEdit: {summary?, conditions?}}}` | READY_FOR_DECISION |
+        | Send back | `{status: "ANALYSIS", note}` | READY_FOR_DECISION |
+        | Approve | `{status: "APPROVED", decision?: {conditions?, note?}}` (needs `decide`) | READY_FOR_DECISION |
+        | Decline | `{status: "DECLINED", decision: {reasonsForOwner, note?}}` (needs `decide`) | READY_FOR_DECISION or MANUAL_WORK |
+
+        The backend stamps `officerEdit.at/by/basedOnSummary` and `decision.decidedAt/decidedBy`,
+        builds an approval's `terms` from the application and the stored assessment, replaces
+        `decision` whole, and refuses a decision on one's own application.
+
+        A system token keeps the original behaviour: send only what changes. Simple fields
+        replace the old value; `checklist`, `figures`, `recommendation` and `decision` merge into the
+        stored object, one level deep; `documents` (PDFs) are added to the existing ones. There are no
+        transition rules. Setting `status` to APPROVED or DECLINED, or sending `decision`, needs the
+        `apex:bank:loans:decide` scope.
+
+        Order of checks: an unknown id is 404; then an empty body is 400; then a change that needs
+        the decide scope and lacks it is 403, even if the body is also invalid; then the body is
+        validated (400).
       operationId: application-PATCH
       tags: [Applications]
       security:
+        - ApexOAuth2: [apex:bank:loans:staff:edit]
         - ApexOAuth2: [apex:bank:loans:update]
       requestBody:
         required: true
@@ -251,21 +303,89 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
           description: |
-            The token lacks a required scope (from the gateway), or the change
-            needs `apex:bank:loans:decide` and the token does not carry it (from
-            the backend).
+            The token lacks a required scope (from the gateway), or the backend refuses this
+            caller or this change (an owner; a staff change that is not allowed; a decision
+            without `apex:bank:loans:decide`).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+  /applications/{id}/papers:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, example: app-1a2b3c4d }
+    post:
+      summary: An owner adds papers to their own application
+      description: |
+        Only while the application is WAITING_FOR_OWNER (otherwise 409). Adds the papers and sets the
+        status to SUBMITTED, which starts the Document agent again. PDFs only, at most 5,000,000
+        bytes each. Another owner's application reads as 404.
+      operationId: application-papers-POST
+      tags: [Applications]
+      security:
+        - ApexOAuth2: [apex:bank:loans:own:add-papers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [documents]
+              properties:
+                documents:
+                  type: array
+                  minItems: 1
+                  items: { $ref: '#/components/schemas/DocumentUpload' }
+      responses:
+        '200':
+          description: The application, in the owner view, with status SUBMITTED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnerApplication' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+  /applications/{id}/acceptance:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, example: app-1a2b3c4d }
+    post:
+      summary: An owner accepts their own approved offer
+      description: Only while the application is APPROVED (otherwise 409). Sets the status to ACCEPTED. No body.
+      operationId: application-acceptance-POST
+      tags: [Applications]
+      security:
+        - ApexOAuth2: [apex:bank:loans:own:accept]
+      responses:
+        '200':
+          description: The application, in the owner view, with status ACCEPTED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnerApplication' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /applications/{id}/documents/{docId}:
     get:
       summary: Download one stored paper
-      description: Returns the file with the content type it was uploaded with.
+      description: |
+        Returns the file as an attachment (`Content-Disposition: attachment`, `nosniff`). An owner can open
+        only their own papers.
       operationId: application-document-GET
       tags: [Applications]
       security:
+        - ApexOAuth2: [apex:bank:loans:own:read]
+        - ApexOAuth2: [apex:bank:loans:staff:read]
         - ApexOAuth2: [apex:bank:loans:read]
       parameters:
         - in: path
@@ -427,10 +547,16 @@ components:
             apex:bank:accounts:transactions:read: Read transaction history
             apex:bank:payees:read: List saved payees
             apex:bank:payments:write: Initiate a payment
-            apex:bank:loans:create: Submit a loan application, add papers, accept an offer
-            apex:bank:loans:read: Read loan applications and their papers
-            apex:bank:loans:update: Change a loan application
-            apex:bank:loans:decide: Approve or decline a loan (checked by the backend on PATCH)
+            apex:bank:loans:own:create: An owner submits an application for their own business
+            apex:bank:loans:own:read: An owner reads their own applications and papers
+            apex:bank:loans:own:add-papers: An owner adds papers to their own application that is waiting for them
+            apex:bank:loans:own:accept: An owner accepts their own approved offer
+            apex:bank:loans:staff:read: A credit officer reads every application and its papers
+            apex:bank:loans:staff:edit: A credit officer edits the recommendation, sends an application back, or decides it
+            apex:bank:loans:decide: Approve or decline a loan (also checked by the backend)
+            apex:bank:loans:create: System access, not for the portal; the lending MCP server and tests
+            apex:bank:loans:read: System access, not for the portal
+            apex:bank:loans:update: System access, not for the portal
             apex:bank:business:read: Read a business customer's record
             apex:bank:business:transactions:read: Read a business account's transactions
             apex:bank:credit:assess: Use the credit calculator
@@ -464,6 +590,11 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     Unauthorized:
       description: Missing, expired or invalid token (returned by the gateway)
+    Conflict:
+      description: The application is not in a status that allows this
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     Forbidden:
       description: The token lacks a scope this operation requires (returned by the gateway)
     AccountNotFound:
@@ -475,13 +606,17 @@ components:
     ApplicationStatus:
       type: string
       enum: [SUBMITTED, WAITING_FOR_OWNER, PAPERS_COMPLETE, ANALYSIS, READY_FOR_DECISION, APPROVED, DECLINED, ACCEPTED, MANUAL_WORK]
+    OwnerApplicationStatus:
+      type: string
+      description: What an owner sees. ANALYSIS, READY_FOR_DECISION and MANUAL_WORK all show as IN_REVIEW.
+      enum: [SUBMITTED, WAITING_FOR_OWNER, PAPERS_COMPLETE, IN_REVIEW, APPROVED, DECLINED, ACCEPTED]
     DocumentUpload:
       type: object
       required: [name, contentType, content]
       properties:
         name: { type: string, example: Accounts 2025.pdf }
-        contentType: { type: string, example: application/pdf }
-        content: { type: string, format: byte, description: 'The file, base64 encoded, at most 5 MB' }
+        contentType: { type: string, enum: [application/pdf] }
+        content: { type: string, format: byte, description: 'The PDF, base64 encoded, at most 5,000,000 bytes; its first bytes must be %PDF-' }
     DocumentInfo:
       type: object
       properties:
@@ -531,6 +666,7 @@ components:
       type: object
       properties:
         id: { type: string, example: app-1a2b3c4d }
+        ownerId: { type: string, nullable: true, description: 'The `sub` of the owner who submitted it; null when a system caller did' }
         businessId: { type: string }
         amount: { type: number }
         termYears: { type: number }
@@ -543,6 +679,7 @@ components:
             transactions: { type: boolean }
             at: { type: string, format: date-time }
         status: { $ref: '#/components/schemas/ApplicationStatus' }
+        statusSince: { type: string, format: date-time, description: When the status last changed }
         documents:
           type: array
           items: { $ref: '#/components/schemas/DocumentInfo' }
@@ -553,14 +690,66 @@ components:
         note: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
-    ApplicationSummary:
+    StaffApplicationSummary:
       type: object
+      properties:
+        id: { type: string }
+        businessId: { type: string }
+        businessName: { type: string, nullable: true }
+        amount: { type: number }
+        termYears: { type: number }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        statusSince: { type: string, format: date-time, description: When the status last changed }
+        suggestion: { type: string, nullable: true, enum: [APPROVE, DECLINE, null], description: The agent's suggestion, if it has made one }
+        updatedAt: { type: string, format: date-time }
+    OwnerApplicationSummary:
+      type: object
+      properties:
+        id: { type: string }
+        amount: { type: number }
+        termYears: { type: number }
+        status: { $ref: '#/components/schemas/OwnerApplicationStatus' }
+        statusSince: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    OwnerApplication:
+      type: object
+      description: An application as its owner sees it. Nothing the agents wrote is in it.
       properties:
         id: { type: string }
         businessId: { type: string }
         amount: { type: number }
         termYears: { type: number }
-        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        purpose: { type: string }
+        description: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/OwnerApplicationStatus' }
+        statusSince: { type: string, format: date-time }
+        documents:
+          type: array
+          items: { $ref: '#/components/schemas/DocumentInfo' }
+        toFix:
+          type: array
+          description: Only while WAITING_FOR_OWNER. One entry for each required paper.
+          items:
+            type: object
+            properties:
+              paper: { type: string, example: bank_statements }
+              status: { type: string, enum: [PRESENT, MISSING, UNREADABLE] }
+        decision:
+          type: object
+          description: Only once APPROVED, DECLINED or ACCEPTED, and only these fields
+          properties:
+            kind: { type: string, enum: [APPROVED, DECLINED] }
+            terms:
+              type: object
+              properties:
+                amount: { type: number }
+                termYears: { type: number }
+                rate: { type: number, description: 'Annual rate as a fraction: 0.085 is 8.5%' }
+                monthlyRepayment: { type: number }
+            conditions: { type: string }
+            note: { type: string }
+            reasonsForOwner: { type: string }
+        createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     Business:
       type: object
