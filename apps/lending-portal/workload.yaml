@@ -1,0 +1,17 @@
+# OpenChoreo workload descriptor, read from the component directory (appPath)
+# when the WSO2 Developer Platform builds this app. As a web-application
+# component, the endpoint gets a host of its own and is served from `/`, which
+# is what the image serves by default (BASE_PATH empty).
+#
+# Settings are not here: they are fixed at build time with --build-arg PORTAL_CONFIG
+# (the keys of config.js.example), because a web application mounts no environment.
+# Where one is passed, server.mjs serves VITE_* variables as <base>/config.js.
+apiVersion: openchoreo.dev/v1alpha1
+metadata:
+  name: apex-lending-portal
+endpoints:
+  - name: web
+    port: 18080
+    type: HTTP
+    visibility:
+      - external

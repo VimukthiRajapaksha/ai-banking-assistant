@@ -2,7 +2,7 @@
 title: SME lending documentation
 description: Map of the SME loan demo documentation, in which AI agents prepare a small business loan and a credit officer decides.
 audience: [developers, agents]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-15
 ---
 
 # SME lending documentation
@@ -16,9 +16,9 @@ decision. The bank's existing systems are not changed.
 | Page | Read it to understand |
 |---|---|
 | [Overview](explanation/overview.md) | The problem, the goal, what is existing and what is new, scope, roadmap, open questions |
-| [Architecture](explanation/architecture.md) | The components, how agents are started, the event bridge, status and safety controls |
+| [Architecture](explanation/architecture.md) | The components, how the gateway starts the agents, status and safety controls |
 | [Demo flow](explanation/demo-flow.md) | The approval flow and the happy path, step by step |
-| [Screens](explanation/ui-screens.md) | The seven screens of the lending web app |
+| [Screens](explanation/ui-screens.md) | The screens of the lending web app, and what the mockup shows that does not exist |
 
 ## Requirements
 
@@ -32,10 +32,14 @@ decision. The bank's existing systems are not changed.
 | Page | Contents |
 |---|---|
 | [Application status](reference/application-status.md) | Every status, who sets it, and what the owner sees |
+| [Loan API](reference/loan-api.md) | Who may call which loan operation, and what each kind of caller sees |
+| [MCP tools](reference/lending-mcp-tools.md) | The agents' tools and who may call each |
+| [Roles and scopes](reference/roles-and-scopes.md) | The owner and officer roles, the agents' scopes and the demo people |
+| [Data model](reference/data-model.md) | What is stored for an application, and the decision and officer-edit objects |
 | [Glossary](reference/glossary.md) | Banking and AI terms in plain words |
 | [UI mockup](assets/ui-mockups.html) | Clickable mockup of every screen |
 
 ## Decisions
 
-[ADR 0014 to 0018](../decisions/README.md) record why the demo is built this
-way.
+[ADR 0014 to 0023](../decisions/README.md) record why the demo is built this
+way. The web app is `apps/lending-portal` ([README](../../apps/lending-portal/README.md)).

@@ -1,36 +1,64 @@
 ---
 title: SME lending screens
-description: The seven screens of the lending web app, what each shows, and which use case and story it serves.
+description: The screens of the lending web app, what each shows, and which use case and story it serves.
 audience: [developers, agents]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-15
 ---
 
 # SME lending screens
 
-The lending web app has two areas: the owner side and the credit officer's
-workbench. It looks like the existing Apex portal. A clickable mockup of every
-screen below is in [ui-mockups.html](../assets/ui-mockups.html). Sign-in is the
-Identity Platform's own page and has no mockup.
+The lending web app (`apps/lending-portal`) has two areas: the owner side and the
+credit officer's workbench. One app serves both; the sign-in decides which area a
+person sees, from the scopes in their token (a scope under `own:` means owner,
+`staff:read` officer), and the loan API enforces access whatever the screen shows. It looks like the
+existing Apex portal. A clickable mockup of every screen below is in
+[ui-mockups.html](../assets/ui-mockups.html). Sign-in is the Identity Platform's own
+page and has no mockup. The mockup was drawn before the system existed, so some of it
+shows things the system has no data for; see "What the mockup shows that is not built".
 
 | Screen | Area | Shows | Use case |
 |---|---|---|---|
-| Apply | Owner | Loan details, uploaded papers with the type the agent recognised, consent checkboxes, a note that AI helps and a person decides | UC-01 |
-| Status | Owner | Progress steps, the current step, and a summary of the application | UC-01, UC-02 |
-| Action needed | Owner | A banner listing each problem in plain words, with an upload button for each | UC-03 |
-| Offer | Owner | Amount, term, rate, monthly repayment, conditions, why the term changed, Accept and Talk to us | UC-07 |
-| Not approved | Owner | Plain-language reasons, what could help, Talk to us | UC-07 |
-| Queue | Credit officer | Applications by state, each with the agent's recommendation and the waiting time | UC-06 |
-| Review | Credit officer | Agent findings with evidence links, calculator numbers for each term, an editable recommendation, the papers, and Approve, Decline and Send back | UC-05, UC-06 |
+| Your applications | Owner | The owner's own applications and where each is | UC-01 |
+| Apply | Owner | Loan details, PDF papers to upload, two consent checkboxes, a note that AI helps and a person decides | UC-01 |
+| Status | Owner | Progress steps, the current step in plain words, and a summary of the application with its papers | UC-01, UC-02 |
+| Action needed | Owner | Each required paper as received, missing or unreadable, in fixed wording, with one upload for the papers still needed | UC-03 |
+| Offer | Owner | Amount, term, rate, monthly repayment, conditions, a note from the officer, Accept (after a confirmation) and Talk to us | UC-07 |
+| Accepted | Owner | A confirmation after the owner accepts | UC-07 |
+| Not approved | Owner | The reasons the officer wrote, what could help, Talk to us | UC-07 |
+| Queue | Credit officer | Applications by group (ready, do by hand, in progress, decided), each with the agent's suggestion and how long it has waited | UC-06 |
+| Review | Credit officer | The agent's suggestion and summary (editable), findings with the evidence the agent gave, the calculator's numbers for the term applied for, the papers and figures, and Approve, Decline and Send back | UC-05, UC-06 |
 
 ## Rules the screens follow
 
 - Every number on the review screen comes from the credit calculator. The
   screen says so.
-- The review screen shows how long the agents took to prepare the file.
+- The review screen shows how long the application has been in its current status.
 - Approve opens a summary of the full terms. Decline asks for the reasons the
   owner will see. Send back asks for a note to the Credit agent.
 - Both areas read status from the loan system. Neither calls an agent.
 - The owner is told that AI helped prepare the review and a person decided.
+
+## What was added to the mockup
+
+- **Your loan applications** (owner home): a list, so a returning owner can find an application.
+- **Accepted**: a confirmation after the owner accepts an offer.
+- **Under review**: owners see one status, `IN_REVIEW`, for analysis, the officer's queue and a referral, so a
+  screening match is never revealed.
+- **Taking longer than usual**: shown when an agent status lasts over five minutes (nothing retries a stopped agent).
+
+## What the mockup shows that is not built
+
+No data exists for these, so they are not shown: a risk grade, a 12-month chart, deposits by payer, a separate
+"background check" step (screening happens inside the assessment and shows as "Screened: no match"), "approve with
+changes", an officer limit, "prepared in N minutes", **Save draft**, a type recognised next to a paper at upload, and
+calculator numbers for a second term. Papers are PDFs only for now (the Document agent cannot read images).
+
+## What the officer sees, status by status
+
+Only "Ready for decision" can be edited, approved, sent back or declined. "Manual work" (a referral) can only be
+declined, with reasons. Every earlier status is read-only, because an edit during analysis would be overwritten. An
+officer's edit is kept beside the agent's text and is shown only while the agent's summary is the one it was
+written for.
 
 ## Open items
 

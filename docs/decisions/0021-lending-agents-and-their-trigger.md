@@ -72,6 +72,8 @@ save starts the Credit agent.
   deployed; the agents' public AMP gateway URLs are reachable from it; the chain ran end to end with a
   real model. The policy sends no credential, so the agents run with endpoint security off and the
   webhook is public (known issues). The in-cluster address was not found.
+- **Added by the web app (ADR 0023):** the Document agent is also attached to `POST /applications/{id}/papers`, the
+  owner's re-upload, so no operation carries two attachments and the earlier open re-upload gap is closed.
 - **Still not verified:** that the policy can be attached twice to one operation, and that an agent's in-cluster
   address is reachable. If a second attachment is not possible, the fallback is a scheduled task that polls the
   loan API and calls the same webhook route; the agents do not change.

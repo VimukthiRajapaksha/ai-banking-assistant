@@ -456,6 +456,28 @@ lending project ([ADR 0021](../decisions/0021-lending-agents-and-their-trigger.m
    (`PATCH status: ANALYSIS` with a note), and a forged webhook call (nothing changes). Then
    delete the client and its role and confirm a token request fails.
 
+### Publish the lending web app
+
+Order matters: the gateway goes first, then the backend, then the app.
+
+1. **Identity.** Import `04-lending.yaml` (the six new scopes) and `05-lending-portal.yaml` (roles, groups, people and
+   the client), with `APEX_LENDING_PORTAL_ORIGIN` and `APEX_LENDING_USER_PASSWORD` set. Check that an owner's token has
+   `sub` and `business_id`, that an officer's has the `staff` scopes, and that an owner asking for a `staff` scope or a
+   system scope does not get it. Add the app's origin to the identity server's CORS list.
+2. **The bank API on the gateway.** Re-import `backends/bank-backend/openapi.yaml` (it adds
+   `POST /applications/{id}/papers` and `/acceptance`), then set on every loan operation: `jwt-auth` with audience
+   `urn:apex:lending`, `forwardToken: true`, and the scopes from the table in [Bank API](../reference/bank-api.md) as
+   `scopes.anyOf`. Add the Document agent's `interceptor-service` to `POST /applications/{id}/papers` (as on
+   `POST /applications`). Add the app's origin to the API-level `cors` policy, allow `PATCH`, and add an `OPTIONS`
+   operation for each path the app calls. Deploy the API.
+3. **The backend.** Only now deploy the new bank backend (it refuses a loan request with no forwarded token). Check that
+   the backend component's own host does not answer.
+4. **The app.** Build the Docker image with `--build-arg PORTAL_CONFIG='{...}'` (the keys of `config.js.example`) and
+   deploy it as a web application from `apps/lending-portal`. Check that an upload of a PDF near 5 MB, and a body of
+   about 13.5 MB, reach the backend within the gateway's 15 second limit.
+5. **Check in a browser:** sign in as an owner and as an officer; apply, watch the steps advance, review, approve, accept;
+   check that an owner cannot open another owner's application.
+
 ## Verify
 
 Run the checks in [Verify a deployment](verify-deployment.md). For limits that

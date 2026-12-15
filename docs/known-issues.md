@@ -185,6 +185,34 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   month's transactions can only be answered "I do not have it".
 - **Status:** open, to be solved with the lending web app.
 
+## The loan API trusts the token the gateway forwards
+
+- **What:** the ownership and role rules (ADR 0023) read the forwarded token's scopes and `sub` and `business_id`
+  claims without checking the signature, because the gateway already did.
+- **Effect:** that is sound only if the gateway is the only way in. The bank backend's `workload.yaml` marks the
+  endpoint `external`; check at deployment that the component's own host answers 404, as was done for the lending
+  MCP server, or anyone who can reach it can send a token they wrote. Also, the backend now refuses a loan request
+  with no forwarded token, so every loan operation needs `forwardToken: true` on the gateway **before** the new
+  backend goes out.
+- **Status:** open until checked on each environment.
+
+## After a send-back the officer's edit is hidden, and a third run in an hour is refused
+
+- **What:** the Credit agent writes a new summary on every run. An officer's edit is stored beside it with the
+  summary it was based on, and the app shows the edit only while they match. The Credit agent also runs at most
+  three times per application per hour.
+- **Effect:** after a send-back the officer's earlier edit is no longer shown (it is kept in the record). A third
+  send-back within the hour does nothing.
+- **Status:** accepted for the demo.
+
+## The lending web app signs in with the project's default flow
+
+- **What:** the web app's sign-in uses the lending project's default flow, theme and layout. The retail ones belong to
+  the retail project, and the retail flow enrols passkeys.
+- **Effect:** the sign-in page does not look like the bank's. A password-only flow of the project's own can be derived
+  from the default flow when there is a live identity session.
+- **Status:** open.
+
 ## Related
 
 - [Security model](explanation/security-model.md#accepted-risks)

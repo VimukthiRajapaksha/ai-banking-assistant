@@ -13,8 +13,7 @@ next agent's webhook with the response (see [Architecture](../explanation/archit
 
 | Status | Set by | Moves on when | Next agent started | The owner sees |
 |---|---|---|---|---|
-| Draft | Loan system | The owner submits | None | The saved form |
-| Submitted | Loan system | The Document agent finishes | Document agent | Checking your papers |
+| Submitted | Loan system | The Document agent finishes | Document agent | We have your application. We're checking your papers |
 | Waiting for owner | Lending MCP server (`save_extracted_figures`), when a required paper is missing or unreadable | The owner uploads corrected papers (back to Submitted) | None | Action needed, with each problem |
 | Papers complete | Lending MCP server (`save_extracted_figures`), when every required paper is present | The Credit agent's assessment runs, or screening matches the business (Manual work) | Credit agent | Checking your papers |
 | Analysis | Lending MCP server (`assess_affordability`), once it has calculated affordability | The Credit agent saves its recommendation | Credit agent, only when the officer sends the application back | Under review |
@@ -31,3 +30,7 @@ application to Manual work, and the Credit agent is told to stop.
 Only a logged-in person can set Offer ready or Not approved. The API gateway
 refuses the call from an agent, and the lending MCP server never asks for it.
 The tools that set the other statuses are in [Lending MCP tools](lending-mcp-tools.md).
+
+## What an owner sees
+
+An owner never sees the internal statuses. The loan API shows Analysis, Ready for decision and Manual work to an owner as `IN_REVIEW`, worded "Under review", so a screening match is never revealed (see [Loan API](loan-api.md)). The other statuses are shown as above.

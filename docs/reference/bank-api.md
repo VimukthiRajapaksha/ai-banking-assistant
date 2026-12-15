@@ -35,11 +35,13 @@ the scopes below. All scopes listed on an operation are required.
 | `POST` | `/accounts/{accountId}/payments` | `payments-POST` | Execute a payment from an account | `apex:bank:payments:write` |
 | `GET` | `/products` | `products-GET` | List the product catalogue | None |
 | `GET` | `/health` | `health-GET` | Liveness probe | None |
-| `POST` | `/applications` | `applications-POST` | Submit a loan application | `apex:bank:loans:create` |
-| `GET` | `/applications` | `applications-GET` | List applications, newest change first | `apex:bank:loans:read` |
-| `GET` | `/applications/{id}` | `application-GET` | Get one application | `apex:bank:loans:read` |
-| `PATCH` | `/applications/{id}` | `application-PATCH` | Change an application | `apex:bank:loans:update`, and `apex:bank:loans:decide` for a decision |
-| `GET` | `/applications/{id}/documents/{docId}` | `application-document-GET` | Download one stored paper | `apex:bank:loans:read` |
+| `POST` | `/applications` | `applications-POST` | Submit a loan application | any one of `apex:bank:loans:own:create`, `apex:bank:loans:create` |
+| `GET` | `/applications` | `applications-GET` | List applications, newest change first | any one of `apex:bank:loans:own:read`, `apex:bank:loans:staff:read`, `apex:bank:loans:read` |
+| `GET` | `/applications/{id}` | `application-GET` | Get one application | the same three |
+| `PATCH` | `/applications/{id}` | `application-PATCH` | Change an application (an officer's edit, send-back or decision; a system caller's step) | any one of `apex:bank:loans:staff:edit`, `apex:bank:loans:update`; and `apex:bank:loans:decide` for a decision |
+| `POST` | `/applications/{id}/papers` | `application-papers-POST` | An owner adds papers to their own application that is waiting for them | `apex:bank:loans:own:add-papers` |
+| `POST` | `/applications/{id}/acceptance` | `application-acceptance-POST` | An owner accepts their own approved offer | `apex:bank:loans:own:accept` |
+| `GET` | `/applications/{id}/documents/{docId}` | `application-document-GET` | Download one stored paper (an attachment) | any one of `apex:bank:loans:own:read`, `apex:bank:loans:staff:read`, `apex:bank:loans:read` |
 | `GET` | `/businesses/{id}` | `business-GET` | Get a business customer's record | `apex:bank:business:read` |
 | `GET` | `/businesses/{id}/transactions` | `business-transactions-GET` | List a business account's transactions | `apex:bank:business:transactions:read` |
 | `POST` | `/credit/assessment` | `credit-assessment-POST` | Assess a loan with the credit calculator | `apex:bank:credit:assess` |
@@ -80,7 +82,9 @@ are inside it, and its `status` says where it stands. The statuses are
 `SUBMITTED`, `WAITING_FOR_OWNER`, `PAPERS_COMPLETE`, `ANALYSIS`,
 `READY_FOR_DECISION`, `APPROVED`, `DECLINED`, `ACCEPTED` and `MANUAL_WORK`.
 
-`PATCH` takes only the fields that change. Simple fields replace the old value;
+Who is calling decides what they may do ([ADR 0023](../decisions/0023-loan-api-ownership-and-roles.md), [Loan API](../sme-lending/reference/loan-api.md)). A token with an `apex:bank:loans:own:` scope is an owner: it sees only its own applications, in an owner view without anything the agents wrote, and changes one only through the papers and acceptance operations. A token with an `apex:bank:loans:staff:` scope is staff (a credit officer): it sees everything and may only edit the recommendation's `officerEdit`, send an application back, approve or decline, each from the right status. A token with one of the older scopes `apex:bank:loans:create|read|update` is a system caller (the lending MCP server) and keeps the behaviour described next. Anything else is refused. Papers are PDFs, at most 5,000,000 bytes each. Every loan operation needs `forwardToken` on the gateway, because the backend reads the forwarded token.
+
+For a system caller, `PATCH` takes only the fields that change. Simple fields replace the old value;
 `checklist`, `figures`, `recommendation` and `decision` merge into the stored
 object, one level deep; `documents` are added to the existing ones. There are no
 transition rules. Setting `status` to `APPROVED` or `DECLINED`, or sending
@@ -108,7 +112,8 @@ and returns `204`. It resets this service's data only.
 |---|---|
 | `400` | `payee` or `amount` missing, or `amount` not a positive number. A bad `from` or `to` date, or `from` after `to`. An invalid loan application or `PATCH` body (for example an unknown or missing `businessId`), or a malformed JSON body. |
 | `401` | Missing or invalid token (from the gateway). |
-| `403` | Token lacks a required scope (from the gateway), or a loan decision without `apex:bank:loans:decide` (from the backend). |
+| `403` | Token lacks a required scope (from the gateway), or the backend refuses the caller or the change: a token that is not owner, staff or system; an owner using `PATCH`; a staff change that is not allowed; a loan decision without `apex:bank:loans:decide`; a decision on one's own application. |
+| `409` | The application is not in a status that allows this (papers when it is not waiting for them, an acceptance when it is not approved, a staff change from the wrong status). |
 | `404` | `Account not found`, or no such application, document or business, or a path that does not exist (`{error: "Not found"}`). |
 | `413` | A request body over the limit (15 MB on `/applications`, 100 KB elsewhere). |
 | `422` | The account cannot cover the payment: `{error, balance, currency}`. |

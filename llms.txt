@@ -20,8 +20,9 @@ Start with AGENTS.md for repository rules and commands. Facts have one source ea
 ## SME lending
 
 - [SME lending docs](docs/sme-lending/index.md): AI agents prepare a small business loan; a credit officer decides
-- [Architecture](docs/sme-lending/explanation/architecture.md): components, event bridge, safety controls
-- [Demo flow](docs/sme-lending/explanation/demo-flow.md), [screens](docs/sme-lending/explanation/ui-screens.md) and [application status](docs/sme-lending/reference/application-status.md)
+- [Architecture](docs/sme-lending/explanation/architecture.md): components, how the gateway starts the agents, safety controls
+- [Demo flow](docs/sme-lending/explanation/demo-flow.md), [screens](docs/sme-lending/explanation/ui-screens.md), [application status](docs/sme-lending/reference/application-status.md), [loan API](docs/sme-lending/reference/loan-api.md), [MCP tools](docs/sme-lending/reference/lending-mcp-tools.md), [roles and scopes](docs/sme-lending/reference/roles-and-scopes.md) and [data model](docs/sme-lending/reference/data-model.md)
+- [Lending web app](apps/lending-portal/README.md): owner and credit-officer screens
 - [Use cases](docs/sme-lending/requirements/use-cases.md) and [user stories](docs/sme-lending/requirements/user-stories.md)
 
 ## Reference

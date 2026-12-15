@@ -229,6 +229,23 @@ Everything here reaches the browser: no secrets.
 | `BASE_PATH` | No | empty | Path prefix. A build argument: set it when building the image. |
 | `PORT` | No | `18060` | Listen port (container). |
 
+## Lending web app
+
+`apps/lending-portal`. `src/config.ts` reads `window.configs` (served as `/config.js`, fixed at build time on the WSO2 Developer Platform with `--build-arg PORTAL_CONFIG`) and then Vite's build-time `.env`. Everything here reaches the browser: no secrets. See `config.js.example` and `.env.example`.
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `VITE_AUTH__BASE_URL` | Yes | none | Identity server base URL. |
+| `VITE_AUTH__CLIENT_ID` | Yes | none | `apex-lending-portal-client`. |
+| `VITE_AUTH__AFTER_SIGN_IN_URL` | Yes | none | `<app URL>/oauth/callback`; registered on the client. |
+| `VITE_AUTH__AFTER_SIGN_OUT_URL` | Yes | none | The app's URL; registered on the client. |
+| `VITE_AUTH__LOGIN_SCOPES` | Yes | none | The scopes asked for at sign-in: the eight loan and business scopes (see [Roles and scopes](../sme-lending/reference/roles-and-scopes.md)). The identity server grants only what the role allows. |
+| `VITE_AUTH__AUDIENCE` | Yes | none | `urn:apex:lending`. |
+| `VITE_LOAN_API__BASE_URL` | Yes | none | The bank API's root on the gateway; must allow CORS from the app's origin, including `PATCH`. |
+| `VITE_DEV_FAKE_AUTH` | No | off | Development only: sign in as a demo person with an unsigned token. Read from the build-time env only and ignored by a production build, which a check fails if it contains the fake sign-in. |
+| `PORT` | No | `18080` | Port of `server.mjs`. |
+| `BASE_PATH` | No | empty | Path the app is served under (build argument and run-time variable). |
+
 ## Bank backend
 
 `backends/bank-backend`.
@@ -237,6 +254,8 @@ Everything here reaches the browser: no secrets.
 |---|---|---|---|
 | `HOST` | No | `127.0.0.1` | Listen address. Use `0.0.0.0` in a container. |
 | `PORT` | No | `18030` | Listen port. |
+| `BANK_BACKEND_ALLOW_NO_TOKEN` | No | off | Local runs only: a request with no token counts as a system caller. Refused unless `HOST` is a loopback address. |
+| `BANK_BACKEND_REQUIRED_PAPERS` | No | `annual_accounts,tax_return,bank_statements` | The papers an owner is asked for. Keep in step with `LENDING_MCP_REQUIRED_PAPERS` on the lending MCP server. |
 
 ## Consent model seed scripts
 
@@ -267,3 +286,5 @@ Everything here reaches the browser: no secrets.
 | `APEX_CONSENT_PORTAL_CLIENT_SECRET` | Same value as `AUTH__CLIENT_SECRET` in the consent portal. Secret. |
 | `APEX_AGENT_IDENTITY_SECRET` | Same value as `AGENT_IDENTITY__CLIENT_SECRET` and `AGENT_IDENTITY__AGENT_SECRET`. Secret. |
 | `APEX_USER_PASSWORD` | The demo customer's password. Secret. |
+| `APEX_LENDING_PORTAL_ORIGIN` | The lending web app's base URL, no trailing slash; the client's redirect URIs derive from it. |
+| `APEX_LENDING_USER_PASSWORD` | The lending demo people's password (`05-lending-portal.yaml`). Secret. |

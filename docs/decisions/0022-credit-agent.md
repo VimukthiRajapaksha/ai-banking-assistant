@@ -33,7 +33,7 @@ credit officer. Only a person decides.
   lending route that only the proxy can reach. The route requires an API key that only the proxy sends
   (deploy how-to, step 9); a direct call without it gets 401 (checked on 15 December 2026).
 - **Trigger:** the gateway calls the Credit agent on `PATCH /applications/{id}` and the Document agent
-  on `POST /applications`, so no operation carries two attachments. The Credit agent starts on
+  on `POST /applications` and `POST /applications/{id}/papers` (the owner's re-upload, ADR 0023), so no operation carries two attachments. The Credit agent starts on
   `PAPERS_COMPLETE`, and on `ANALYSIS` when no task is running (a send-back or an operator re-run). Its
   own move to `ANALYSIS` returns through the gateway while the task runs and is ignored, because one
   task runs per application. Each attachment sets `passthroughOnError` so an agent that is down never

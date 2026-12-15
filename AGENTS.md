@@ -23,6 +23,7 @@ consent, and a passkey that approves each payment. Start with
 | `agents/lending-credit/` | Credit agent (analyses an application and recommends; started by the gateway) | Python 3.12, Pydantic AI, `uv` |
 | `apps/portal/` | Bank portal and chat widget | TypeScript, React, Vite |
 | `apps/consent-portal/` | Consent portal | TypeScript, Next.js |
+| `apps/lending-portal/` | Lending web app (business owners apply, credit officers decide) | TypeScript, React, Vite |
 | `backends/bank-backend/` | Bank backend API | JavaScript, Express |
 | `platform/identity/thunderid/` | Identity bundle (YAML, imported into ThunderID) | YAML |
 | `platform/consent/asgardeo/` | Consent model seed scripts | Bash |
@@ -42,11 +43,12 @@ Run each from the component's folder. Every component reads its settings from a
 | Credit agent | `uv sync` | `uv run ai-lending-credit-agent` | `uv run python -m compileall -q src && uv run pytest` |
 | Bank portal | `npm ci` | `npm run dev` | `npm run lint && npm run build` |
 | Consent portal | `npm ci` | `npm run dev` | `npm run lint && npm run typecheck && npm test` |
-| Bank backend | `npm ci` | `npm run dev` | — |
+| Lending web app | `npm ci` | `npm run dev` | `npm run lint && npm test && npm run build` |
+| Bank backend | `npm ci` | `npm run dev` | `npm test` |
 | Docs | — | — | `markdownlint-cli2 "**/*.md"` and `vale docs` |
 
 Ports, as set in each `.env.example`: portal 18000, MCP server 18010, agent 18020, bank backend 18030, lending MCP server 18040, Document agent 18050,
-consent portal 18060, Credit agent 18070.
+consent portal 18060, Credit agent 18070, lending web app 18080.
 
 ## Where facts live
 

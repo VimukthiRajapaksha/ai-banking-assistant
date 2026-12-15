@@ -1,0 +1,211 @@
+# Apex SME lending -- the web app's sign-in: its client, user type, demo people, groups and the two roles.
+# Import after 04-lending.yaml (the scopes live there). Variables: APEX_LENDING_IAM_PROJECT_ID,
+# APEX_LENDING_PORTAL_ORIGIN (the web app's base URL, no trailing slash) and APEX_LENDING_USER_PASSWORD.
+#
+# Two roles with scopes of their own (ADR 0023): the owner's `own` scopes and the officer's `staff` scopes
+# plus decide and business:read. The portal never holds the system scopes loans:create|read|update, which
+# mean access to every application and belong to the lending MCP server. A person holds one role.
+#
+# Not here yet: a sign-in flow, theme and layout of this project's own. The retail ones belong to the retail
+# project and the retail flow enrols passkeys. Until a password-only flow is derived from this project's default
+# flow (needs a live Control Plane session), the app signs in with the project's default flow.
+---
+resource_type: user_type
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: "50698616-8bd3-50dc-9a38-690d3056953a"
+category: user
+handle: apex-lending-user
+displayName: Apex Lending User
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+allowSelfRegistration: false
+systemAttributes:
+  display: username
+  primaryEmail: email
+schema:
+  username:
+    type: string
+    displayName: Username
+    required: true
+    unique: true
+  email:
+    type: email
+    displayName: Email
+    required: false
+    unique: true
+    regex: "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+  given_name:
+    type: string
+    displayName: First Name
+    required: false
+  family_name:
+    type: string
+    displayName: Last Name
+    required: false
+  # The business an owner applies for. Staff have none. The loan API requires an owner's application to be for this business.
+  business_id:
+    type: string
+    displayName: Business
+    required: false
+  password:
+    type: string
+    displayName: Password
+    required: false
+    credential: true
+---
+# GreenLeaf Packaging Ltd (an approval)
+resource_type: user
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: "bb2d4289-6fc3-5399-a853-37c01616e9f9"
+type: apex-lending-user
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+attributes:
+  username: "sam.rivera"
+  password: "{{.APEX_LENDING_USER_PASSWORD}}"
+  email: "sam@greenleaf.example"
+  given_name: "Sam"
+  family_name: "Rivera"
+  business_id: "biz-greenleaf"
+---
+# Northside Print Co (a decline)
+resource_type: user
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: "8f2e0e22-4cdb-5753-a14a-a8a5fa4662a5"
+type: apex-lending-user
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+attributes:
+  username: "jordan.lee"
+  password: "{{.APEX_LENDING_USER_PASSWORD}}"
+  email: "jordan@northside.example"
+  given_name: "Jordan"
+  family_name: "Lee"
+  business_id: "biz-northside"
+---
+# Harbour Foods (a watch-list case)
+resource_type: user
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: "7db59273-212a-5354-9b2e-2188d4441e15"
+type: apex-lending-user
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+attributes:
+  username: "riley.chen"
+  password: "{{.APEX_LENDING_USER_PASSWORD}}"
+  email: "riley@harbour.example"
+  given_name: "Riley"
+  family_name: "Chen"
+  business_id: "biz-harbour"
+---
+# credit officer
+resource_type: user
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: "f775ce34-5e71-5b1c-a9bb-eed49e28645c"
+type: apex-lending-user
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+attributes:
+  username: "casey.nguyen"
+  password: "{{.APEX_LENDING_USER_PASSWORD}}"
+  email: "casey@apexbank.example"
+  given_name: "Casey"
+  family_name: "Nguyen"
+---
+resource_type: group
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: "7afed384-8c9e-5dc3-b0f2-2e0dc9c1d003"
+name: Apex Lending Business Owners
+description: People who apply for a loan for their own business
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+members:
+  - id: "bb2d4289-6fc3-5399-a853-37c01616e9f9"
+    type: user
+  - id: "8f2e0e22-4cdb-5753-a14a-a8a5fa4662a5"
+    type: user
+  - id: "7db59273-212a-5354-9b2e-2188d4441e15"
+    type: user
+---
+resource_type: group
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: "aa447b71-8e10-56d9-956e-4a32852619b1"
+name: Apex Lending Credit Officers
+description: People who review and decide loan applications
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+members:
+  - id: "f775ce34-5e71-5b1c-a9bb-eed49e28645c"
+    type: user
+---
+resource_type: role
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: apex-lending-role-owner
+name: Apex Lending Business Owner
+description: A business owner's access to their own loan applications
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+permissions:
+  - resourceServerId: apex-lending-resource-server
+    permissions:
+      - "apex:bank:loans:own:create"
+      - "apex:bank:loans:own:read"
+      - "apex:bank:loans:own:add-papers"
+      - "apex:bank:loans:own:accept"
+assignments:
+  - id: "7afed384-8c9e-5dc3-b0f2-2e0dc9c1d003"
+    type: group
+---
+resource_type: role
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: apex-lending-role-officer
+name: Apex Lending Credit Officer
+description: A credit officer's access to every application, and the decision
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+permissions:
+  - resourceServerId: apex-lending-resource-server
+    permissions:
+      - "apex:bank:loans:staff:read"
+      - "apex:bank:loans:staff:edit"
+      - "apex:bank:loans:decide"
+      - "apex:bank:business:read"
+assignments:
+  - id: "aa447b71-8e10-56d9-956e-4a32852619b1"
+    type: group
+---
+# The web app: one public client for both areas. Its scope list is the envelope it asks for at sign-in; what a
+# person actually gets is decided by their role above, so an owner never receives an officer scope.
+resource_type: application
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: apex-lending-portal-client
+type: browser
+template: browser
+name: Apex Business Loans
+description: Business owners apply for loans; credit officers review and decide them
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+inboundAuthConfig:
+  - type: oauth2
+    config:
+      clientId: apex-lending-portal-client
+      redirectUris:
+        - "{{.APEX_LENDING_PORTAL_ORIGIN}}/oauth/callback"
+      postLogoutRedirectUris:
+        - "{{.APEX_LENDING_PORTAL_ORIGIN}}"
+      grantTypes: ["authorization_code", "refresh_token"]
+      responseTypes: ["code"]
+      tokenEndpointAuthMethod: "none"
+      pkceRequired: true
+      publicClient: true
+      scopes:
+        - openid
+        - profile
+        - email
+        - "apex:bank:loans:own:create"
+        - "apex:bank:loans:own:read"
+        - "apex:bank:loans:own:add-papers"
+        - "apex:bank:loans:own:accept"
+        - "apex:bank:loans:staff:read"
+        - "apex:bank:loans:staff:edit"
+        - "apex:bank:loans:decide"
+        - "apex:bank:business:read"
+      token:
+        accessToken:
+          userConfig:
+            validityPeriod: 3600
+            # `sub` is always present. business_id is how the loan API knows which business an owner may apply for.
+            attributes: ["username", "email", "given_name", "family_name", "business_id", "ouId", "ouHandle"]
+        idToken:
+          validityPeriod: 3600
+          userAttributes: ["username", "email", "given_name", "family_name"]

@@ -1,0 +1,20 @@
+// The lending portal's run-time settings. On the WSO2 Developer Platform a web
+// application mounts no environment, so the settings are fixed at build time with
+// --build-arg PORTAL_CONFIG='{...}' (see the Dockerfile); run elsewhere, copy this
+// over dist/config.js (server.mjs reads the new file's origins for its Content-Security-Policy when it starts). Everything here reaches the browser: no secrets.
+window.configs = {
+  VITE_AUTH__BASE_URL: 'https://<identity server host>',
+  VITE_AUTH__CLIENT_ID: 'apex-lending-portal-client',
+  // Both must be registered on the portal's ThunderID application.
+  VITE_AUTH__AFTER_SIGN_IN_URL: '<portal web app URL>/oauth/callback',
+  VITE_AUTH__AFTER_SIGN_OUT_URL: '<portal web app URL>',
+  // The scopes the sign-in asks for. The identity server grants only what the signed-in
+  // person's role allows, so an owner never receives the officer scopes.
+  VITE_AUTH__LOGIN_SCOPES:
+    'openid profile email apex:bank:loans:own:create apex:bank:loans:own:read ' +
+    'apex:bank:loans:own:add-papers apex:bank:loans:own:accept ' +
+    'apex:bank:loans:staff:read apex:bank:loans:staff:edit apex:bank:loans:decide apex:bank:business:read',
+  VITE_AUTH__AUDIENCE: 'urn:apex:lending',
+  // Called from the browser, so it must allow CORS from the portal's origin (incl. PATCH).
+  VITE_LOAN_API__BASE_URL: 'https://<API gateway host>/apex-bank',
+};
