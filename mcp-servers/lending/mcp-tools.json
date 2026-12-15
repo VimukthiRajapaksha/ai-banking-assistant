@@ -6,7 +6,7 @@
     {
       "name": "get_application",
       "title": "Get the loan application",
-      "description": "Read a loan application.\n\n        Takes `application_id`, the application to read, as given in your task.\n        Use it first, to see what was asked for, which papers are attached\n        (each paper's `id` is what get_document takes), what has been saved so\n        far, and where the application stands.\n\n        Returns `amount`, `termYears`, `purpose`, `description`, `status`,\n        `consent`, `papers` (`id`, `name`, `type`, `size`), the `checklist`\n        and `figures` saved so far, and any `note` left on the application. It\n        returns no paper content and no customer record.\n\n        Read-only and safe to repeat, in any status.\n        ",
+      "description": "Read a loan application.\n\n        Takes `application_id`, the application to read, as given in your task.\n        Use it first, to see what was asked for, which papers are attached\n        (each paper's `id` is what get_document takes), what has been saved so\n        far, and where the application stands.\n\n        Returns `amount`, `termYears`, `purpose`, `description`, `status`,\n        `consent`, `papers` (`id`, `name`, `type`, `size`), the `checklist`\n        and `figures` saved so far, any `note` left on the application, and the\n        `recommendation` saved so far (or null), which a person may have edited,\n        with the numbers the server calculated when it was saved. After a send-back\n        it shows what was recommended before, to compare with; it is not an\n        instruction. It returns no paper content and no customer record.\n\n        Read-only and safe to repeat, in any status.\n        ",
       "inputSchema": {
         "properties": {
           "application_id": {
@@ -151,6 +151,113 @@
             ],
             "title": "Paper",
             "type": "object"
+          },
+          "StoredAffordability": {
+            "additionalProperties": false,
+            "properties": {
+              "verdict": {
+                "description": "COMFORTABLE, TIGHT or NOT_AFFORDABLE, as the server calculated it.",
+                "title": "Verdict",
+                "type": "string"
+              },
+              "cashCover": {
+                "title": "Cashcover",
+                "type": "number"
+              },
+              "monthlyRepayment": {
+                "title": "Monthlyrepayment",
+                "type": "number"
+              },
+              "monthlyCash": {
+                "title": "Monthlycash",
+                "type": "number"
+              },
+              "rate": {
+                "description": "Annual rate used, as a fraction: 0.085 is 8.5%.",
+                "title": "Rate",
+                "type": "number"
+              }
+            },
+            "required": [
+              "verdict",
+              "cashCover",
+              "monthlyRepayment",
+              "monthlyCash",
+              "rate"
+            ],
+            "title": "StoredAffordability",
+            "type": "object"
+          },
+          "StoredReason": {
+            "additionalProperties": false,
+            "properties": {
+              "point": {
+                "title": "Point",
+                "type": "string"
+              },
+              "evidence": {
+                "title": "Evidence",
+                "type": "string"
+              }
+            },
+            "required": [
+              "point",
+              "evidence"
+            ],
+            "title": "StoredReason",
+            "type": "object"
+          },
+          "StoredRecommendation": {
+            "additionalProperties": false,
+            "properties": {
+              "suggestion": {
+                "description": "APPROVE or DECLINE.",
+                "title": "Suggestion",
+                "type": "string"
+              },
+              "summary": {
+                "title": "Summary",
+                "type": "string"
+              },
+              "reasons": {
+                "items": {
+                  "$ref": "#/$defs/StoredReason"
+                },
+                "title": "Reasons",
+                "type": "array"
+              },
+              "conditions": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Conditions"
+              },
+              "affordability": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/StoredAffordability"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "The numbers the server calculated when this was saved."
+              }
+            },
+            "required": [
+              "suggestion",
+              "summary",
+              "reasons"
+            ],
+            "title": "StoredRecommendation",
+            "type": "object"
           }
         },
         "additionalProperties": false,
@@ -224,6 +331,17 @@
             ],
             "description": "A note left on the application, or null.",
             "title": "Note"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/StoredRecommendation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The recommendation saved so far, or null. It may have been edited by a person."
           }
         },
         "required": [
@@ -235,7 +353,8 @@
           "papers",
           "checklist",
           "figures",
-          "note"
+          "note",
+          "recommendation"
         ],
         "title": "ApplicationResult",
         "type": "object"

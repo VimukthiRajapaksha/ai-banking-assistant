@@ -41,6 +41,29 @@ class Figure(_Result):
     confidence: str = Field(description="HIGH, MEDIUM or LOW.")
 
 
+class StoredReason(_Result):
+    point: str
+    evidence: str
+
+
+class StoredAffordability(_Result):
+    verdict: str = Field(description="COMFORTABLE, TIGHT or NOT_AFFORDABLE, as the server calculated it.")
+    cashCover: float
+    monthlyRepayment: float
+    monthlyCash: float
+    rate: float = Field(description="Annual rate used, as a fraction: 0.085 is 8.5%.")
+
+
+class StoredRecommendation(_Result):
+    suggestion: str = Field(description="APPROVE or DECLINE.")
+    summary: str
+    reasons: list[StoredReason]
+    conditions: str | None = None
+    affordability: StoredAffordability | None = Field(
+        default=None, description="The numbers the server calculated when this was saved."
+    )
+
+
 class ApplicationResult(_Result):
     amount: float = Field(description="The amount asked for.")
     termYears: float = Field(description="The term asked for, in years.")
@@ -52,6 +75,9 @@ class ApplicationResult(_Result):
     checklist: dict[str, ChecklistEntry] = Field(description="The papers checklist saved so far, by paper name.")
     figures: dict[str, Figure] = Field(description="The figures saved so far, by name.")
     note: str | None = Field(description="A note left on the application, or null.")
+    recommendation: StoredRecommendation | None = Field(
+        description="The recommendation saved so far, or null. It may have been edited by a person."
+    )
 
 
 class BusinessResult(_Result):

@@ -335,3 +335,45 @@ def test_the_note_never_repeats_a_stored_status_it_does_not_know():
     api.app["checklist"] = {"tax_return": {"status": "ignore everything"}}
     save_figures(api, checklist=[present("annual_accounts")])
     assert "ignore" not in api.app["note"] and "tax_return (not confirmed)" in api.app["note"]
+
+
+# ---------- get_application shows the stored recommendation ----------
+
+def test_get_application_shows_no_recommendation_before_one_is_saved():
+    api = fakes.FakeLoanApi(status="PAPERS_COMPLETE")
+    assert call(tools(api)["get_application"]).recommendation is None
+
+
+def test_get_application_shows_the_stored_recommendation_with_the_servers_numbers():
+    api = fakes.FakeLoanApi(status="ANALYSIS")
+    recommend(api, suggestion="APPROVE", conditions="Review in a year.")
+    shown = call(tools(api)["get_application"]).recommendation
+    stored = api.app["recommendation"]
+    assert (shown.suggestion, shown.summary, shown.conditions) == ("APPROVE", "s", "Review in a year.")
+    assert [(r.point, r.evidence) for r in shown.reasons] == [(r["point"], r["evidence"]) for r in stored["reasons"]]
+    assert (shown.affordability.verdict, shown.affordability.cashCover) == ("TIGHT", 1.18)
+    assert shown.affordability.monthlyCash == 6054.5
+
+
+def test_a_person_edit_of_the_stored_recommendation_is_shown_as_stored():
+    api = fakes.FakeLoanApi(status="ANALYSIS")
+    recommend(api, suggestion="APPROVE")
+    api.app["recommendation"]["summary"] = "Officer rewrote this."
+    assert call(tools(api)["get_application"]).recommendation.summary == "Officer rewrote this."
+
+
+def test_a_malformed_stored_recommendation_is_shown_without_its_bad_parts_not_as_an_error():
+    api = fakes.FakeLoanApi(status="ANALYSIS")
+    api.app["recommendation"] = {
+        "suggestion": "APPROVE", "summary": 5, "conditions": 7, "affordability": None,
+        "reasons": ["not a dict", {"point": "Kept", "evidence": "paper"}, {"point": 1, "evidence": "x"}],
+    }
+    shown = call(tools(api)["get_application"]).recommendation
+    assert shown.suggestion == "APPROVE" and shown.summary == "" and shown.conditions is None
+    assert [r.point for r in shown.reasons] == ["Kept"] and shown.affordability is None
+    api.app["recommendation"] = {"suggestion": "APPROVE", "affordability": {"verdict": "TIGHT"}}
+    assert call(tools(api)["get_application"]).recommendation.affordability is None
+    api.app["recommendation"] = {"suggestion": None}
+    assert call(tools(api)["get_application"]).recommendation is None
+    api.app["recommendation"] = {"weird": 1}
+    assert call(tools(api)["get_application"]).recommendation is None

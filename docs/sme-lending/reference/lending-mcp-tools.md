@@ -2,7 +2,7 @@
 title: Lending MCP tools
 description: The six tools the Document agent and the Credit agent use, which status each works in, what it sets, and what it refuses.
 audience: [developers, agents]
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-15
 ---
 
 # Lending MCP tools
@@ -45,6 +45,12 @@ accepts, pays or resets.
 
 ## What each tool does
 
+- **`get_application`** returns the amount, term, purpose, status, consent, the papers
+  attached (names and ids, never content), the checklist and figures saved so
+  far, any note, and the recommendation saved so far (or null). A person may have
+  edited that recommendation. It carries the numbers the server calculated when it
+  was saved. After a send-back, the Credit agent reads it to compare with what it
+  writes now.
 - **`get_document`** fetches one paper of this application and returns it as
   Markdown. Each page starts with `## Page N`; tables come out as Markdown
   tables; a page with no text is marked as a probable scan. A paper over 5 MB

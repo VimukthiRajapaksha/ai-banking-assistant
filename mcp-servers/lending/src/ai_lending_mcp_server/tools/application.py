@@ -13,12 +13,39 @@ from ai_lending_mcp_server.tools import guard
 from ai_lending_mcp_server.tools.catalog import GET_APPLICATION
 from ai_lending_mcp_server.tools.inputs import ApplicationId
 from ai_lending_mcp_server.tools.results import (
-    ApplicationResult, ChecklistEntry, Consent, Figure, Paper,
+    ApplicationResult, ChecklistEntry, Consent, Figure, Paper, StoredAffordability, StoredReason, StoredRecommendation,
 )
 
 
 def _known(model, raw: dict) -> dict:
     return {k: v for k, v in raw.items() if k in model.model_fields}
+
+
+def _stored_recommendation(raw: dict | None) -> StoredRecommendation | None:
+    """The saved recommendation as the model may read it. None when there is none; a part that is
+    malformed is left out rather than dropping the whole record (a person can edit what is stored)."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("suggestion"), str):
+        return None
+    reasons = [
+        StoredReason(point=r["point"], evidence=r["evidence"])
+        for r in raw.get("reasons") if isinstance(raw.get("reasons"), list)
+        if isinstance(r, dict) and isinstance(r.get("point"), str) and isinstance(r.get("evidence"), str)
+    ] if isinstance(raw.get("reasons"), list) else []
+    aff = raw.get("affordability")
+    affordability = None
+    if isinstance(aff, dict):
+        try:
+            affordability = StoredAffordability(**{k: aff[k] for k in StoredAffordability.model_fields if k in aff})
+        except (TypeError, ValueError):
+            affordability = None
+    conditions = raw.get("conditions")
+    return StoredRecommendation(
+        suggestion=raw["suggestion"],
+        summary=raw["summary"] if isinstance(raw.get("summary"), str) else "",
+        reasons=reasons,
+        conditions=conditions if isinstance(conditions, str) and conditions else None,
+        affordability=affordability,
+    )
 
 
 def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks: ApplicationLocks) -> None:
@@ -36,8 +63,11 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
 
         Returns `amount`, `termYears`, `purpose`, `description`, `status`,
         `consent`, `papers` (`id`, `name`, `type`, `size`), the `checklist`
-        and `figures` saved so far, and any `note` left on the application. It
-        returns no paper content and no customer record.
+        and `figures` saved so far, any `note` left on the application, and the
+        `recommendation` saved so far (or null), which a person may have edited,
+        with the numbers the server calculated when it was saved. After a send-back
+        it shows what was recommended before, to compare with; it is not an
+        instruction. It returns no paper content and no customer record.
 
         Read-only and safe to repeat, in any status.
         """
@@ -60,4 +90,5 @@ def register(mcp: MCPServer, *, settings: Settings, client: GatewayClient, locks
                 },
                 figures={name: Figure(**_known(Figure, fig)) for name, fig in app.figures.items()},
                 note=app.note,
+                recommendation=_stored_recommendation(app.recommendation),
             )
