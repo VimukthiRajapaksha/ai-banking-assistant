@@ -31,3 +31,9 @@ def test_the_outcome_summary_can_hold_what_the_recommendation_tool_accepts():
     from ai_lending_credit_agent.agent import CreditOutcome
 
     CreditOutcome(outcome="RECOMMENDED", summary="x" * 2000)  # save_recommendation takes up to 2000 characters
+
+
+def test_the_prompt_keeps_units_and_forbids_own_arithmetic():
+    text = " ".join(SYSTEM_PROMPT.split())
+    assert "Never convert or assume a currency" in text
+    assert "do not state growth" in text
