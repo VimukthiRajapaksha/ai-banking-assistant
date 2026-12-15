@@ -157,6 +157,36 @@ JSON arrays.
 | `AGENT_LOG_LEVEL` | No | `INFO` | Log level. |
 | `AGENT_TRACE_CONTENT` | No | `false` | Put paper text and figures on trace spans. When `false` the agent also sets `TRACELOOP_TRACE_CONTENT=false` for the platform's own instrumentation; on AMP also set `AMP_TRACE_CONTENT=false` in the deployment. |
 
+## Credit agent
+
+`agents/lending-credit`. Settings are in `src/ai_lending_credit_agent/settings.py`; `.env.example` is
+the source for the defaults. `AGENT_ENV` selects the env file the same way as for the retail agent. Lists are
+JSON arrays.
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `AGENT_IDENTITY__DISCOVERY_URL` | Yes | none | Discovery URL of the identity provider. |
+| `AGENT_IDENTITY__AGENT_ID` | Yes | none | This agent's client id (`apex-lending-credit-agent`). |
+| `AGENT_IDENTITY__AGENT_SECRET` | Yes, secret | none | Its secret. |
+| `AGENT_IDENTITY__SELF_RESOURCE` | No | `urn:apex:lending` | Sent as the `resource` parameter; without it the token carries no scopes. |
+| `AGENT_IDENTITY__SELF_SCOPE` | No | the four Credit-agent MCP scopes (`apex:mcp:applications:read`, `business:read`, `assessment:run`, `recommendation:write`) | Space-separated. Never a papers, figures, decide, create or `loans:update` scope. |
+| `AGENT_MCP__SERVER_URL` | Yes | none | The lending MCP proxy's full URL, ending in `/mcp`. |
+| `AGENT_LLM__ANTHROPIC_API_KEY` | Yes, secret | none | The model provider's key. |
+| `AGENT_LLM__MODEL` | No | `claude-haiku-4-5-20251001` | Keep in step with the agent's `attributes.model` in the identity bundle. |
+| `AGENT_LLM__BASE_URL`, `AGENT_LLM__API_KEY_HEADER` | No | none | AMP's per-agent LLM proxy, which reads the key from the header `API-Key`. |
+| `AGENT_TRIGGER__STATUSES` | No | `["PAPERS_COMPLETE","ANALYSIS"]` | JSON list of loan API statuses that start a task. |
+| `AGENT_TASK__MAX_CONCURRENT` | No | `3` | Tasks at once; a trigger over the cap is dropped with a warning. |
+| `AGENT_TASK__MAX_TOOL_CALLS` | No | `10` | Tool calls per task (a normal run needs 4 to 6). |
+| `AGENT_TASK__MAX_TOKENS` | No | `200000` | Token limit per task. |
+| `AGENT_TASK__MAX_RUNS_PER_APPLICATION` | No | `3` | Runs the gateway may start for one application per hour; an operator's `POST /tasks` is not held to it. |
+| `AGENT_TASK__TIMEOUT_SECONDS` | No | `600` | Time limit per task. |
+| `AGENT_TASK__API_KEY` | No, secret | none | Key for `POST /tasks` (header `X-API-Key`), at least 16 characters. When unset or empty, that route is not mounted. |
+| `AGENT_ENV` | No | `development` | Profile; selects the env file. |
+| `AGENT_HOST` | No | `0.0.0.0` | Listen address. |
+| `AGENT_PORT` | No | `18070` | Listen port. |
+| `AGENT_LOG_LEVEL` | No | `INFO` | Log level. |
+| `AGENT_TRACE_CONTENT` | No | `false` | Put the business's figures and the model's analysis on trace spans. When `false` the agent also sets `TRACELOOP_TRACE_CONTENT=false` for the platform's own instrumentation; on AMP also set `AMP_TRACE_CONTENT=false` in the deployment. |
+
 ## Bank portal
 
 `apps/portal`. `src/config.ts` reads `window.configs` from `/config.js` first,

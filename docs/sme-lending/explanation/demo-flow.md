@@ -2,7 +2,7 @@
 title: SME lending demo flow
 description: The approval flow and the happy path of the SME loan demo, step by step, with the other paths.
 audience: [developers, agents]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-15
 ---
 
 # SME lending demo flow
@@ -22,7 +22,7 @@ flowchart TD
   Q1 -- Yes --> S2[/Waiting for owner/]:::state --> C([SME owner fixes and re-uploads]):::person --> S1
   Q1 -- No --> SP[/Papers complete/]:::state --> D[Background refresh<br/>fixed rules]:::rule
   D --> Q2{Watch-list match?}
-  Q2 -- Yes --> S3[/On hold for compliance/]:::state
+  Q2 -- Yes --> S3[/Manual work/]:::state
   Q2 -- No --> SA[/Analysis/]:::state --> E[Credit agent analyses<br/>and recommends]:::agent
   E --> S4[/Ready for decision/]:::state
   S4 --> F([Credit officer reviews the agent's work]):::person
@@ -43,7 +43,7 @@ sequenceDiagram
   actor Owner as SME owner
   participant Web as Lending web app
   participant Loan as Loan system
-  participant Int as Event bridge
+  participant GW as API gateway
   participant Doc as Document agent
   participant Cred as Credit agent
   participant MCP as Lending MCP server
@@ -53,20 +53,20 @@ sequenceDiagram
   Owner->>Web: Fill form, upload papers, give consent
   Web->>Loan: Submit application
   Loan-->>Web: Status: Submitted
-  Loan->>Int: Status changed: Submitted
-  Int->>Doc: Start task: check papers
+  Loan-->>GW: Response: Submitted
+  GW->>Doc: Webhook after the response
   Doc->>MCP: Get papers (tool call)
   MCP->>Loan: Fetch papers
   Doc->>MCP: Submit extracted figures (tool call)
   MCP->>Loan: Save figures, nothing missing
   Loan->>Loan: Status: Papers complete
-  Loan->>Loan: Background refresh (fixed rules): no match
-  Loan->>Int: Status changed: Analysis
-  Int->>Cred: Start task: analyse loan
-  Cred->>MCP: Get application, figures, transactions (tool calls)
+  Loan-->>GW: Response: Papers complete
+  GW->>Cred: Webhook after the response
+  Cred->>MCP: Get application, figures, business (tool calls)
   MCP->>Loan: Fetch data
   Cred->>MCP: Assess affordability (tool call)
-  MCP->>Calc: Affordability, grade, rate
+  MCP->>Loan: Screen the business, read its history (status: Analysis)
+  MCP->>Calc: Affordability, rate
   Calc-->>Cred: Numbers (via MCP)
   Cred->>MCP: Submit recommendation (tool call)
   MCP->>Loan: Save recommendation with evidence
@@ -81,12 +81,12 @@ sequenceDiagram
 
 1. The SME owner fills in the form, uploads papers and gives consent in the lending web app.
 2. The web app submits the application to the loan system. Status: Submitted.
-3. The loan system tells the event bridge, which starts the Document agent.
+3. After the loan system answers, the API gateway calls the Document agent's webhook with the response.
 4. The Document agent fetches the papers through the Lending MCP server, pulls out the figures and sends them back. Nothing is missing. Status: Papers complete.
-5. The loan system runs the background refresh with fixed rules. No match. Status: Analysis.
-6. The loan system tells the event bridge, which starts the Credit agent.
-7. The Credit agent fetches the application, figures and transactions through the MCP server, and asks the credit calculator for affordability, risk grade and rate.
-8. The Credit agent sends its recommendation with evidence. Status: Ready for decision.
+5. After the loan system answers, the API gateway calls the Credit agent's webhook with the response (see [Architecture](architecture.md)).
+6. The Credit agent reads the application with its stored figures and the business record, then asks the MCP server for the affordability assessment. The server screens the business with fixed rules, reads the account history, and runs the credit calculator. No match. Status: Analysis.
+7. The calculator returns the monthly repayment, the rate and the cash cover. The server calculates every number; the agent cannot change one.
+8. The Credit agent saves its recommendation with evidence. The server stores its own numbers beside the agent's words. Status: Ready for decision.
 9. The credit officer opens the application, reviews the agents' work and approves after confirming the terms.
 10. The loan system records the decision. Status: Offer ready.
 11. The SME owner sees the offer and accepts it.
@@ -100,7 +100,7 @@ Status names are defined in [Application status](../reference/application-status
 | Papers missing, unreadable or conflicting | Status: Waiting for owner. The owner sees an "Action needed" banner, fixes the papers, and the Document agent runs again |
 | Possible watch-list match | The application is held for a compliance officer (roadmap). The owner sees "Under review" |
 | Credit officer not satisfied | The officer sends the application back with a note; the Credit agent runs again |
-| Agent fails or is stopped | The event bridge retries once, then the application goes to the credit officer for manual work |
+| Agent fails or is stopped | The application stays in its status and a log line says so; an operator re-runs the agent. There is no automatic retry yet (see [Known issues](../../known-issues.md)) |
 | Credit officer sends back again and again | The demo sets no limit on send-backs. A limit is on the roadmap |
 | Owner does not reply | The application stays in Waiting for owner. Closing it after 14 days is on the roadmap |
 | Credit officer declines | Status: Not approved. The owner sees plain-language reasons and a "Talk to us" option |

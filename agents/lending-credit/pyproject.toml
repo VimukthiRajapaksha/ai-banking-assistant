@@ -1,0 +1,35 @@
+[project]
+name = "ai-lending-credit-agent"
+version = "0.1.0"
+description = "The Credit agent: analyses one SME loan application and recommends to the credit officer, through the lending MCP server"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "amp-instrumentation>=0.4.1",
+    "fastapi>=0.141.1",
+    "httpx>=0.28.1",
+    "httpx2>=2.18.1",
+    "opentelemetry-api>=1.44.0",
+    "pydantic-ai-slim[anthropic,mcp]>=2.81.0",
+    "pydantic-settings>=2.15.0",
+    "uvicorn[standard]>=0.53.0",
+]
+
+[project.scripts]
+ai-lending-credit-agent = "ai_lending_credit_agent:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ai_lending_credit_agent"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pyyaml>=6.0.5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

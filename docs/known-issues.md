@@ -108,7 +108,7 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   token bound to one loan (set `LENDING_MCP_REQUIRE_APPLICATION_CLAIM`) or a header
   set by the agent's own code. See [ADR 0020](decisions/0020-lending-mcp-server.md).
 
-## The lending route does not enforce per-tool scopes
+## The lending route must be reachable only through the MCP proxy
 
 - **What:** the public API Platform route in front of the lending MCP server
   requires a token for `urn:apex:lending` with any one of the six `apex:mcp:*`
@@ -118,10 +118,14 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   the request to the route directly. The server checks no scope. It breaks the
   least-access split between the two agents
   ([ADR 0017](decisions/0017-two-agents-least-access.md)), and it is live now.
-- **Status:** open. Closing it needs one of: a per-tool scope check in the server
-  that reads the `scope` claim of the forwarded token, unverified like the other
-  claims; a route that only the proxy can reach; or an `api-key-auth` key that the
-  proxy sends.
+- **Status:** open until the route is private. The design now assumes the route is
+  reachable only through the proxy, whose `mcp-authz` rules check each tool's scope
+  ([ADR 0022](decisions/0022-credit-agent.md)). Making it private is a platform
+  setting that has not been applied or verified here; do it, and run the checks in
+  the deploy how-to, before the Credit agent is deployed. Without it, a token with
+  one tool's scope can call every tool through the route. The other ways to close it
+  are a per-tool scope check in the server, or an `api-key-auth` key that the proxy
+  sends.
 
 ## A Document agent run has one attempt and no recovery
 
@@ -140,6 +144,41 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   does not start again. The scope cannot go to a customer token.
 - **Status:** open. To be solved when the lending web app is designed, for example by a small service with its own
   narrow client that only adds papers and sets `SUBMITTED`.
+
+## Text from outside reaches the Credit agent's model
+
+- **What:** the Credit agent never reads a paper, but its tools return text that came from
+  outside: the applicant's purpose, description and paper file names; checklist notes and figure
+  units that the Document agent's model wrote from paper content; the business and payer names; and
+  a note a person left on the application.
+- **Effect:** a crafted paper could carry an instruction through the Document agent's notes to the
+  Credit agent's model (second-order injection). The prompt calls every tool result data. The server
+  stores its own numbers beside the model's words and refuses an approval the calculator calls not
+  affordable, and nothing the agent holds can decide a loan, so the worst case is a misleading
+  recommendation that the credit officer reads.
+- **Status:** accepted for the demo.
+
+## A Credit agent run can end without a recommendation
+
+- **What:** the run ends with the application still in Papers complete or Analysis when the model
+  stops early, sees a watch-list match and does not run the calculator (only the calculator and the
+  recommendation tool refer a case), or the business has no account history.
+- **Effect:** the agent logs a warning. Nothing recommended, nothing referred; a later loan API
+  response, or an operator with `POST /tasks`, runs it again. A looping trigger is held to
+  three runs per application per hour; a call whose real status is not a trigger status stops at
+  the first read and is not counted.
+- **Status:** accepted for now; a sweep that finds stuck applications is the fix.
+
+## A send-back has no officer, no route and no safe note
+
+- **What:** there is no send-back route. A credit officer's client sends `PATCH` with
+  `status: ANALYSIS` and a note, which needs `apex:bank:loans:update`, and no officer identity holds it
+  in the identity bundle yet. The demo and the local end-to-end use a test client.
+- **Effect:** a note written while a Credit task is running is answered as a duplicate trigger, and the
+  save then clears the note. A new save also replaces an officer's edited recommendation (the agent can
+  see the earlier one in `get_application`). The agent cannot see transactions, so a note asking for a
+  month's transactions can only be answered "I do not have it".
+- **Status:** open, to be solved with the lending web app.
 
 ## Related
 

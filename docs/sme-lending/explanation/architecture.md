@@ -71,7 +71,7 @@ flowchart LR
 | Identity Platform | Logins, agent identities, consent | Identity Platform | Configured |
 | Agent Platform controls | MCP proxy, AI guardrails, traces, kill switch | Agent Platform | Configured |
 | Loan system | Stores each application, its papers and its status; announces status changes | Integration Platform (bank backend) | Existing in a bank; mocked |
-| Credit calculator | Works out affordability, risk grade, rate and reason codes | Integration Platform (bank backend) | Existing in a bank; mocked |
+| Credit calculator | Works out affordability, rate and reason codes | Integration Platform (bank backend) | Existing in a bank; mocked |
 | Core banking | Accounts and transactions | Integration Platform (bank backend) | Existing in a bank; mocked |
 | AI model | The agents' reasoning | External provider, reached through the Agent Platform | External |
 

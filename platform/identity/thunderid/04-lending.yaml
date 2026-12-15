@@ -242,3 +242,53 @@ permissions:
 assignments:
   - id: apex-lending-document-agent
     type: agent
+---
+# The Credit agent (agents/lending-credit). Client credentials as itself; four MCP scopes
+# only: no paper, figures, decide, create or loans:update scope. No token-exchange grant and no
+# `includeActClaim`: it acts for no customer. Keep `attributes.model` in step with AGENT_LLM__MODEL.
+resource_type: agent
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: apex-lending-credit-agent
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+type: apex-lending-agent
+name: Apex Lending Credit Agent
+description: Analyses one loan application with the bank's calculator and recommends to the credit officer; never decides
+attributes:
+  name: Apex Lending Credit Agent
+  modelProvider: anthropic
+  model: claude-haiku-4-5-20251001
+  function: credit-analyst
+inboundAuthConfig:
+  - type: oauth2
+    config:
+      clientId: apex-lending-credit-agent
+      clientSecret: "{{.APEX_LENDING_CREDIT_AGENT_SECRET}}"
+      grantTypes: ["client_credentials"]
+      tokenEndpointAuthMethod: "client_secret_basic"
+      scopes:
+        - "apex:mcp:applications:read"
+        - "apex:mcp:business:read"
+        - "apex:mcp:assessment:run"
+        - "apex:mcp:recommendation:write"
+      token:
+        accessToken:
+          clientConfig:
+            validityPeriod: 3600
+            attributes: ["ouId", "ouHandle"]
+---
+resource_type: role
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: apex-lending-role-credit-agent
+name: Apex Lending Credit Agent
+description: The four lending MCP tools the Credit agent may call
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+permissions:
+  - resourceServerId: apex-lending-resource-server
+    permissions:
+      - "apex:mcp:applications:read"
+      - "apex:mcp:business:read"
+      - "apex:mcp:assessment:run"
+      - "apex:mcp:recommendation:write"
+assignments:
+  - id: apex-lending-credit-agent
+    type: agent

@@ -2,7 +2,7 @@
 title: SME lending user stories
 description: The user stories of the SME loan demo, grouped by use case, with acceptance criteria.
 audience: [developers, agents]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-15
 ---
 
 # SME lending demo: user stories
@@ -68,4 +68,4 @@ story has one persona, fits one sprint, and belongs to one use case (its epic).
 | US-21 | As a bank admin, I want to see every step an agent took on an application, so that I can explain it to auditors | The Agent Platform trace shows prompts, tool calls and timings per application |
 | US-22 | As a bank admin, I want each agent limited to one application and its own tools, so that a faulty agent can't reach other data | A request for another application is refused, recorded and alerted |
 | US-23 | As a bank admin, I want to stop an agent with one click, so that I can act at once if it misbehaves | The next request is refused; open applications go to the credit officer for manual work |
-| US-24 | As a bank admin, I want to add or change which agent handles a step without changing the loan system, so that our core systems stay untouched | Changing a rule in the event bridge is enough; the loan system is not modified |
+| US-24 | As a bank admin, I want to add or change which agent handles a step without changing the loan system, so that our core systems stay untouched | Adding an agent and attaching the gateway policy is enough; the loan system is not modified |

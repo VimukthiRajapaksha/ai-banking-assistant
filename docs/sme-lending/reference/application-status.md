@@ -2,14 +2,14 @@
 title: SME lending application status
 description: Every status of a loan application, who sets it, what moves it on, and what the owner sees.
 audience: [developers, agents]
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-15
 ---
 
 # SME lending application status
 
 The loan system is the single record of an application's status. Every other
-page uses these names. Each change is announced as an event, which the event
-bridge uses to start the next agent (see [Architecture](../explanation/architecture.md)).
+page uses these names. Every change passes the API gateway, which calls the
+next agent's webhook with the response (see [Architecture](../explanation/architecture.md)).
 
 | Status | Set by | Moves on when | Next agent started | The owner sees |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ bridge uses to start the next agent (see [Architecture](../explanation/architect
 | Offer ready | Loan system, when the officer approves | The owner accepts | None | The offer |
 | Offer accepted | Loan system, when the owner accepts | End of the demo flow | None | Offer accepted |
 | Not approved | Loan system, when the officer declines | End of the demo flow | None | Reasons and Talk to us |
-| Manual work | Lending MCP server, when screening matches the business; the event bridge, after an agent fails or is stopped (retried once) | The credit officer finishes the step by hand | None | Under review |
+| Manual work | Lending MCP server, when screening matches the business; an operator, when an agent cannot do its work | The credit officer finishes the step by hand | None | Under review |
 
 On the roadmap, not in the demo: Closed (no reply in 14 days). A watch-list
 match is not a separate status in the demo: the lending MCP server moves the

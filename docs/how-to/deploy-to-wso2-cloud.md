@@ -376,6 +376,15 @@ and the MCP proxy.
    token gets `403`. A tool name with no `mcp-authz` rule is forwarded to the
    server, so **every new tool needs a rule**.
 
+9. **Keep the route private.** The proxy's per-tool rules protect nothing if a
+   caller can reach the route (`apex-lending-mcp-api`) directly, because the route
+   accepts any one of the six scopes. Make the route reachable only through the
+   proxy. Then check with a token that holds only `apex:mcp:documents:read`:
+   through the proxy `get_document` works and `save_recommendation` gets `403`,
+   and the same request sent to the route is refused. This is a precondition for
+   deploying the Credit agent ([ADR 0022](../decisions/0022-credit-agent.md)); until
+   it is applied and checked, the gap stays open in [Known issues](../known-issues.md).
+
 Updating a proxy redeploys its gateway artifact. On 14 December every update left
 the deployment status `Failed` although the earlier artifact kept serving (the
 gateway had been updated the day before); check the status after any change.

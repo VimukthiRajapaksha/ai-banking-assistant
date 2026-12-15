@@ -2,7 +2,7 @@
 title: SME lending overview
 description: What the SME loan demo shows, who it is for, which systems exist and which are new, and what is out of scope.
 audience: [developers, agents]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-15
 ---
 
 # SME lending overview
@@ -29,21 +29,21 @@ An SME owner applies online for a $250,000 loan and uploads papers. A Document a
 
 Two sample businesses are used so that the demo shows both an approval and a decline.
 
-## Existing, new and the bridge between them
+## Existing, new and the link between them
 
 | Group | What it contains | In the demo |
 |---|---|---|
 | The bank's existing systems | Loan system (applications and their status), credit calculator, core banking (accounts and transactions) | Mocked in one service |
-| New: built for the demo | Lending web app, Document agent, Credit agent, Lending MCP server, event bridge | Built |
+| New: built for the demo | Lending web app, Document agent, Credit agent, Lending MCP server | Built |
 | New: Choreo Cloud control layer | Identity Platform, API Platform gateway, Agent Platform (MCP proxy, AI guardrails, traces, kill switch) | Configured, not built |
 
-The bridge works like this. The loan system announces status changes as it does today. The event bridge hears them and starts the right agent. The agents reach bank data only through the Lending MCP server, which calls the bank's systems through the API Platform gateway. Nothing in the bank's existing systems needs to know that AI agents exist.
+The link works like this. The loan system answers its callers as it does today. The API gateway, which every call passes, then calls the right agent's webhook with that response. The agents reach bank data only through the Lending MCP server, which calls the bank's systems through the API Platform gateway. Nothing in the bank's existing systems needs to know that AI agents exist.
 
 When presenting to a bank, the loan system and credit calculator should be described as stand-ins for the systems the bank already owns. What WSO2 brings is the agents and the control layer around them.
 
 ## Scope of phase 1
 
-In scope: the two agents, the Lending MCP server, the lending web app (owner side and credit officer side), the event bridge, additions to the bank backend, and the Choreo Cloud configuration.
+In scope: the two agents, the Lending MCP server, the lending web app (owner side and credit officer side), additions to the bank backend, and the Choreo Cloud configuration.
 
 Out of scope (see the roadmap below): a chat assistant, a background-check agent, a second human reviewer, and paying out the loan.
 
@@ -61,7 +61,7 @@ These items are shown on a roadmap slide, not built in phase 1.
 | Offer negotiation | Lets the owner and relationship manager adjust the offer |
 | Closing applications after 14 days | Keeps the queue clean when owners do not respond |
 | Paying out the loan | Releases funds into the business account after a second check |
-| Connecting to the bank's message queue | In a real bank, the event bridge would listen to the bank's existing events (for example Kafka) |
+| Connecting to the bank's message queue | In a real bank, the agents could be started from the bank's existing events (for example Kafka) |
 | Agent-to-agent connections (A2A) | Lets the bank's agents work with partner agents under the same controls |
 
 ## Open questions
@@ -70,8 +70,7 @@ Settled: the lending demo lives in this repository ([ADR 0014](../../decisions/0
 
 | # | Question | Needed before | Status |
 |---|---|---|---|
-| Q1 | Can the Agent Platform start agents on events or schedules by itself? If so, the event bridge gets smaller | Building the event bridge ([ADR 0016](../../decisions/0016-event-bridge-starts-agents.md), proposed) | Open |
-| Q2 | Which call and token does the event bridge use to start a Custom API agent on the Agent Platform? | Building the event bridge | Open |
+| Q1 | Does the managed API gateway offer the `interceptor-service` policy, and can it reach an agent's internal address? | Deploying the agents ([ADR 0021](../../decisions/0021-lending-agents-and-their-trigger.md)) | Open |
 | Q3 | Should applications survive a bank backend restart (file or SQLite), or reset to the sample data? | Building the loan system endpoints | Open |
 | Q4 | Consent: keep it in Asgardeo Consent Management as the reference assistant does, or move it to the Identity Platform? | Configuring consent | Open |
 | Q5 | Where does the "analyst time saved" figure shown in the demo come from (bank estimate or published research)? | Showing the demo to a bank | Open |

@@ -20,6 +20,7 @@ consent, and a passkey that approves each payment. Start with
 | `mcp-servers/banking/` | Banking MCP server (tools, consent gate, step-up) | Python, MCP SDK, `uv` |
 | `mcp-servers/lending/` | Lending MCP server (the Document and Credit agents' tools) | Python, MCP SDK, `uv` |
 | `agents/lending-document/` | Document agent (checks a loan application's papers; started by the gateway) | Python 3.12, Pydantic AI, `uv` |
+| `agents/lending-credit/` | Credit agent (analyses an application and recommends; started by the gateway) | Python 3.12, Pydantic AI, `uv` |
 | `apps/portal/` | Bank portal and chat widget | TypeScript, React, Vite |
 | `apps/consent-portal/` | Consent portal | TypeScript, Next.js |
 | `backends/bank-backend/` | Bank backend API | JavaScript, Express |
@@ -38,13 +39,14 @@ Run each from the component's folder. Every component reads its settings from a
 | MCP server | `uv sync` | `uv run ai-banking-mcp-server` | `uv run python -m compileall -q src` |
 | Lending MCP server | `uv sync` | `uv run ai-lending-mcp-server` | `uv run python -m compileall -q src && uv run pytest` |
 | Document agent | `uv sync` | `uv run ai-lending-document-agent` | `uv run python -m compileall -q src && uv run pytest` |
+| Credit agent | `uv sync` | `uv run ai-lending-credit-agent` | `uv run python -m compileall -q src && uv run pytest` |
 | Bank portal | `npm ci` | `npm run dev` | `npm run lint && npm run build` |
 | Consent portal | `npm ci` | `npm run dev` | `npm run lint && npm run typecheck && npm test` |
 | Bank backend | `npm ci` | `npm run dev` | — |
 | Docs | — | — | `markdownlint-cli2 "**/*.md"` and `vale docs` |
 
 Ports, as set in each `.env.example`: portal 18000, MCP server 18010, agent 18020, bank backend 18030, lending MCP server 18040, Document agent 18050,
-consent portal 18060.
+consent portal 18060, Credit agent 18070.
 
 ## Where facts live
 
@@ -72,6 +74,7 @@ interface.
 | Chat API | `agents/banking-assistant/openapi.yaml` (OpenAPI 3.1) | Start the agent and save `GET /openapi.json` as YAML, keeping the header comment. Agent Manager reads this file when it registers the agent. |
 | MCP tools | `mcp-servers/banking/mcp-tools.json` and `mcp-servers/lending/mcp-tools.json` (MCP `tools/list`, protocol 2025-06-18) | From the server's folder, run `uv run python -m tests.test_tool_contract`; it lists the tools in process, and `tests/test_tool_contract.py` fails while the snapshot is stale. An MCP server's contract is its tool list, not an OpenAPI file. |
 | Document agent API | `agents/lending-document/openapi.yaml` (OpenAPI 3.1) | Start the agent with `AGENT_TASK__API_KEY` set (`POST /tasks` is mounted only then) and save `GET /openapi.json` as YAML, keeping the header comment. The gateway webhook route is internal and left out on purpose. |
+| Credit agent API | `agents/lending-credit/openapi.yaml` (OpenAPI 3.1) | As for the Document agent. The Credit agent is its twin: a fix to `server.py`, `identity.py`, `__init__.py` or `settings.py` in one is applied to the other (they differ only in defaults and the Credit agent's run limits). |
 | Lending MCP route | `mcp-servers/lending/openapi.yaml` (OpenAPI 3.0.3) | Hand-written. It describes only the HTTP route (`POST`, `GET`, `DELETE /mcp`) so the API Platform can import it; the tool contract is the snapshot above. |
 | Bank API | `backends/bank-backend/openapi.yaml` (OpenAPI 3) | Hand-written. Edit it with the bank backend, and re-import it on the API gateway. |
 

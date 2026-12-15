@@ -2,7 +2,7 @@
 title: SME lending use cases
 description: The use cases of the SME loan demo, with actors, rules and the happy and alternative flows.
 audience: [developers, agents]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-15
 ---
 
 # SME lending demo: use cases
@@ -21,7 +21,7 @@ what happens when something goes differently.
 | Credit agent | AI agent that does the credit analyst's investigation and recommends |
 | Loan system | The bank's existing system: stores each application and its status (mocked) |
 | Credit calculator | The bank's existing credit engine: works out every number (mocked) |
-| Event bridge | Listens for status changes in the loan system and starts the right agent |
+| API gateway (interceptor policy) | Calls the right agent's webhook with each loan API response |
 | Lending MCP server | The only way the agents reach bank data |
 
 ## Rules that apply to every use case
@@ -64,14 +64,14 @@ Status names are in [Application status](../reference/application-status.md).
 - **Goal:** The credit officer gets clean figures from the papers without typing them in.
 - **Before:** Status is Submitted.
 - **Steps:**
-  1. The event bridge hears "Submitted" and sends a start task request to the Document agent.
+  1. The API gateway calls the Document agent's webhook with the loan API's response. The agent checks that the status is Submitted.
   2. The agent fetches the papers through the Lending MCP server.
   3. The agent works out what each paper is.
   4. The agent pulls out the key figures (revenue, profit, debts), each with a page reference and a confidence level.
   5. The agent checks the papers against the loan system's checklist.
   6. The agent sends its results through the MCP server. The loan system saves them and sets the status to Papers complete.
 - **If something is missing, unreadable or does not match:** the agent lists exactly what and why. The loan system sets the status to Waiting for owner (UC-03).
-- **If the agent fails or is stopped:** the event bridge retries once, then the loan system puts the case in the credit officer's queue as "Check papers by hand".
+- **If the agent fails or is stopped:** the application stays as it was and an operator re-runs the agent. There is no automatic retry yet (see [Known issues](../../known-issues.md)).
 - **After:** the figures, with page links, are saved on the application.
 
 ## UC-03 Fix missing or unclear papers
@@ -101,12 +101,12 @@ Status names are in [Application status](../reference/application-status.md).
 - **Goal:** The credit officer gets a ready-made credit file that would take an analyst hours to prepare.
 - **Before:** Status is Analysis and the owner's consent is valid.
 - **Steps:**
-  1. The event bridge hears "Analysis" and sends a start task request to the Credit agent.
+  1. The API gateway calls the Credit agent's webhook with the loan API's response. The agent starts when the status is Papers complete, or Analysis after a send-back.
   2. The agent fetches the application, the extracted figures and 12 months of transactions through the Lending MCP server. The MCP server checks the owner's consent first.
   3. The agent compares claimed figures with real bank activity, for example claimed revenue with actual deposits.
   4. The agent looks for patterns: regular income, seasonal dips, dependence on one customer, bounced payments, large one-off payments.
   5. The agent proposes adjustments, each with a reason, for example removing a one-off equipment sale from income.
-  6. The agent asks the credit calculator, through the MCP server, for affordability, risk grade and rate. It may ask more than once, for example for 5 years and then 7 years.
+  6. The agent asks the credit calculator, through the MCP server, for affordability and rate. It may ask more than once, for example for 5 years and then 7 years.
   7. The agent writes a recommendation (approve, decline, or approve with changes) and any conditions. Every claim links to its source page, transaction or calculator result.
   8. The agent sends the file through the MCP server. The loan system saves it and sets the status to Ready for decision.
 - **If figures conflict and cannot be resolved:** the agent says so plainly instead of guessing.

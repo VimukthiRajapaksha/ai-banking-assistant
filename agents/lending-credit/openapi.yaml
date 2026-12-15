@@ -1,0 +1,112 @@
+# OpenAPI document for the Credit agent's HTTP API, generated from the FastAPI app
+# (src/ai_lending_credit_agent/server.py). Regenerate when routes change,
+# by starting the agent with AGENT_TASK__API_KEY set (POST /tasks is mounted only then) and saving
+# GET /openapi.json as YAML, keeping this header.
+# Required by AMP for a Custom API agent. AMP stores it for display only: the gateway does not
+# enforce `security` from it. The gateway webhook route (/webhooks/loan-api/handle-response) is
+# internal and deliberately not declared here.
+openapi: 3.1.0
+info:
+  title: Apex Lending Credit Agent
+  description: Analyses one SME loan application and recommends to the credit officer, through the lending
+    MCP server.
+  version: 1.0.0
+paths:
+  /tasks:
+    post:
+      summary: Start a task by hand (operator)
+      operationId: start_task_tasks_post
+      parameters:
+      - name: X-API-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '401':
+          description: The X-API-Key header is missing or wrong.
+        '409':
+          description: A task for this application is already running.
+        '429':
+          description: The concurrency cap is reached; try again later.
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /health:
+    get:
+      summary: Liveness
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Health Get
+components:
+  schemas:
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    TaskRequest:
+      properties:
+        application_id:
+          type: string
+          pattern: ^app-[0-9a-f]{8}$
+          title: Application Id
+      type: object
+      required:
+      - application_id
+      title: TaskRequest
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError

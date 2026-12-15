@@ -35,5 +35,6 @@ change the decision, add a new record that supersedes it.
 | [0019](0019-application-is-one-document.md) | A loan application is one document, changed with PATCH | Accepted |
 | [0020](0020-lending-mcp-server.md) | The lending MCP server reads a pass, calls with its own token, and sets the status | Accepted |
 | [0021](0021-lending-agents-and-their-trigger.md) | The lending agents start from a gateway interceptor and the code sets the application id | Accepted |
+| [0022](0022-credit-agent.md) | The Credit agent recommends from the server's numbers and holds four scopes | Accepted |
 
 To add a record, copy [template.md](template.md) to the next number.

@@ -4,7 +4,7 @@ description: A separate MCP server gives the Document and Credit agents six tool
 status: accepted
 date: 2026-12-11
 audience: [developers, agents]
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-15
 ---
 
 # 0020: The lending MCP server takes the application id as an argument, calls with its own token, and sets the status
@@ -126,4 +126,4 @@ Option 3: `mcp-servers/lending`, six tools (see
   tool by going to the route and skipping the proxy's per-tool rules. See
   [Known issues](../known-issues.md).
 - **Follow-up:** these pages still describe the old flow and need updating:
-  [0016](0016-event-bridge-starts-agents.md), the use cases and the demo flow.
+  [0016](0016-event-bridge-starts-agents.md) (superseded by [0021](0021-lending-agents-and-their-trigger.md)). The use cases and the demo flow are updated for the gateway trigger.
