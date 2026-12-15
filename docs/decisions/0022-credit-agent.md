@@ -30,8 +30,8 @@ credit officer. Only a person decides.
 - **The separation rests on three things, not on scopes alone:** the agent's allow-list (`pin`), the
   server's status table (the paper tools work only in Submitted and Waiting for owner;
   `save_recommendation` only in Analysis), and the MCP proxy's per-tool `mcp-authz` rules behind a
-  lending route that only the proxy can reach. The last is a platform setting that is not yet applied
-  or verified; it is a precondition for deploying the agent (known issues).
+  lending route that only the proxy can reach. The route requires an API key that only the proxy sends
+  (deploy how-to, step 9); a direct call without it gets 401 (checked on 15 December 2026).
 - **Trigger:** the gateway calls the Credit agent on `PATCH /applications/{id}` and the Document agent
   on `POST /applications`, so no operation carries two attachments. The Credit agent starts on
   `PAPERS_COMPLETE`, and on `ANALYSIS` when no task is running (a send-back or an operator re-run). Its
@@ -63,4 +63,5 @@ credit officer. Only a person decides.
   no history) and nothing retries it; an operator re-runs it.
 - **Bad, open:** a send-back has no officer identity or route yet, and a note written during a run is
   cleared by the save (known issues).
-- **Bad, open:** if the lending route stays public, any token with one tool's scope can call every tool.
+- **Bad, accepted:** the route's protection is one shared key; whoever holds it and a token with one tool's
+  scope can call every tool (known issues).

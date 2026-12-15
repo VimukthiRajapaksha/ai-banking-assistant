@@ -67,10 +67,14 @@ save starts the Credit agent.
 - **Bad, accepted:** tasks are in memory, so the agent assumes one replica that does not scale to zero.
 - **Bad, accepted:** the policy call sits in the request path, so the customer's submit and the MCP
   server's save each wait for the agent's reply, which is an empty 200 sent at once.
-- **Not yet verified:** that the managed gateway offers `interceptor-service` (it is published in the
-  Policy Hub list) and can reach an agent's internal address, and that the policy can be attached twice to
-  one operation. If it cannot, the fallback is a scheduled task that polls the loan API and calls the
-  same webhook route; the agents do not change.
+- **Verified on 15 December 2026 (development):** the managed gateway offers `interceptor-service`; a PUT of
+  the bank API with the policy on `POST /applications` and `PATCH /applications/{id}` was accepted and
+  deployed; the agents' public AMP gateway URLs are reachable from it; the chain ran end to end with a
+  real model. The policy sends no credential, so the agents run with endpoint security off and the
+  webhook is public (known issues). The in-cluster address was not found.
+- **Still not verified:** that the policy can be attached twice to one operation, and that an agent's in-cluster
+  address is reachable. If a second attachment is not possible, the fallback is a scheduled task that polls the
+  loan API and calls the same webhook route; the agents do not change.
 - **Bad, open:** the owner's re-upload. The loan API changes a status only when the caller sends it,
   which needs `apex:bank:loans:update`, a scope that lets a caller set nearly any status. It cannot go to
   a customer token, so how a re-upload sets `SUBMITTED` must be solved when the web app is designed.

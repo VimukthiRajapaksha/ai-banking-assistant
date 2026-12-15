@@ -108,24 +108,29 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   token bound to one loan (set `LENDING_MCP_REQUIRE_APPLICATION_CLAIM`) or a header
   set by the agent's own code. See [ADR 0020](decisions/0020-lending-mcp-server.md).
 
-## The lending route must be reachable only through the MCP proxy
+## The lending route is protected by one shared key
 
-- **What:** the public API Platform route in front of the lending MCP server
-  requires a token for `urn:apex:lending` with any one of the six `apex:mcp:*`
-  scopes. Only the Agent Manager MCP proxy checks the scope of each tool.
-- **Effect:** a token that holds one tool's scope (for example the Document
-  agent's `documents:read`) can call every other tool, on any loan id, by sending
-  the request to the route directly. The server checks no scope. It breaks the
-  least-access split between the two agents
-  ([ADR 0017](decisions/0017-two-agents-least-access.md)), and it is live now.
-- **Status:** open until the route is private. The design now assumes the route is
-  reachable only through the proxy, whose `mcp-authz` rules check each tool's scope
-  ([ADR 0022](decisions/0022-credit-agent.md)). Making it private is a platform
-  setting that has not been applied or verified here; do it, and run the checks in
-  the deploy how-to, before the Credit agent is deployed. Without it, a token with
-  one tool's scope can call every tool through the route. The other ways to close it
-  are a per-tool scope check in the server, or an `api-key-auth` key that the proxy
-  sends.
+- **What:** the lending route (`apex-lending-mcp-api`) has a public host, and all six tools share
+  `POST /mcp`, so it can only require one of the six scopes. The per-tool scopes are enforced by the
+  MCP proxy's `mcp-authz` rules, so the route also requires an API key that only the proxy sends
+  (deploy how-to, step 9).
+- **Effect:** a direct call to the route without the key gets 401, checked on 15 December. The key is
+  one shared secret: whoever holds it, plus any token with one `apex:mcp:*` scope, can call every tool
+  without the per-tool rules. Rotating it is manual. A tool with no `mcp-authz` rule is forwarded by
+  the proxy, so every new tool needs a rule.
+- **Status:** accepted. A per-tool scope check in the server would remove the dependence on the key.
+
+## The agents' webhooks are reachable on the agents' public URLs
+
+- **What:** the gateway interceptor sends no credential, so the Document and Credit agents run with
+  endpoint security off, and `POST /webhooks/loan-api/handle-response` answers on each agent's public
+  gateway URL. The in-cluster address of an agent was not found.
+- **Effect:** anyone who knows the URL can post a forged payload. It costs one read of the real status
+  and starts nothing unless the real status is a trigger status; the Credit agent also allows three
+  runs per application per hour. `POST /tasks` still needs its own key. A forged call for a real
+  application in a trigger status can start one model run.
+- **Status:** accepted for the demo. Closing it needs the interceptor to send a header, or an address
+  only the gateway can reach.
 
 ## A Document agent run has one attempt and no recovery
 

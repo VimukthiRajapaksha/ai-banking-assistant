@@ -2,7 +2,7 @@
 title: Deploy to WSO2 Cloud
 description: Deploy every Apex Banking AI Assistant component to a WSO2 Cloud organization, in dependency order.
 audience: [developers, operators, agents]
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-15
 ---
 
 # Deploy to WSO2 Cloud
@@ -378,12 +378,24 @@ and the MCP proxy.
 
 9. **Keep the route private.** The proxy's per-tool rules protect nothing if a
    caller can reach the route (`apex-lending-mcp-api`) directly, because the route
-   accepts any one of the six scopes. Make the route reachable only through the
-   proxy. Then check with a token that holds only `apex:mcp:documents:read`:
-   through the proxy `get_document` works and `save_recommendation` gets `403`,
-   and the same request sent to the route is refused. This is a precondition for
-   deploying the Credit agent ([ADR 0022](../decisions/0022-credit-agent.md)); until
-   it is applied and checked, the gap stays open in [Known issues](../known-issues.md).
+   accepts any one of the six scopes and its host is public. Close it with an API
+   key that only the proxy sends:
+   1. Mint a long random key and register it on the route:
+      `POST /api/v0.9/rest-apis/apex-lending-mcp-api/api-keys` with
+      `{"id": "lending-mcp-proxy", "displayName": "Lending MCP proxy", "apiKey": "<key>"}`
+      (the platform stores a hash).
+   2. Add `api-key-auth` (`key: X-Lending-Route-Key`, `in: header`) beside `jwt-auth`
+      on each of `GET`, `POST` and `DELETE /mcp`, and deploy the route.
+   3. Give the proxy endpoint `upstream.main.auth` =
+      `{"type": "api-key", "header": "X-Lending-Route-Key", "value": "<key>"}`. The value
+      is write-only.
+   Then check with a token that holds only `apex:mcp:documents:read`: through the
+   proxy `get_document` works and `save_recommendation` gets `403`; the same two
+   requests sent to the route get `401 Valid API key required`, and so does a call
+   with the token but no key, or the key but no token. The key lives only in the
+   platform and the proxy; rotate it by registering a new key and updating the proxy.
+   This is a precondition for deploying the Credit agent
+   ([ADR 0022](../decisions/0022-credit-agent.md)).
 
 Updating a proxy redeploys its gateway artifact. On 14 December every update left
 the deployment status `Failed` although the earlier artifact kept serving (the
@@ -394,6 +406,55 @@ issue the claim, see [ADR 0017](../decisions/0017-two-agents-least-access.md);
 the tools take the application id as an argument instead), any write through the
 gateway (the server's client has no create scope), and a paper read within the
 route's 15-second limit.
+
+### Deploy the lending agents and start them from the gateway
+
+The Document and Credit agents are platform-hosted **Custom API** agents in the
+lending project ([ADR 0021](../decisions/0021-lending-agents-and-their-trigger.md)).
+
+1. **Import the agents' identities** (`04-lending.yaml`, with
+   `APEX_LENDING_DOCUMENT_AGENT_SECRET` and `APEX_LENDING_CREDIT_AGENT_SECRET` in the
+   git-ignored env file). The import applies by itself, but the Data Plane can take
+   a minute: a token request fails with `invalid_client` until it has them. Check that
+   each token carries exactly its own scopes and that the Credit agent cannot get a
+   documents scope.
+2. **Create each agent** in Agent Manager
+   (`POST /orgs/<org>/projects/apex-sme-lending-agent/agents`). A name is at most 25
+   characters: `apex-lending-doc-agent` and `apex-lending-credit-agent`.
+
+   | Setting | Document agent | Credit agent |
+   |---|---|---|
+   | App path | `/agents/lending-document` | `/agents/lending-credit` |
+   | Build | Docker, `/Dockerfile` | the same |
+   | Endpoint | HTTP, port `18050`, base path `/`, schema `/openapi.yaml` | port `18070` |
+   | LLM | the `anthropic` provider, exposed as `AGENT_LLM__BASE_URL` and `AGENT_LLM__ANTHROPIC_API_KEY` | the same |
+
+   The build starts at once from the branch and takes about fifteen minutes. A later
+   build is `POST .../agents/<agent>/builds`.
+3. **Deploy each image** (`POST .../agents/<agent>/deployments`) with the environment
+   variables in the same request, and endpoint security off: the gateway's interceptor
+   cannot send a credential, so the webhook cannot sit behind the agent's API key. The
+   variables are `AGENT_IDENTITY__DISCOVERY_URL`, `AGENT_IDENTITY__AGENT_ID`,
+   `AGENT_IDENTITY__AGENT_SECRET` (sensitive), `AGENT_MCP__SERVER_URL` (the proxy's full URL
+   ending `/mcp`), `AGENT_LLM__API_KEY_HEADER=API-Key`, `AGENT_TASK__API_KEY` (sensitive; the
+   operator key for `POST /tasks`), `AGENT_TRACE_CONTENT=false` and `AMP_TRACE_CONTENT=false`.
+   `/health` answers once the pod is up (503 for a minute or two before that).
+4. **Attach the interceptor policy** to the bank API (`apex-bank-api`): `interceptor-service`
+   on `POST /applications` with the Document agent's address, and on
+   `PATCH /applications/{id}` with the Credit agent's. For each: `endpoint` =
+   `https://<AMP_GATEWAY_HOST>/<agent>/webhooks/loan-api`, `response` with
+   `includeResponseBody: true`, `includeRequestBody`, `includeRequestHeaders` and
+   `includeResponseHeaders` false and `passthroughOnError: true`, `timeoutMillis: 3000`.
+   Send the whole API with `PUT /rest-apis/apex-bank-api` (read it without redaction, so the
+   `forwardedTokenHeader` values survive) and deploy it. The PUT can answer `504` after the
+   change is stored; read the API back. Check `/apex-bank/products` still answers 200.
+5. **Check the chain** with a temporary client that holds `apex:bank:loans:create`, `read` and
+   `update` (never `decide`): submit an application with three generated papers; it goes
+   Submitted, Papers complete, Analysis and Ready for decision in under a minute. Also try a
+   watch-listed business (Manual work, no recommendation), an unaffordable amount (a decline
+   with the server's numbers), a missing paper (Waiting for owner), a send-back
+   (`PATCH status: ANALYSIS` with a note), and a forged webhook call (nothing changes). Then
+   delete the client and its role and confirm a token request fails.
 
 ## Verify
 
