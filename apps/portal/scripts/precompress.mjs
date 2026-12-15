@@ -14,7 +14,8 @@ const ROOT = join(import.meta.dirname, '..', 'dist');
 const TEXT = new Set(['.html', '.js', '.css', '.json', '.svg', '.map']);
 
 for (const entry of await readdir(ROOT, { recursive: true, withFileTypes: true })) {
-  if (!entry.isFile() || !TEXT.has(extname(entry.name))) continue;
+  // config.js is rewritten per environment (copied over dist/config.js), so it must never have a stale compressed twin.
+  if (!entry.isFile() || !TEXT.has(extname(entry.name)) || entry.name === 'config.js') continue;
   const path = join(entry.parentPath, entry.name);
   const body = await readFile(path);
   await writeFile(`${path}.br`, brotliCompressSync(body, {

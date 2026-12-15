@@ -13,7 +13,7 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 
 const ROOT = join(import.meta.dirname, 'dist');
 const PORT = Number(process.env.PORT ?? 18000);
@@ -54,9 +54,17 @@ async function fileAt(path) {
 }
 
 // normalize() resolves `..`, and the prefix check keeps the result inside ROOT.
+// A malformed escape (`%E0%A4%A`) must not throw: an uncaught error in the request handler would end the process.
 function pathFor(urlPath) {
-  const path = normalize(join(ROOT, decodeURIComponent(urlPath)));
-  return path.startsWith(ROOT) ? path : null;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(urlPath);
+  } catch {
+    return null;
+  }
+  const path = normalize(join(ROOT, decoded));
+  // ROOT plus a separator, so a sibling folder that merely starts with the same letters (dist2) is outside.
+  return path === ROOT || path.startsWith(ROOT + sep) ? path : null;
 }
 
 // The codings the browser accepts, without the ones it refuses with q=0.
@@ -86,7 +94,7 @@ async function variantOf(path, acceptEncoding) {
   return null;
 }
 
-createServer(async (req, res) => {
+async function handle(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { Allow: 'GET, HEAD' }).end();
     return;
@@ -145,4 +153,12 @@ createServer(async (req, res) => {
     return;
   }
   createReadStream(sent.path).pipe(res);
+}
+
+// Whatever goes wrong in a request ends that request, never the process.
+createServer((req, res) => {
+  handle(req, res).catch(() => {
+    if (!res.headersSent) res.writeHead(500, {});
+    res.end();
+  });
 }).listen(PORT, '0.0.0.0', () => console.log(`Portal on http://0.0.0.0:${PORT}`));
