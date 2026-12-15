@@ -36,5 +36,6 @@ change the decision, add a new record that supersedes it.
 | [0020](0020-lending-mcp-server.md) | The lending MCP server reads a pass, calls with its own token, and sets the status | Accepted |
 | [0021](0021-lending-agents-and-their-trigger.md) | The lending agents start from a gateway interceptor and the code sets the application id | Accepted |
 | [0022](0022-credit-agent.md) | The Credit agent recommends from the server's numbers and holds four scopes | Accepted |
+| [0023](0023-loan-api-ownership-and-roles.md) | The loan API knows who owns an application, and the portal has its own roles and scopes | Accepted |
 
 To add a record, copy [template.md](template.md) to the next number.

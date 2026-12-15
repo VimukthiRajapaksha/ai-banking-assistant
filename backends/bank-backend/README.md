@@ -4,11 +4,34 @@ A stand-in for the bank's own REST API. It serves the retail assistant (accounts
 transactions, payees, payments, products) and the SME loan demo (loan
 applications, business customers, a credit calculator).
 
-It does no authorization of its own. An API gateway in front of it validates the
-bearer token and enforces each operation's scopes. The one check here is the
-loan decision: setting an application to `APPROVED` or `DECLINED`, or writing its
-`decision`, needs the `apex:bank:loans:decide` scope, read from the token the
-gateway forwards.
+It does little authorization of its own. An API gateway in front of it validates the
+bearer token and enforces each operation's scopes. The loan operations add the rules
+the gateway cannot express, read from the token the gateway forwards (the signature is
+not checked here, so this service must be reachable only through the gateway):
+
+- **Who is calling.** A token with a scope under `apex:bank:loans:own:` is an *owner*; one
+  under `apex:bank:loans:staff:` is *staff* (a credit officer); the older scopes
+  `apex:bank:loans:create|read|update` are *system* (the lending MCP server). Owner wins
+  over everything else in one token, and a token that is none of them is refused.
+- **An owner** creates an application for their own business (the token's `business_id`),
+  reads only their own, and changes one only through `POST /applications/{id}/papers` (while
+  it waits for papers) and `POST /applications/{id}/acceptance` (while it is approved). They get
+  an owner view: nothing the agents wrote, and the internal statuses shown as `IN_REVIEW`.
+- **Staff** read everything and may only edit the recommendation's `officerEdit`, send an
+  application back (with a note), approve or decline (these two need
+  `apex:bank:loans:decide`, and the backend builds the terms and stamps who decided), each
+  from the right status. Nobody can decide on their own application.
+- **System** callers keep the original behaviour: whoever does a step PATCHes the status that
+  follows. Setting `APPROVED` or `DECLINED`, or writing `decision`, needs the decide scope.
+- Papers are PDFs only, up to 5,000,000 bytes each, and are served as downloads.
+
+**Deploy with the gateway change.** A loan request with no forwarded token is now refused, including a system caller's, so the bank API's `jwt-auth` must set `forwardToken: true` on every loan operation (today only `PATCH /applications/{id}` does) before or with this backend, or the lending MCP server's reads fail.
+
+For a local run without a gateway, set `BANK_BACKEND_ALLOW_NO_TOKEN=true`: a request with no
+token then counts as a system caller, but only while `HOST` is a loopback address.
+`BANK_BACKEND_REQUIRED_PAPERS` (default `annual_accounts,tax_return,bank_statements`) names the
+papers an owner is asked for; keep it in step with the lending MCP server's
+`LENDING_MCP_REQUIRED_PAPERS`. Run the tests with `npm test`.
 
 All data is in memory. Payments debit the account and are added to its
 statement, and each loan application is a single document with its papers,

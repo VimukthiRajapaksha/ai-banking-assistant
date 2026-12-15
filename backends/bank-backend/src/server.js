@@ -1,12 +1,14 @@
 /**
  * Bank backend for the Apex AI banking assistant.
  *
- * Stands in for the bank's own APIs. Deliberately has no authorization of its
- * own: it sits behind the WSO2 API Manager gateway, which validates the token
- * and enforces consent before anything reaches here. Duplicating those checks
- * in this service would mean two places to keep correct and a second, weaker
- * copy of the policy that actually matters. The one exception is the loan
- * decision, which needs a scope only a person's token carries (routes/loans.js).
+ * Stands in for the bank's own APIs. The retail operations have no authorization
+ * of their own: this service sits behind the WSO2 API Manager gateway, which
+ * validates the token and enforces consent before anything reaches here, and
+ * duplicating those checks would mean two places to keep correct. The loan
+ * operations are the exception: they need to know whose application is whose,
+ * which the gateway cannot express, so they read the forwarded token's scopes
+ * and claims (auth.js, routes/loans.js). That is sound only because the gateway
+ * is the only way in.
  *
  * The retail operations the assistant performs are below; loan applications,
  * business customers, the credit calculator and the reset are in routes/. All
