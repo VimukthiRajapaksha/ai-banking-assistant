@@ -2,7 +2,7 @@
 title: Configuration
 description: Every environment variable each component reads, with whether it is required, its default, and what it does.
 audience: [developers, agents]
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-15
 ---
 
 # Configuration
@@ -128,6 +128,34 @@ MCP proxy validates the agent's token.
 | `LENDING_MCP_CONVERSION_SLOTS` | No | `2` | Papers converted at the same time. |
 | `LENDING_MCP_TRACE_CONTENT` | No | `true` | Put tool inputs and outputs on trace spans. |
 | `AMP_OTEL_ENDPOINT`, `AMP_AGENT_API_KEY` | No | none | Trace export, as for the agent. |
+
+## Document agent
+
+`agents/lending-document`. Settings are in `src/ai_lending_document_agent/settings.py`; `.env.example` is
+the source for the defaults. `AGENT_ENV` selects the env file the same way as for the retail agent. Lists are
+JSON arrays.
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `AGENT_IDENTITY__DISCOVERY_URL` | Yes | none | Discovery URL of the identity provider. |
+| `AGENT_IDENTITY__AGENT_ID` | Yes | none | This agent's client id (`apex-lending-document-agent`). |
+| `AGENT_IDENTITY__AGENT_SECRET` | Yes, secret | none | Its secret. |
+| `AGENT_IDENTITY__SELF_RESOURCE` | No | `urn:apex:lending` | Sent as the `resource` parameter; without it the token carries no scopes. |
+| `AGENT_IDENTITY__SELF_SCOPE` | No | the three Document-agent MCP scopes | Space-separated. Never an assessment, business, recommendation, decide or create scope. |
+| `AGENT_MCP__SERVER_URL` | Yes | none | The lending MCP proxy's full URL, ending in `/mcp`. |
+| `AGENT_LLM__ANTHROPIC_API_KEY` | Yes, secret | none | The model provider's key. |
+| `AGENT_LLM__MODEL` | No | `claude-haiku-4-5-20251001` | Keep in step with the agent's `attributes.model` in the identity bundle. |
+| `AGENT_LLM__BASE_URL`, `AGENT_LLM__API_KEY_HEADER` | No | none | AMP's per-agent LLM proxy, which reads the key from the header `API-Key`. |
+| `AGENT_TRIGGER__STATUSES` | No | `["SUBMITTED"]` | JSON list of loan API statuses that start a task. |
+| `AGENT_TASK__MAX_CONCURRENT` | No | `3` | Tasks at once; a trigger over the cap is dropped with a warning. |
+| `AGENT_TASK__MAX_TOOL_CALLS` | No | `20` | Tool calls per task. |
+| `AGENT_TASK__TIMEOUT_SECONDS` | No | `600` | Time limit per task. |
+| `AGENT_TASK__API_KEY` | No, secret | none | Key for `POST /tasks` (header `X-API-Key`), at least 16 characters. When unset or empty, that route is not mounted. |
+| `AGENT_ENV` | No | `development` | Profile; selects the env file. |
+| `AGENT_HOST` | No | `0.0.0.0` | Listen address. |
+| `AGENT_PORT` | No | `18050` | Listen port. |
+| `AGENT_LOG_LEVEL` | No | `INFO` | Log level. |
+| `AGENT_TRACE_CONTENT` | No | `false` | Put paper text and figures on trace spans. When `false` the agent also sets `TRACELOOP_TRACE_CONTENT=false` for the platform's own instrumentation; on AMP also set `AMP_TRACE_CONTENT=false` in the deployment. |
 
 ## Bank portal
 

@@ -193,3 +193,52 @@ permissions:
 assignments:
   - id: apex-lending-mcp-client
     type: app
+---
+# The Document agent (agents/lending-document). It authenticates as itself with client
+# credentials, and holds three MCP scopes only: no assessment, business, recommendation,
+# decide or create scope. No token-exchange grant and no `includeActClaim`: it acts for no
+# customer. Keep `attributes.model` in step with AGENT_LLM__MODEL.
+resource_type: agent
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: apex-lending-document-agent
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+type: apex-lending-agent
+name: Apex Lending Document Agent
+description: Checks the papers of one loan application; records figures with their pages; never decides
+attributes:
+  name: Apex Lending Document Agent
+  modelProvider: anthropic
+  model: claude-haiku-4-5-20251001
+  function: document-checker
+inboundAuthConfig:
+  - type: oauth2
+    config:
+      clientId: apex-lending-document-agent
+      clientSecret: "{{.APEX_LENDING_DOCUMENT_AGENT_SECRET}}"
+      grantTypes: ["client_credentials"]
+      tokenEndpointAuthMethod: "client_secret_basic"
+      scopes:
+        - "apex:mcp:applications:read"
+        - "apex:mcp:documents:read"
+        - "apex:mcp:figures:write"
+      token:
+        accessToken:
+          clientConfig:
+            validityPeriod: 3600
+            attributes: ["ouId", "ouHandle"]
+---
+resource_type: role
+projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
+id: apex-lending-role-document-agent
+name: Apex Lending Document Agent
+description: The three lending MCP tools the Document agent may call
+ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
+permissions:
+  - resourceServerId: apex-lending-resource-server
+    permissions:
+      - "apex:mcp:applications:read"
+      - "apex:mcp:documents:read"
+      - "apex:mcp:figures:write"
+assignments:
+  - id: apex-lending-document-agent
+    type: agent

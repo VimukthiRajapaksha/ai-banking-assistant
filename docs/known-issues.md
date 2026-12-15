@@ -2,7 +2,7 @@
 title: Known issues
 description: Current limitations of the assistant, what each one blocks, and its workaround or status.
 audience: [developers, operators, agents]
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-15
 ---
 
 # Known issues
@@ -122,6 +122,24 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   that reads the `scope` claim of the forwarded token, unverified like the other
   claims; a route that only the proxy can reach; or an `api-key-auth` key that the
   proxy sends.
+
+## A Document agent run has one attempt and no recovery
+
+- **What:** the API gateway's interceptor policy calls the agent once after the loan API answers. It does not
+  retry, and the agent's tasks are in memory.
+- **Effect:** if the agent is down, at its concurrency cap, or crashes, the application stays `SUBMITTED` and
+  nothing notices. An operator can re-run it with `POST /tasks` (needs `AGENT_TASK__API_KEY`).
+- **Status:** accepted for now. A rare sweep that finds stuck applications would be the fix. See
+  [ADR 0021](decisions/0021-lending-agents-and-their-trigger.md).
+
+## An owner's re-upload has no way to restart the Document agent
+
+- **What:** the loan API changes a status only when the caller sends it, and that needs
+  `apex:bank:loans:update`, a scope that lets a caller set nearly any status.
+- **Effect:** after `WAITING_FOR_OWNER`, nothing moves the application back to `SUBMITTED`, so the Document agent
+  does not start again. The scope cannot go to a customer token.
+- **Status:** open. To be solved when the lending web app is designed, for example by a small service with its own
+  narrow client that only adds papers and sets `SUBMITTED`.
 
 ## Related
 

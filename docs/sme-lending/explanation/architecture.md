@@ -1,8 +1,8 @@
 ---
 title: SME lending architecture
-description: The components of the SME loan demo, how background agents are started, why an event bridge is used, and the safety controls.
+description: The components of the SME loan demo, how background agents are started by the API gateway, and the safety controls.
 audience: [developers, agents]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-15
 ---
 
 # SME lending architecture
@@ -30,7 +30,6 @@ flowchart LR
       apigw{{API gateway}}:::config
     end
     subgraph intp[Integration Platform]
-      bridge[Event bridge]:::built
       mcp[Lending MCP server]:::built
     end
     subgraph agp[Agent Platform]
@@ -52,8 +51,7 @@ flowchart LR
   admin --> ctl
   web -. sign in .-> ids
   web --> apigw --> loan
-  loan -- status changed --> bridge
-  bridge -- start task --> apigw --> doc & cred
+  apigw -- "after the loan API answers" --> doc & cred
   doc & cred --> ctl
   ctl -- tool calls --> mcp
   ctl -. model calls .-> llm
@@ -69,7 +67,6 @@ flowchart LR
 | Document agent | Reads the uploaded papers, pulls out figures with page references, flags missing or unclear items | Agent Platform | Built |
 | Credit agent | Compares figures with bank activity, finds patterns, asks the credit calculator for numbers, writes a recommendation with evidence | Agent Platform | Built |
 | Lending MCP server | The only way agents reach bank data and the credit calculator. Works on the one application named in each call, reads the owner's consent record from it, and sets its status | Integration Platform | Built |
-| Event bridge | Hears status changes from the loan system and starts the right agent | Integration Platform | Built (small integration flows) |
 | API Platform gateway | Checks who is calling and whether they are allowed, in front of every API | API Platform | Configured |
 | Identity Platform | Logins, agent identities, consent | Identity Platform | Configured |
 | Agent Platform controls | MCP proxy, AI guardrails, traces, kill switch | Agent Platform | Configured |
@@ -80,26 +77,25 @@ flowchart LR
 
 ## How the agents are started
 
-The two agents are background agents: they are started by an event, not by a person typing. This pattern is often called an "ambient" agent.
+The two agents are background agents: they are started by an event, not by a person typing. This pattern is often called an "ambient" agent. See [ADR 0021](../../decisions/0021-lending-agents-and-their-trigger.md).
 
-1. The SME owner submits. The web app calls the loan system, which saves the application with status Submitted.
-2. The loan system sends a short REST message to the event bridge, for example: `POST /events {"applicationId": "123", "status": "SUBMITTED"}`.
-3. The event bridge looks up its rule (Submitted means start the Document agent), gets a token, and calls the agent through the API gateway: `POST /tasks {"caseId": "123", "task": "check-papers"}`.
-4. The agent replies "202 Accepted" at once and works in the background.
-5. When it finishes, the agent sends its result through the Lending MCP server. The loan system saves it, changes the status, and sends the next event.
+1. The SME owner submits. The web app calls the loan API through the API gateway, and the loan system saves the application with status Submitted.
+2. After the loan API answers, the gateway's interceptor policy calls the Document agent's internal webhook, `POST /webhooks/loan-api/handle-response`, with the response. The same happens after every later change to an application, including the ones the Lending MCP server makes.
+3. The agent checks the response: a successful call, an application id, and a status that starts it (Submitted for the Document agent; Papers complete for the Credit agent). It replies with an empty 200 at once and works in the background.
+4. The first thing a task does is read the application's real status through its tools, so a forged or stale call starts nothing.
+5. When the agent finishes, the status the Lending MCP server saved is the result. That change passes the gateway too, and starts the next agent.
 
-The agents are deployed on the Agent Platform as Custom API agents, each with a small "start task" endpoint.
+The agents are deployed on the Agent Platform as Custom API agents. An operator can start one by hand with `POST /tasks` and an API key.
 
-## Why the event bridge is there
+## Why the gateway starts the agents
 
-In a real bank, the loan system is often a vendor product that is slow and risky to change. The event bridge keeps all knowledge of the AI agents out of it. The event bridge:
+In a real bank, the loan system is often a vendor product that is slow and risky to change. Using the gateway keeps all knowledge of the AI agents out of it, without another service to run:
 
-- Decides which agent handles which status.
-- Gets the security token for each agent call.
-- Retries a failed agent once, then sends the application to the credit officer for manual work.
-- Lets the bank add or change an agent by changing a rule, not the loan system.
+- The loan system and the web app are unchanged.
+- Adding an agent means a new agent, a policy and an identity.
+- Each agent decides for itself which statuses start it.
 
-In the demo the loan system is a mock, so the bridge is thin. It is kept because it shows the message "your core systems do not change". If time is short, the loan system can call the agents directly and the bridge moves to the roadmap.
+The cost is that the gateway makes one attempt and does not retry. If an agent is down, the application stays where it was until an operator re-runs it. An event bridge, or a rare sweep that finds stuck applications, would add that recovery.
 
 ## Why the web app never calls an agent
 

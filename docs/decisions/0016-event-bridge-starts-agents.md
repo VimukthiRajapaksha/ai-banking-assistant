@@ -1,13 +1,15 @@
 ---
 title: "0016: An event bridge starts the agents when an application changes status"
 description: An event bridge on the Integration Platform hears status changes from the loan system and starts the right agent with a REST start-task call.
-status: proposed
+status: superseded
 date: 2026-12-10
 audience: [developers, agents]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-15
 ---
 
 # 0016: An event bridge starts the agents when an application changes status
+
+Superseded by [0021](0021-lending-agents-and-their-trigger.md): the API gateway's interceptor policy starts the agents, and there is no event bridge.
 
 ## Context and problem
 
