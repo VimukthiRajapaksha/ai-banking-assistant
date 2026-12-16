@@ -10,10 +10,10 @@ const OWN = ['create', 'read', 'add-papers', 'accept'].map((a) => `apex:bank:loa
 const STAFF = ['apex:bank:loans:staff:read', 'apex:bank:loans:staff:edit', 'apex:bank:loans:decide', 'apex:bank:business:read'];
 
 export const PERSONAS = [
-  { id: 'greenleaf', label: 'Sam Rivera, owner of GreenLeaf Packaging (an approval)', sub: 'dev-owner-greenleaf', business: 'biz-greenleaf', name: 'Sam', scopes: OWN },
-  { id: 'northside', label: 'Jordan Lee, owner of Northside Print (a decline)', sub: 'dev-owner-northside', business: 'biz-northside', name: 'Jordan', scopes: OWN },
-  { id: 'harbour', label: 'Riley Chen, owner of Harbour Foods (a watch-list case)', sub: 'dev-owner-harbour', business: 'biz-harbour', name: 'Riley', scopes: OWN },
-  { id: 'officer', label: 'Casey Nguyen, credit officer', sub: 'dev-officer', business: undefined, name: 'Casey', scopes: STAFF },
+  { id: 'greenleaf', label: 'Sam Rivera, owner of GreenLeaf Packaging (an approval)', sub: 'dev-owner-greenleaf', business: 'biz-greenleaf', name: 'Sam', full: 'Sam Rivera', email: 'sam.rivera@example.test', scopes: OWN },
+  { id: 'northside', label: 'Jordan Lee, owner of Northside Print (a decline)', sub: 'dev-owner-northside', business: 'biz-northside', name: 'Jordan', full: 'Jordan Lee', email: 'jordan.lee@example.test', scopes: OWN },
+  { id: 'harbour', label: 'Riley Chen, owner of Harbour Foods (a watch-list case)', sub: 'dev-owner-harbour', business: 'biz-harbour', name: 'Riley', full: 'Riley Chen', email: 'riley.chen@example.test', scopes: OWN },
+  { id: 'officer', label: 'Casey Nguyen, credit officer', sub: 'dev-officer', business: undefined, name: 'Casey', full: 'Casey Nguyen', email: 'casey.nguyen@example.test', scopes: STAFF },
 ] as const;
 
 const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -37,6 +37,8 @@ export function FakeSessionProvider({ children }: { children: ReactNode }) {
       sub: claims.sub,
       businessId: claims.businessId,
       name: claims.name,
+      fullName: persona?.full,
+      email: persona?.email,
       getToken: async () => token,
       signOut: () => {
         sessionStorage.removeItem(KEY);

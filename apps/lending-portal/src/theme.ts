@@ -133,6 +133,14 @@ const config = {
     fontFamily: "'Inter', sans-serif",
   },
   components: {
+    // The acrylic base paints links and outlined buttons with the light scheme's blue even in dark mode (dark blue on a
+    // dark page). Pointing them at the palette variable, which each scheme sets, keeps them readable in both.
+    MuiLink: { styleOverrides: { root: { color: 'var(--oxygen-palette-primary-main)' } } },
+    MuiButton: {
+      styleOverrides: {
+        outlinedPrimary: { color: 'var(--oxygen-palette-primary-main)', borderColor: 'var(--oxygen-palette-primary-main)' },
+      },
+    },
     MuiCssBaseline: {
       styleOverrides: {
         "html[data-color-scheme='dark'] body": {

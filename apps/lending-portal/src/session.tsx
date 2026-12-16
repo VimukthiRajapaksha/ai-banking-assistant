@@ -12,7 +12,11 @@ export interface Session {
   scopes: string[];
   sub?: string;
   businessId?: string;
+  /** The given name, for a greeting. */
   name?: string;
+  /** The whole name and the email, for the account menu. Either can be missing: the identity server may send neither. */
+  fullName?: string;
+  email?: string;
   getToken: () => Promise<string>;
   signOut: () => void;
 }
@@ -28,7 +32,7 @@ export function useSession(): Session {
 /** The real sign-in: the identity server's access token, read for its scopes and claims. */
 export function AsgardeoSessionProvider({ children }: { children: ReactNode }) {
   const { isInitialized, isSignedIn, getAccessToken, getDecodedIdToken } = useAsgardeo();
-  const [claims, setClaims] = useState<ReturnType<typeof claimsOf>>({ scopes: [] });
+  const [claims, setClaims] = useState<ReturnType<typeof claimsOf> & { fullName?: string; email?: string }>({ scopes: [] });
   // True once the token has been read (or reading it failed): a person whose token cannot be read gets the
   // "no access" page rather than a spinner that never ends.
   const [loaded, setLoaded] = useState(false);
@@ -50,8 +54,19 @@ export function AsgardeoSessionProvider({ children }: { children: ReactNode }) {
       try {
         const token = await sdk.current.getAccessToken();
         const fromToken = claimsOf(token);
-        const id = (await sdk.current.getDecodedIdToken().catch(() => null)) as { given_name?: string; name?: string } | null;
-        if (!cancelled) setClaims({ ...fromToken, name: id?.given_name ?? id?.name ?? fromToken.name });
+        const id = (await sdk.current.getDecodedIdToken().catch(() => null)) as
+          | { given_name?: string; family_name?: string; name?: string; email?: string }
+          | null;
+        const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+        const fullName = text(id?.name) ?? text([id?.given_name, id?.family_name].filter(Boolean).join(' '));
+        if (!cancelled) {
+          setClaims({
+            ...fromToken,
+            name: text(id?.given_name) ?? text(id?.name) ?? fromToken.name,
+            fullName: fullName ?? fromToken.name,
+            email: text(id?.email),
+          });
+        }
       } catch {
         if (!cancelled) setClaims({ scopes: [] });
       } finally {
@@ -72,6 +87,8 @@ export function AsgardeoSessionProvider({ children }: { children: ReactNode }) {
       sub: claims.sub,
       businessId: claims.businessId,
       name: claims.name,
+      fullName: claims.fullName,
+      email: claims.email,
       getToken: () => sdk.current.getAccessToken(),
       signOut: () => {
         clearLocalSession();

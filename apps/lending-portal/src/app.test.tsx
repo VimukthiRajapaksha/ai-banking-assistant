@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { OxygenUIThemeProvider } from '@wso2/oxygen-ui';
+import { theme } from './theme';
 import { TestClientProvider } from './api/ClientContext';
 import { Routed } from './App';
 import { OWN, STAFF, fakeClient, sessionOf } from './test-utils';
@@ -11,32 +14,41 @@ function app(scopes: string[], path = '/') {
   window.history.pushState({}, '', path);
   const client = fakeClient({ listOwn: vi.fn(async () => []), listAll: vi.fn(async () => []) });
   return render(
-    <SessionContext.Provider value={sessionOf(scopes)}>
-      <TestClientProvider value={client}><Routed /></TestClientProvider>
-    </SessionContext.Provider>,
+    <OxygenUIThemeProvider theme={theme}>
+      <SessionContext.Provider value={sessionOf(scopes)}>
+        <TestClientProvider value={client}><Routed /></TestClientProvider>
+      </SessionContext.Provider>
+    </OxygenUIThemeProvider>,
   );
 }
 
 describe('the area follows the token', () => {
   it('shows an owner their own pages, and sends them home from an officer URL', async () => {
     app(OWN, '/review/app-1');
-    expect(await screen.findByRole('heading', { name: 'Your loan applications' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Sam' })).toBeInTheDocument();
     expect(screen.getByText('Business loans')).toBeInTheDocument();
+    expect(screen.getAllByText('Apply for a loan').length).toBeGreaterThan(0);
   });
   it('shows an officer the workbench, and sends them home from an owner URL', async () => {
     app(STAFF, '/apply');
     expect(await screen.findByRole('heading', { name: 'Applications' })).toBeInTheDocument();
-    expect(screen.getByText('Credit officer workbench')).toBeInTheDocument();
+    expect(screen.getByText('Credit desk')).toBeInTheDocument();
+    expect(screen.queryByText('Apply for a loan')).toBeNull();
   });
   it('shows a page with no loan scope that there is no access, rather than guessing an area', async () => {
     app(['openid']);
     expect(await screen.findByRole('heading', { name: "You don't have access yet" })).toBeInTheDocument();
   });
-  it('offers sign out', async () => {
+  it('offers sign out in the account menu, which names the person and their role', async () => {
     const session = sessionOf(OWN);
     window.history.pushState({}, '', '/');
-    render(<SessionContext.Provider value={session}><TestClientProvider value={fakeClient({ listOwn: vi.fn(async () => []) })}><Routed /></TestClientProvider></SessionContext.Provider>);
-    (await screen.findByRole('button', { name: 'Sign out' })).click();
+    render(<OxygenUIThemeProvider theme={theme}><SessionContext.Provider value={session}><TestClientProvider value={fakeClient({ listOwn: vi.fn(async () => []) })}><Routed /></TestClientProvider></SessionContext.Provider></OxygenUIThemeProvider>);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }));
+    expect(screen.getByText('Sam Rivera')).toBeInTheDocument();
+    expect(screen.getByText('sam.rivera@example.test')).toBeInTheDocument();
+    expect(screen.getByText('Business owner')).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     expect(session.signOut).toHaveBeenCalled();
   });
 });

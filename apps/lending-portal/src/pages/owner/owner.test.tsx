@@ -202,3 +202,38 @@ describe('an owner\'s application', () => {
     expect(await screen.findByText('We could not find that.')).toBeInTheDocument();
   });
 });
+
+describe('The owner\'s landing page', () => {
+  const ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+  const summary = (id: string, status: 'APPROVED' | 'WAITING_FOR_OWNER' | 'IN_REVIEW' | 'ACCEPTED' | 'DECLINED', h = 1) =>
+    ({ id, amount: 60000, termYears: 2, status, statusSince: ago(h), updatedAt: '' });
+
+  it('greets by name, counts what is open, and puts what needs the owner first', async () => {
+    const rows = [summary('app-offer', 'APPROVED', 24), summary('app-fix', 'WAITING_FOR_OWNER', 2), summary('app-wait', 'IN_REVIEW'), summary('app-done', 'ACCEPTED'), summary('app-no', 'DECLINED')];
+    renderAt(<MyApplications />, { client: fakeClient({ listOwn: vi.fn(async () => rows) }) });
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Sam' })).toBeInTheDocument();
+    const attention = screen.getByRole('region', { name: 'Needs your attention' });
+    const lines = within(attention).getAllByRole('link');
+    expect(lines.map((l) => l.getAttribute('aria-label'))).toEqual(['View offer for app-offer', 'Upload papers for app-fix']);
+    expect(within(attention).getByText(/Your offer is ready: \$60,000 over 2 years/)).toBeInTheDocument();
+    expect(screen.getByText('Open applications').nextElementSibling).toHaveTextContent('3');
+    expect(screen.getByText('Before you apply')).toBeInTheDocument();
+  });
+
+  it('shows no attention panel when nothing needs the owner, and no AI note under the table', async () => {
+    renderAt(<MyApplications />, { client: fakeClient({ listOwn: vi.fn(async () => [summary('app-wait', 'IN_REVIEW')]) }) });
+    expect(await screen.findByRole('link', { name: 'app-wait' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Needs your attention' })).toBeNull();
+    expect(screen.queryByText(/A person makes every decision/)).toBeNull();
+  });
+
+  it('pages a long list', async () => {
+    const user = userEvent.setup();
+    const rows = Array.from({ length: 12 }, (_, i) => summary(`app-${String(i).padStart(2, '0')}`, 'IN_REVIEW'));
+    renderAt(<MyApplications />, { client: fakeClient({ listOwn: vi.fn(async () => rows) }) });
+    expect(await screen.findByRole('link', { name: 'app-00' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'app-11' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /next page/i }));
+    expect(await screen.findByRole('link', { name: 'app-11' })).toBeInTheDocument();
+  });
+});

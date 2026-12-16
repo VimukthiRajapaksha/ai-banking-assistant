@@ -192,3 +192,40 @@ describe('Review', () => {
     expect(await screen.findByText('We could not find that.')).toBeInTheDocument();
   });
 });
+
+describe('The officer\'s landing page', () => {
+  const hours = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+
+  it('shows tiles, a warning on a wait over a day, and no AI note under the table', async () => {
+    const rows = [row({ id: 'app-old', statusSince: hours(51) }), row({ id: 'app-new', statusSince: hours(1) }), row({ id: 'app-h', status: 'MANUAL_WORK', suggestion: null })];
+    renderAt(<Queue />, { client: fakeClient({ listAll: vi.fn(async () => rows) }), session });
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Sam' })).toBeInTheDocument();
+    const tile = (label: string) => screen.getAllByText(label).find((e) => e.tagName === 'SPAN')!.parentElement!;
+    expect(tile('Ready for decision')).toHaveTextContent('2');
+    expect(tile('Ready for decision')).toHaveTextContent('1 waiting over a day');
+    expect(tile('Do by hand')).toHaveTextContent('1');
+    expect(tile('Oldest waiting')).toHaveTextContent('2 d 3 h');
+    expect(tile('Oldest waiting')).toHaveTextContent('app-old');
+    expect(screen.queryByText(/Every number comes from the bank's calculator/)).toBeNull();
+    expect(screen.queryByText('Decided', { selector: 'span' })).toBeNull(); // no decided tile
+  });
+
+  it('shows a dash for the oldest wait when nothing is ready', async () => {
+    renderAt(<Queue />, { client: fakeClient({ listAll: vi.fn(async () => [row({ id: 'app-h', status: 'MANUAL_WORK', suggestion: null })]) }), session });
+    await screen.findByRole('heading', { name: 'Welcome back, Sam' });
+    const tile = screen.getAllByText('Oldest waiting').find((e) => e.tagName === 'SPAN')!.parentElement!;
+    expect(tile).toHaveTextContent('—');
+  });
+
+  it('pages the queue, and starts again from the first page when the filter changes', async () => {
+    const user = userEvent.setup();
+    const rows = Array.from({ length: 12 }, (_, i) => row({ id: `app-${String(i).padStart(2, '0')}`, statusSince: hours(30 - i) }));
+    renderAt(<Queue />, { client: fakeClient({ listAll: vi.fn(async () => rows) }), session });
+    await screen.findByRole('link', { name: 'Open app-00' });
+    expect(screen.queryByRole('link', { name: 'Open app-11' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /next page/i }));
+    expect(await screen.findByRole('link', { name: 'Open app-11' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /All \(12\)/ }));
+    expect(await screen.findByRole('link', { name: 'Open app-00' })).toBeInTheDocument();
+  });
+});

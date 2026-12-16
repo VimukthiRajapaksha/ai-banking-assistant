@@ -205,13 +205,15 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   send-back within the hour does nothing.
 - **Status:** accepted for the demo.
 
-## The lending web app signs in with the project's default flow
+## The lending sign-in page cannot follow the app's colour scheme
 
-- **What:** the web app's sign-in uses the lending project's default flow, theme and layout. The retail ones belong to
-  the retail project, and the retail flow enrols passkeys.
-- **Effect:** the sign-in page does not look like the bank's. A password-only flow of the project's own can be derived
-  from the default flow when there is a live identity session.
-- **Status:** open.
+- **What:** the lending web app's sign-in page has the bank's look (its own theme and layout in the lending identity
+  project), but it is served from the identity server's address. It cannot read the colour choice the app keeps in the
+  browser, so it follows the operating system's light or dark setting.
+- **Effect:** someone who chose dark in the app on a light system sees the light sign-in page, then dark again inside the
+  app. Its heading is swapped by a style rule because the platform's Basic Login flow supplies its own ("Sign In"); the
+  rule is tied to MUI class names and the password field, so an identity server upgrade can undo it.
+- **Status:** accepted for the demo.
 
 ## Related
 

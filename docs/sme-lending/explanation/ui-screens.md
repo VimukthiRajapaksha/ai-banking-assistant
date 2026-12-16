@@ -2,7 +2,7 @@
 title: SME lending screens
 description: The screens of the lending web app, what each shows, and which use case and story it serves.
 audience: [developers, agents]
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-16
 ---
 
 # SME lending screens
@@ -11,21 +11,23 @@ The lending web app (`apps/lending-portal`) has two areas: the owner side and th
 credit officer's workbench. One app serves both; the sign-in decides which area a
 person sees, from the scopes in their token (a scope under `own:` means owner,
 `staff:read` officer), and the loan API enforces access whatever the screen shows. It looks like the
-existing Apex portal. A clickable mockup of every screen below is in
-[ui-mockups.html](../assets/ui-mockups.html). Sign-in is the Identity Platform's own
-page and has no mockup. The mockup was drawn before the system existed, so some of it
-shows things the system has no data for; see "What the mockup shows that is not built".
+existing Apex portal: the same header, side menu, footer, panels and colour scheme toggle as the retail app, and a
+sign-in page with the bank's look. A clickable mockup of every screen below is in
+[ui-mockups.html](../assets/ui-mockups.html). It was drawn before the system existed and before the shell was aligned
+with the retail app, so some of it shows things the system has no data for (see "What the mockup shows that is not
+built") and the landing pages below differ from it. Sign-in is the Identity Platform's page, with a theme and layout of
+the lending project's own.
 
 | Screen | Area | Shows | Use case |
 |---|---|---|---|
-| Your applications | Owner | The owner's own applications and where each is | UC-01 |
+| Home (My applications) | Owner | A welcome, counts of what is open, what needs the owner now (an offer to answer, papers to fix), the owner's applications and where each is, and what to have ready before applying | UC-01 |
 | Apply | Owner | Loan details, PDF papers to upload, two consent checkboxes, a note that AI helps and a person decides | UC-01 |
 | Status | Owner | Progress steps, the current step in plain words, and a summary of the application with its papers | UC-01, UC-02 |
 | Action needed | Owner | Each required paper as received, missing or unreadable, in fixed wording, with one upload for the papers still needed | UC-03 |
 | Offer | Owner | Amount, term, rate, monthly repayment, conditions, a note from the officer, Accept (after a confirmation) and Talk to us | UC-07 |
 | Accepted | Owner | A confirmation after the owner accepts | UC-07 |
 | Not approved | Owner | The reasons the officer wrote, what could help, Talk to us | UC-07 |
-| Queue | Credit officer | Applications by group (ready, do by hand, in progress, decided), each with the agent's suggestion and how long it has waited | UC-06 |
+| Home (Applications) | Credit officer | Tiles for ready, by hand, in progress and the oldest wait, then the queue by group (ready, do by hand, in progress, decided), each with the agent's suggestion and how long it has waited (a wait over a day is marked) | UC-06 |
 | Review | Credit officer | The agent's suggestion and summary (editable), findings with the evidence the agent gave, the calculator's numbers for the term applied for, the papers and figures, and Approve, Decline and Send back | UC-05, UC-06 |
 
 ## Rules the screens follow
@@ -36,7 +38,8 @@ shows things the system has no data for; see "What the mockup shows that is not 
 - Approve opens a summary of the full terms. Decline asks for the reasons the
   owner will see. Send back asks for a note to the Credit agent.
 - Both areas read status from the loan system. Neither calls an agent.
-- The owner is told that AI helped prepare the review and a person decided.
+- The owner is told, on Apply and on the owner's application page, that AI helps and a person decides; the officer's review says
+  the same about the numbers. The two lists do not repeat it.
 
 ## What was added to the mockup
 
