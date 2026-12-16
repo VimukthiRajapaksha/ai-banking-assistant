@@ -205,6 +205,16 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   send-back within the hour does nothing.
 - **Status:** accepted for the demo.
 
+## A trigger that arrives while an agent is still finishing is dropped
+
+- **What:** each agent runs one task per application. A gateway call for an application whose task is still running
+  (its last seconds, after the loan system has already changed status) is ignored as a duplicate, and nothing runs it
+  again afterwards.
+- **Effect:** an owner who re-uploads a missing paper within roughly half a minute of seeing "Action needed" can leave
+  the application at "Submitted" with no new Document run (measured on the cloud on 16 Dec: an instant re-upload was
+  lost, one after a 45 second pause worked). Recovery is the operator route, `POST /tasks` on the Document agent.
+- **Status:** open. The fix is to remember a trigger that arrives during a run and run once more when it ends.
+
 ## The lending sign-in page cannot follow the app's colour scheme
 
 - **What:** the lending web app's sign-in page has the bank's look (its own theme and layout in the lending identity
