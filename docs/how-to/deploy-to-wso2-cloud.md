@@ -469,7 +469,7 @@ Order matters: the gateway goes first, then the backend, then the app.
    `urn:apex:lending`, `forwardToken: true`, and the scopes from the table in [Bank API](../reference/bank-api.md) as
    `scopes.anyOf`. Add the Document agent's `interceptor-service` to `POST /applications/{id}/papers` (as on
    `POST /applications`). Add the app's origin to the API-level `cors` policy, allow `PATCH`, and add an `OPTIONS`
-   operation for each path the app calls (the five `/applications` paths and `/businesses/{id}`; a missing one shows up as a
+   operation for each path the app calls (the five `/applications` paths and `/businesses/{id}`, plus the retail paths `/accounts`, `/transactions`, `/payees`, `/products` and `/accounts/{accountId}/payments`. **Re-importing the OpenAPI file replaces the operations and drops every OPTIONS route**, which on 11 Dec left the bank portal showing "Failed to fetch" until 16 Dec: re-add them after any re-import; a missing one shows up as a
    CORS error on that page only). Deploy the API.
 3. **The backend.** Only now deploy the new bank backend (it refuses a loan request with no forwarded token). Check that
    the backend component's own host does not answer.
