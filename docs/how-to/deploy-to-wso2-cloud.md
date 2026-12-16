@@ -2,7 +2,7 @@
 title: Deploy to WSO2 Cloud
 description: Deploy every Apex Banking AI Assistant component to a WSO2 Cloud organization, in dependency order.
 audience: [developers, operators, agents]
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-16
 ---
 
 # Deploy to WSO2 Cloud
@@ -469,12 +469,14 @@ Order matters: the gateway goes first, then the backend, then the app.
    `urn:apex:lending`, `forwardToken: true`, and the scopes from the table in [Bank API](../reference/bank-api.md) as
    `scopes.anyOf`. Add the Document agent's `interceptor-service` to `POST /applications/{id}/papers` (as on
    `POST /applications`). Add the app's origin to the API-level `cors` policy, allow `PATCH`, and add an `OPTIONS`
-   operation for each path the app calls. Deploy the API.
+   operation for each path the app calls (the five `/applications` paths and `/businesses/{id}`; a missing one shows up as a
+   CORS error on that page only). Deploy the API.
 3. **The backend.** Only now deploy the new bank backend (it refuses a loan request with no forwarded token). Check that
    the backend component's own host does not answer.
 4. **The app.** Build the Docker image with `--build-arg PORTAL_CONFIG='{...}'` (the keys of `config.js.example`) and
    deploy it as a web application from `apps/lending-portal`. Check that an upload of a PDF near 5 MB, and a body of
-   about 13.5 MB, reach the backend within the gateway's 15 second limit.
+   about 13.5 MB, reach the backend within the gateway's 15 second limit. (Measured on 16 Dec 2026: 4.9 MB in 0.5 s,
+   13.6 MB in 1.8 s.)
    The app's own address is part of `PORTAL_CONFIG` (the sign-in redirect) but is only known once the component is
    bound. So create the component and bind a first build with placeholder addresses, read the host from the release
    binding's `status.endpoints`, then put the real address in `PORTAL_CONFIG` and build again from a **new commit**

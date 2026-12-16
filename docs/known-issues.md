@@ -2,7 +2,7 @@
 title: Known issues
 description: Current limitations of the assistant, what each one blocks, and its workaround or status.
 audience: [developers, operators, agents]
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-16
 ---
 
 # Known issues
@@ -190,7 +190,7 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
 - **What:** the ownership and role rules (ADR 0023) read the forwarded token's scopes and `sub` and `business_id`
   claims without checking the signature, because the gateway already did.
 - **Effect:** that is sound only if the gateway is the only way in. The bank backend's `workload.yaml` marks the
-  endpoint `external`; check at deployment that the component's own host answers 404, as was done for the lending
+  endpoint `external`; the lending backend was checked on 16 Dec 2026: it has only an in-cluster address and no external host. Check the same at deployment, as was done for the lending
   MCP server, or anyone who can reach it can send a token they wrote. Also, the backend now refuses a loan request
   with no forwarded token, so every loan operation needs `forwardToken: true` on the gateway **before** the new
   backend goes out.
