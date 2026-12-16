@@ -475,6 +475,14 @@ Order matters: the gateway goes first, then the backend, then the app.
 4. **The app.** Build the Docker image with `--build-arg PORTAL_CONFIG='{...}'` (the keys of `config.js.example`) and
    deploy it as a web application from `apps/lending-portal`. Check that an upload of a PDF near 5 MB, and a body of
    about 13.5 MB, reach the backend within the gateway's 15 second limit.
+   The app's own address is part of `PORTAL_CONFIG` (the sign-in redirect) but is only known once the component is
+   bound. So create the component and bind a first build with placeholder addresses, read the host from the release
+   binding's `status.endpoints`, then put the real address in `PORTAL_CONFIG` and build again from a **new commit**
+   (the image is tagged by commit, so the same commit would redeploy nothing).
+   Identity applies on its own when a version is captured (`POST /_api/iam/configuration-versions {}`). If an import
+   leaves the environment on an older version, apply it one key at a time (`selection: [key]`,
+   `withDependencies: true`): a full apply answers `GTW-5001`. A client's role grants reach the token only after the
+   apply, so a token with no scopes just after an import means the apply is missing.
 5. **Check in a browser:** sign in as an owner and as an officer; apply, watch the steps advance, review, approve, accept;
    check that an owner cannot open another owner's application.
 
