@@ -437,7 +437,7 @@ lending project ([ADR 0021](../decisions/0021-lending-agents-and-their-trigger.m
    variables are `AGENT_IDENTITY__DISCOVERY_URL`, `AGENT_IDENTITY__AGENT_ID`,
    `AGENT_IDENTITY__AGENT_SECRET` (sensitive), `AGENT_MCP__SERVER_URL` (the proxy's full URL
    ending `/mcp`), `AGENT_LLM__API_KEY_HEADER=API-Key`, `AGENT_TASK__API_KEY` (sensitive; the
-   operator key for `POST /tasks`), `AGENT_TRACE_CONTENT=false` and `AMP_TRACE_CONTENT=false`.
+   operator key for `POST /tasks`), `AGENT_TRACE_CONTENT=false` (`AMP_TRACE_CONTENT` matters only if the platform's auto-instrumentation is on, which it is not).
    Leave `enableAutoInstrumentation` **off**. The platform's auto-instrumentation (an init container that starts
    tracing through `sitecustomize`) published nothing for these agents on 18 Dec, and fails without a word when it
    cannot start. The agents start their own exporter instead, with `amp_instrumentation.init_otel()` (the package's

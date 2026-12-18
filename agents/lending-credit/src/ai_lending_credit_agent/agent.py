@@ -220,6 +220,7 @@ async def run_task(
 
                 agent: Agent[None, CreditOutcome] = Agent(
                     model or build_model(settings), system_prompt=SYSTEM_PROMPT, output_type=CreditOutcome,
+                    name="apex-lending-credit-agent",
                 )
                 try:
                     run = await agent.run(

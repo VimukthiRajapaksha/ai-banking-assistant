@@ -207,6 +207,7 @@ async def run_task(
 
                 agent: Agent[None, DocumentOutcome] = Agent(
                     model or build_model(settings), system_prompt=SYSTEM_PROMPT, output_type=DocumentOutcome,
+                    name="apex-lending-document-agent",
                 )
                 try:
                     run = await agent.run(

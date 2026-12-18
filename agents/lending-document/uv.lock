@@ -31,7 +31,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "amp-instrumentation", specifier = ">=0.4.1" },
+    { name = "amp-instrumentation", specifier = ">=0.5.1" },
     { name = "fastapi", specifier = ">=0.141.1" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "httpx2", specifier = ">=2.18.1" },

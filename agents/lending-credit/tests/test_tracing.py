@@ -9,7 +9,11 @@ from ai_lending_credit_agent import configure_tracing
 
 @pytest.fixture(autouse=True)
 def restore(monkeypatch):
-    monkeypatch.delenv("TRACELOOP_TRACE_CONTENT", raising=False)
+    # Set then delete, so monkeypatch has something to restore: delenv of an unset variable restores nothing, and
+    # configure_tracing sets both of these.
+    for name in ("TRACELOOP_TRACE_CONTENT", "OTEL_SERVICE_NAME"):
+        monkeypatch.setenv(name, "x")
+        monkeypatch.delenv(name)
     yield
     from pydantic_ai import Agent
 
@@ -29,7 +33,6 @@ def test_content_on_leaves_the_platforms_setting_alone():
 def test_the_exporter_starts_when_the_platform_variables_are_set(monkeypatch, caplog):
     import logging
 
-    monkeypatch.delenv("OTEL_SERVICE_NAME", raising=False)
 
     import amp_instrumentation
 

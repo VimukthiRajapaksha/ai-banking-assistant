@@ -155,7 +155,10 @@ JSON arrays.
 | `AGENT_HOST` | No | `0.0.0.0` | Listen address. |
 | `AGENT_PORT` | No | `18050` | Listen port. |
 | `AGENT_LOG_LEVEL` | No | `INFO` | Log level. |
-| `AGENT_TRACE_CONTENT` | No | `false` | Put paper text and figures on trace spans. When `false` the agent also sets `TRACELOOP_TRACE_CONTENT=false` for the platform's own instrumentation; on AMP also set `AMP_TRACE_CONTENT=false` in the deployment. |
+| `AGENT_TRACE_CONTENT` | No | `false` | Put paper text and figures on trace spans. When `false` the agent also sets `TRACELOOP_TRACE_CONTENT=false` for the platform's own instrumentation; `AMP_TRACE_CONTENT` is read only by the platform's own auto-instrumentation, which these agents leave off. |
+| `AMP_OTEL_ENDPOINT` | Injected by the platform | none | Where traces go. The agent starts its exporter (`amp_instrumentation.init_otel()`) only when this and `AMP_AGENT_API_KEY` are set; otherwise it logs "will send no traces" and runs untraced. |
+| `AMP_AGENT_API_KEY` | Injected by the platform, secret | none | The agent's key for the trace endpoint (header `x-amp-api-key`). |
+| `OTEL_SERVICE_NAME` | No | `apex-lending-document-agent` | The service name on every span. Set by the agent when unset. |
 
 ## Credit agent
 
@@ -185,7 +188,10 @@ JSON arrays.
 | `AGENT_HOST` | No | `0.0.0.0` | Listen address. |
 | `AGENT_PORT` | No | `18070` | Listen port. |
 | `AGENT_LOG_LEVEL` | No | `INFO` | Log level. |
-| `AGENT_TRACE_CONTENT` | No | `false` | Put the business's figures and the model's analysis on trace spans. When `false` the agent also sets `TRACELOOP_TRACE_CONTENT=false` for the platform's own instrumentation; on AMP also set `AMP_TRACE_CONTENT=false` in the deployment. |
+| `AGENT_TRACE_CONTENT` | No | `false` | Put the business's figures and the model's analysis on trace spans. When `false` the agent also sets `TRACELOOP_TRACE_CONTENT=false` for the platform's own instrumentation; `AMP_TRACE_CONTENT` is read only by the platform's own auto-instrumentation, which these agents leave off. |
+| `AMP_OTEL_ENDPOINT` | Injected by the platform | none | Where traces go. The agent starts its exporter (`amp_instrumentation.init_otel()`) only when this and `AMP_AGENT_API_KEY` are set; otherwise it logs "will send no traces" and runs untraced. |
+| `AMP_AGENT_API_KEY` | Injected by the platform, secret | none | The agent's key for the trace endpoint (header `x-amp-api-key`). |
+| `OTEL_SERVICE_NAME` | No | `apex-lending-credit-agent` | The service name on every span. Set by the agent when unset. |
 
 ## Bank portal
 

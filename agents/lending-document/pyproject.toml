@@ -5,7 +5,7 @@ description = "The Document agent: checks the papers of one SME loan application
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "amp-instrumentation>=0.4.1",
+    "amp-instrumentation>=0.5.1",
     "fastapi>=0.141.1",
     "httpx>=0.28.1",
     "httpx2>=2.18.1",
