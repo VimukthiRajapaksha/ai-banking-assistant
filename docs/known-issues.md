@@ -210,14 +210,14 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
 - **What:** each agent runs one task per application. A gateway call for an application whose task is still running
   (its last seconds, after the loan system has already changed status) used to be ignored as a duplicate. On 16 Dec an
   instant re-upload of a missing paper was lost this way (one after a 45 second pause worked).
-- **Document agent, fixed in code (18 Dec):** it now remembers such a call and runs once more when the task ends,
-  reading the real status first. An operator's `POST /tasks` during a run is still refused (409). **Not yet
-  deployed:** until the agent is rebuilt, the old behaviour applies and `POST /tasks` is the recovery.
+- **Document agent, fixed and deployed (18 Dec):** it now remembers such a call and runs once more when the task ends,
+  reading the real status first. An operator's `POST /tasks` during a run is still refused (409). Checked on the cloud:
+  three re-uploads made the instant "Action needed" appeared each reached review in 21 to 26 seconds.
 - **Credit agent, still open on purpose:** it drops such a call, because its own assessment sets `ANALYSIS` and the
   gateway sends that back to it. A send-back within seconds of a recommendation could be lost the same way; the recovery
   is `POST /tasks`. Telling the agent's own write from an officer's send-back needs the caller in the call, which the
   gateway's interceptor does not send.
-- **Status:** Document agent fixed, awaiting deployment; Credit agent accepted for the demo.
+- **Status:** Document agent fixed; Credit agent accepted for the demo.
 
 ## The lending sign-in page cannot follow the app's colour scheme
 
