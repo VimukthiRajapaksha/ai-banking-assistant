@@ -117,7 +117,7 @@ class RunningTasks:
         try:
             with tracer.start_as_current_span(
                 "lending.document_task", context=Context(), links=[link],
-                attributes={"lending.application_id": application_id},
+                attributes={"lending.application_id": application_id, "gen_ai.agent.name": "apex-lending-document-agent", "traceloop.span.kind": "workflow"},
             ):
                 result = await self._runner(application_id)
             logger.info(

@@ -100,7 +100,8 @@ Things that cost time to find:
 
 Two monitors per agent, `lending-doc-rules` and `lending-credit-rules`, run every 10 minutes: latency (90 s), step
 success (0.8), iteration efficiency (10), token efficiency (80000), tool coverage and sequence adherence (the agent's
-tools in their expected order). They read the shape of a trace, not its content, because both agents trace with
+tools in their expected order). They need the agents to publish traces (see [Deploy to WSO2 Cloud](deploy-to-wso2-cloud.md)); an empty score means no
+trace was found in the window. They read the shape of a trace, not its content, because both agents trace with
 `AMP_TRACE_CONTENT=false`. The LLM-judge evaluators (groundedness, instruction following) and content safety need that
 content, so they are not set up; turn content tracing on in a test window to use them.
 

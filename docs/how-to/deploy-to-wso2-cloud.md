@@ -438,9 +438,12 @@ lending project ([ADR 0021](../decisions/0021-lending-agents-and-their-trigger.m
    `AGENT_IDENTITY__AGENT_SECRET` (sensitive), `AGENT_MCP__SERVER_URL` (the proxy's full URL
    ending `/mcp`), `AGENT_LLM__API_KEY_HEADER=API-Key`, `AGENT_TASK__API_KEY` (sensitive; the
    operator key for `POST /tasks`), `AGENT_TRACE_CONTENT=false` and `AMP_TRACE_CONTENT=false`.
-   Also send `enableAutoInstrumentation: true`. It is off by default, and these agents set up no exporter of their own
-   (the retail agent does), so without it they publish **no traces at all** and a monitor scores nothing. It adds the
-   platform's init container, which sets `AMP_OTEL_ENDPOINT` and the agent key; no code or image change is needed.
+   Leave `enableAutoInstrumentation` **off**. The platform's auto-instrumentation (an init container that starts
+   tracing through `sitecustomize`) published nothing for these agents on 18 Dec, and fails without a word when it
+   cannot start. The agents start their own exporter instead, with `amp_instrumentation.init_otel()` (the package's
+   documented manual path), from the `AMP_OTEL_ENDPOINT` and `AMP_AGENT_API_KEY` the platform injects. Their log says
+   "Traces go to Agent Manager" at start, or "will send no traces" with the reason. Check
+   the console's Observability → Traces, or the observer API (`GET /api/v1/traces`), for a trace after a run.
    `/health` answers once the pod is up (503 for a minute or two before that).
 4. **Attach the interceptor policy** to the bank API (`apex-bank-api`): `interceptor-service`
    on `POST /applications` with the Document agent's address, and on
