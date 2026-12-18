@@ -71,7 +71,13 @@ def trigger_from_payload(raw: bytes, statuses: list[str]) -> str | None:
 
 
 class RunningTasks:
-    """One running task per application, up to a cap. In memory: one replica, never scaled to zero."""
+    """One running task per application, up to a cap. In memory: one replica, never scaled to zero.
+
+    A gateway call for an application whose task is still running is not lost: it is remembered, and the task runs once
+    more when it ends. (The loan system changes status before the task has finished writing its last words, so a person
+    who answers quickly would otherwise be ignored.) The second run starts by reading the real status and stops there if
+    it is no longer one to work on, so a stale call costs one read.
+    """
 
     def __init__(self, runner: Runner, *, max_concurrent: int, log_summary: bool = False) -> None:
         self._runner = runner
@@ -79,12 +85,16 @@ class RunningTasks:
         #: The model's summary can carry a business's figures, so it is logged only when trace content is on.
         self._log_summary = log_summary
         self._running: dict[str, asyncio.Task[None]] = {}
+        #: Applications called again while their task was running. Never larger than the running set.
+        self._again: set[str] = set()
 
     def __len__(self) -> int:
         return len(self._running)
 
-    def start(self, application_id: str) -> StartOutcome:
+    def start(self, application_id: str, *, operator: bool = False) -> StartOutcome:
         if application_id in self._running:
+            if not operator:
+                self._again.add(application_id)
             return "duplicate"
         if len(self._running) >= self._max:
             logger.warning(
@@ -103,6 +113,7 @@ class RunningTasks:
         # A new root trace for the task, linked to the request that started it: the request
         # span has already ended by the time the task runs.
         tracer = trace.get_tracer(__name__)
+        stopping = False
         try:
             with tracer.start_as_current_span(
                 "lending.document_task", context=Context(), links=[link],
@@ -115,12 +126,21 @@ class RunningTasks:
                 f": {result.summary[:200]}" if self._log_summary else "",
             )
         except asyncio.CancelledError:
+            stopping = True
             logger.warning("Task for %s was cancelled (the agent is stopping)", application_id)
             raise
         except Exception as exc:  # the log is the record of a failed task
             logger.error("Task for %s failed: %s: %s", application_id, type(exc).__name__, str(exc)[:300])
         finally:
             self._running.pop(application_id, None)
+            if application_id in self._again:
+                self._again.discard(application_id)
+                if not stopping:
+                    logger.info("Running the task for %s again: it was called while the last run was finishing", application_id)
+                    try:
+                        self.start(application_id)
+                    except Exception:  # never let the follow-up hide how this run ended
+                        logger.exception("Could not run the task for %s again", application_id)
 
 
 class TaskRequest(BaseModel):
@@ -164,7 +184,7 @@ def build_app(settings: Settings, runner: Runner) -> FastAPI:
         async def start_task(body: TaskRequest, x_api_key: str | None = Header(default=None, alias="X-API-Key")):
             if x_api_key is None or not secrets.compare_digest(x_api_key.encode(), expected):
                 raise HTTPException(status_code=401, detail="invalid or missing API key")
-            outcome = tasks.start(body.application_id)
+            outcome = tasks.start(body.application_id, operator=True)
             if outcome == "duplicate":
                 raise HTTPException(status_code=409, detail="a task for this application is already running")
             if outcome == "busy":

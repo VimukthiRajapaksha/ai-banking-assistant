@@ -4,7 +4,7 @@ description: The Document and Credit agents are two separate services, started b
 status: accepted
 date: 2026-12-15
 audience: [developers, agents]
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-18
 ---
 
 # 0021: The lending agents start from a gateway interceptor and the code sets the application id
@@ -53,7 +53,12 @@ save starts the Credit agent.
 - **The real outcome is the loan system's status,** read by code after the run, not the model's report.
 - **The agent holds three MCP scopes** and nothing else. Its token is its own: client credentials, no
   token exchange, no acting for a customer.
-- **A run has limits:** one task per application, a concurrency cap, a tool-call cap and a time limit.
+- **A run has limits:** one task per application, a concurrency cap, a tool-call cap and a time limit. The Document agent
+  remembers a call that arrives while the application's task is still running, however many arrive, and runs once more
+  when the task ends (fixed 18 Dec; the loss was measured on 16 Dec): the loan system changes status before the task has
+  finished, so a person who re-uploads quickly would otherwise be ignored. The extra run reads the real status first and
+  stops if it is not `SUBMITTED`. The Credit agent keeps dropping such a call, on purpose: its own assessment sets
+  `ANALYSIS`, which the gateway sends back to it, and remembering that would make every run trigger itself.
 - **The default MCP client** in Pydantic AI (`MCPToolset`, through the `fastmcp` client) is used, not a
   hand-written one. It uses its own HTTP library, `httpx2`, so the token supplier is an `httpx2.Auth`.
 

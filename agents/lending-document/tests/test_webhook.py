@@ -92,7 +92,7 @@ def test_the_route_answers_an_empty_200_for_anything(settings, content, headers)
     assert (response.status_code, response.content) == (200, b"") and running == 0
 
 
-def test_a_valid_event_starts_exactly_one_task_and_a_repeat_is_ignored(settings):
+def test_a_valid_event_starts_one_task_and_a_repeat_during_it_runs_once_more_after_it(settings):
     async def go():
         started = []
         release = asyncio.Event()
@@ -114,7 +114,8 @@ def test_a_valid_event_starts_exactly_one_task_and_a_repeat_is_ignored(settings)
 
     first, second, started, running_during, running_after = asyncio.run(go())
     assert first.status_code == second.status_code == 200 and first.content == second.content == b""
-    assert started == [APP] and running_during == 1 and running_after == 0
+    # the repeat arrived while the first run was going: one more run follows it, not two, and not none
+    assert started == [APP, APP] and running_during == 1 and running_after == 0
 
 
 def test_the_cap_drops_extra_triggers_with_a_warning(settings, caplog):
@@ -225,3 +226,99 @@ def test_a_cancelled_task_is_logged(settings, caplog):
     with caplog.at_level("WARNING"):
         asyncio.run(go())
     assert "was cancelled" in caplog.text
+
+
+def _tasks(runner, **kwargs):
+    from ai_lending_document_agent import server as server_module
+
+    return server_module.RunningTasks(runner, max_concurrent=3, **kwargs)
+
+
+def test_calls_during_a_run_are_remembered_and_cost_one_more_run(settings, caplog):
+    import logging
+
+    async def go():
+        runs, release = [], asyncio.Event()
+
+        async def runner(application_id: str) -> TaskResult:
+            runs.append(application_id)
+            if len(runs) == 1:
+                await release.wait()
+            return TaskResult(application_id, "COMPLETE", "", None)
+
+        tasks = _tasks(runner)
+        assert tasks.start(APP) == "started"
+        await asyncio.sleep(0.01)
+        assert [tasks.start(APP), tasks.start(APP), tasks.start(APP)] == ["duplicate"] * 3
+        release.set()
+        await asyncio.sleep(0.1)
+        return runs, len(tasks), tasks._again
+
+    with caplog.at_level(logging.INFO):
+        runs, running, again = asyncio.run(go())
+    assert runs == [APP, APP] and running == 0 and again == set()
+    assert "again" in caplog.text
+
+
+def test_an_operators_call_during_a_run_is_refused_and_not_remembered(settings):
+    async def go():
+        runs, release = [], asyncio.Event()
+
+        async def runner(application_id: str) -> TaskResult:
+            runs.append(application_id)
+            await release.wait()
+            return TaskResult(application_id, "COMPLETE", "", None)
+
+        tasks = _tasks(runner)
+        tasks.start(APP)
+        await asyncio.sleep(0.01)
+        assert tasks.start(APP, operator=True) == "duplicate"
+        release.set()
+        await asyncio.sleep(0.1)
+        return runs
+
+    assert asyncio.run(go()) == [APP]
+
+
+def test_a_remembered_call_is_dropped_when_the_agent_is_stopping(settings):
+    async def go():
+        runs = []
+
+        async def runner(application_id: str) -> TaskResult:
+            runs.append(application_id)
+            await asyncio.sleep(10)
+            return TaskResult(application_id, "COMPLETE", "", None)
+
+        tasks = _tasks(runner)
+        tasks.start(APP)
+        await asyncio.sleep(0.01)
+        tasks.start(APP)
+        task = tasks._running[APP]
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        await asyncio.sleep(0.05)
+        return runs, len(tasks)
+
+    assert asyncio.run(go()) == ([APP], 0)
+
+
+def test_a_failed_run_still_runs_again_for_a_call_made_during_it(settings):
+    async def go():
+        runs, release = [], asyncio.Event()
+
+        async def runner(application_id: str) -> TaskResult:
+            runs.append(application_id)
+            if len(runs) == 1:
+                await release.wait()
+                raise RuntimeError("the model was unreachable")
+            return TaskResult(application_id, "COMPLETE", "", None)
+
+        tasks = _tasks(runner)
+        tasks.start(APP)
+        await asyncio.sleep(0.01)
+        tasks.start(APP)
+        release.set()
+        await asyncio.sleep(0.1)
+        return runs
+
+    assert asyncio.run(go()) == [APP, APP]

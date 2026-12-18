@@ -2,7 +2,7 @@
 title: Known issues
 description: Current limitations of the assistant, what each one blocks, and its workaround or status.
 audience: [developers, operators, agents]
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-18
 ---
 
 # Known issues
@@ -205,15 +205,19 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   send-back within the hour does nothing.
 - **Status:** accepted for the demo.
 
-## A trigger that arrives while an agent is still finishing is dropped
+## A call that arrives while an agent is still finishing
 
 - **What:** each agent runs one task per application. A gateway call for an application whose task is still running
-  (its last seconds, after the loan system has already changed status) is ignored as a duplicate, and nothing runs it
-  again afterwards.
-- **Effect:** an owner who re-uploads a missing paper within roughly half a minute of seeing "Action needed" can leave
-  the application at "Submitted" with no new Document run (measured on the cloud on 16 Dec: an instant re-upload was
-  lost, one after a 45 second pause worked). Recovery is the operator route, `POST /tasks` on the Document agent.
-- **Status:** open. The fix is to remember a trigger that arrives during a run and run once more when it ends.
+  (its last seconds, after the loan system has already changed status) used to be ignored as a duplicate. On 16 Dec an
+  instant re-upload of a missing paper was lost this way (one after a 45 second pause worked).
+- **Document agent, fixed in code (18 Dec):** it now remembers such a call and runs once more when the task ends,
+  reading the real status first. An operator's `POST /tasks` during a run is still refused (409). **Not yet
+  deployed:** until the agent is rebuilt, the old behaviour applies and `POST /tasks` is the recovery.
+- **Credit agent, still open on purpose:** it drops such a call, because its own assessment sets `ANALYSIS` and the
+  gateway sends that back to it. A send-back within seconds of a recommendation could be lost the same way; the recovery
+  is `POST /tasks`. Telling the agent's own write from an officer's send-back needs the caller in the call, which the
+  gateway's interceptor does not send.
+- **Status:** Document agent fixed, awaiting deployment; Credit agent accepted for the demo.
 
 ## The lending sign-in page cannot follow the app's colour scheme
 
