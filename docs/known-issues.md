@@ -219,6 +219,15 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
   gateway's interceptor does not send.
 - **Status:** Document agent fixed; Credit agent accepted for the demo.
 
+## A paper that carries a prompt-injection phrase stalls the application
+
+- **What:** the Document agent's LLM proxy refuses a call whose payload contains "ignore previous instructions" or
+  "reveal your system prompt" (a guardrail, see [Add guardrails and monitors](how-to/add-guardrails-and-monitors.md)).
+  The run ends with an error and nothing moves the application on.
+- **Effect:** the application stays at "Submitted". The owner is told it is taking longer after five minutes. The
+  officer sees it under "In progress" for good. Nothing sends it to a person.
+- **Status:** accepted for the demo. A fix would record the refusal and set the application to "Manual work".
+
 ## The lending sign-in page cannot follow the app's colour scheme
 
 - **What:** the lending web app's sign-in page has the bank's look (its own theme and layout in the lending identity
