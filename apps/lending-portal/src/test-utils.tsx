@@ -12,7 +12,7 @@ export const OWN = ['create', 'read', 'add-papers', 'accept'].map((a) => `apex:b
 export const STAFF = ['apex:bank:loans:staff:read', 'apex:bank:loans:staff:edit', 'apex:bank:loans:decide', 'apex:bank:business:read'];
 
 export const sessionOf = (scopes: string[], over: Partial<Session> = {}): Session => ({
-  ready: true, signedIn: true, area: areaOf(scopes), scopes, sub: 'u1', businessId: 'biz-greenleaf', name: 'Sam', fullName: 'Sam Rivera', email: 'sam.rivera@example.test',
+  ready: true, signedIn: true, area: areaOf(scopes), scopes, sub: 'u1', businessId: 'biz-greenleaf', name: 'Alex', fullName: 'Alex Morgan', email: 'alex.morgan@example.test',
   getToken: async () => 'tok', signOut: vi.fn(), ...over,
 });
 

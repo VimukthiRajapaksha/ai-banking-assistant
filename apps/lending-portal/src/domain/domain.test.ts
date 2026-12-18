@@ -20,8 +20,8 @@ describe('which area', () => {
     expect(areaOf(['apex:bank:loans:staff:edit'])).toBe('none');
   });
   it('reads scopes and claims from an access token, and nothing from a bad one', () => {
-    const t = jwt({ scope: 'openid apex:bank:loans:own:read', sub: 'u1', business_id: 'biz-greenleaf', given_name: 'Sam' });
-    expect(claimsOf(t)).toEqual({ scopes: ['openid', 'apex:bank:loans:own:read'], sub: 'u1', businessId: 'biz-greenleaf', name: 'Sam' });
+    const t = jwt({ scope: 'openid apex:bank:loans:own:read', sub: 'u1', business_id: 'biz-greenleaf', given_name: 'Alex' });
+    expect(claimsOf(t)).toEqual({ scopes: ['openid', 'apex:bank:loans:own:read'], sub: 'u1', businessId: 'biz-greenleaf', name: 'Alex' });
     expect(claimsOf(jwt({ scp: ['a', 'b'], scope: 'c' })).scopes).toEqual(['c', 'a', 'b']);
     expect(claimsOf('not a token')).toEqual({ scopes: [] });
     expect(claimsOf('')).toEqual({ scopes: [] });

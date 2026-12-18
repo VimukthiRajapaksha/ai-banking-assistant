@@ -199,7 +199,7 @@ describe('The officer\'s landing page', () => {
   it('shows tiles, a warning on a wait over a day, and no AI note under the table', async () => {
     const rows = [row({ id: 'app-old', statusSince: hours(51) }), row({ id: 'app-new', statusSince: hours(1) }), row({ id: 'app-h', status: 'MANUAL_WORK', suggestion: null })];
     renderAt(<Queue />, { client: fakeClient({ listAll: vi.fn(async () => rows) }), session });
-    expect(await screen.findByRole('heading', { name: 'Welcome back, Sam' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Alex' })).toBeInTheDocument();
     const tile = (label: string) => screen.getAllByText(label).find((e) => e.tagName === 'SPAN')!.parentElement!;
     expect(tile('Ready for decision')).toHaveTextContent('2');
     expect(tile('Ready for decision')).toHaveTextContent('1 waiting over a day');
@@ -212,7 +212,7 @@ describe('The officer\'s landing page', () => {
 
   it('shows a dash for the oldest wait when nothing is ready', async () => {
     renderAt(<Queue />, { client: fakeClient({ listAll: vi.fn(async () => [row({ id: 'app-h', status: 'MANUAL_WORK', suggestion: null })]) }), session });
-    await screen.findByRole('heading', { name: 'Welcome back, Sam' });
+    await screen.findByRole('heading', { name: 'Welcome back, Alex' });
     const tile = screen.getAllByText('Oldest waiting').find((e) => e.tagName === 'SPAN')!.parentElement!;
     expect(tile).toHaveTextContent('—');
   });

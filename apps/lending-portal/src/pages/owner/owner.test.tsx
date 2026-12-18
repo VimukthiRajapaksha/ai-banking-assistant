@@ -211,7 +211,7 @@ describe('The owner\'s landing page', () => {
   it('greets by name, counts what is open, and puts what needs the owner first', async () => {
     const rows = [summary('app-offer', 'APPROVED', 24), summary('app-fix', 'WAITING_FOR_OWNER', 2), summary('app-wait', 'IN_REVIEW'), summary('app-done', 'ACCEPTED'), summary('app-no', 'DECLINED')];
     renderAt(<MyApplications />, { client: fakeClient({ listOwn: vi.fn(async () => rows) }) });
-    expect(await screen.findByRole('heading', { name: 'Welcome back, Sam' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Alex' })).toBeInTheDocument();
     const attention = screen.getByRole('region', { name: 'Needs your attention' });
     const lines = within(attention).getAllByRole('link');
     expect(lines.map((l) => l.getAttribute('aria-label'))).toEqual(['View offer for app-offer', 'Upload papers for app-fix']);

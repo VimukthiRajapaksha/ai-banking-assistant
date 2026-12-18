@@ -40,5 +40,5 @@ Neither holds a decide or system scope. The MCP proxy checks each tool's scope; 
 
 ## Demo people
 
-Owners for each seeded business (`sam.rivera` for GreenLeaf, `jordan.lee` for Northside, `riley.chen` for Harbour)
-and one officer (`casey.nguyen`). The password is `APEX_LENDING_USER_PASSWORD` in the git-ignored env file.
+Owners for each seeded business (`alex.morgan.biz` for GreenLeaf, `priya.nair` for Northside, `marcus.webb` for Harbour)
+and one officer (`naomi.whitfield`). The password is `APEX_LENDING_USER_PASSWORD` in the git-ignored env file.

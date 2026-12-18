@@ -10,10 +10,10 @@ const OWN = ['create', 'read', 'add-papers', 'accept'].map((a) => `apex:bank:loa
 const STAFF = ['apex:bank:loans:staff:read', 'apex:bank:loans:staff:edit', 'apex:bank:loans:decide', 'apex:bank:business:read'];
 
 export const PERSONAS = [
-  { id: 'greenleaf', label: 'Sam Rivera, owner of GreenLeaf Packaging (an approval)', sub: 'dev-owner-greenleaf', business: 'biz-greenleaf', name: 'Sam', full: 'Sam Rivera', email: 'sam.rivera@example.test', scopes: OWN },
-  { id: 'northside', label: 'Jordan Lee, owner of Northside Print (a decline)', sub: 'dev-owner-northside', business: 'biz-northside', name: 'Jordan', full: 'Jordan Lee', email: 'jordan.lee@example.test', scopes: OWN },
-  { id: 'harbour', label: 'Riley Chen, owner of Harbour Foods (a watch-list case)', sub: 'dev-owner-harbour', business: 'biz-harbour', name: 'Riley', full: 'Riley Chen', email: 'riley.chen@example.test', scopes: OWN },
-  { id: 'officer', label: 'Casey Nguyen, credit officer', sub: 'dev-officer', business: undefined, name: 'Casey', full: 'Casey Nguyen', email: 'casey.nguyen@example.test', scopes: STAFF },
+  { id: 'greenleaf', label: 'Alex Morgan, owner of GreenLeaf Packaging (an approval)', sub: 'dev-owner-greenleaf', business: 'biz-greenleaf', name: 'Alex', full: 'Alex Morgan', email: 'alex.morgan@example.test', scopes: OWN },
+  { id: 'northside', label: 'Priya Nair, owner of Northside Print (a decline)', sub: 'dev-owner-northside', business: 'biz-northside', name: 'Priya', full: 'Priya Nair', email: 'priya.nair@example.test', scopes: OWN },
+  { id: 'harbour', label: 'Marcus Webb, owner of Harbour Foods (a watch-list case)', sub: 'dev-owner-harbour', business: 'biz-harbour', name: 'Marcus', full: 'Marcus Webb', email: 'marcus.webb@example.test', scopes: OWN },
+  { id: 'officer', label: 'Naomi Whitfield, credit officer', sub: 'dev-officer', business: undefined, name: 'Naomi', full: 'Naomi Whitfield', email: 'naomi.whitfield@example.test', scopes: STAFF },
 ] as const;
 
 const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');

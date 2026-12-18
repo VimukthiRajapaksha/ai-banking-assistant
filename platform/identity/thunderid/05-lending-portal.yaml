@@ -146,57 +146,59 @@ schema:
 # GreenLeaf Packaging Ltd (an approval)
 resource_type: user
 projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
-id: "bb2d4289-6fc3-5399-a853-37c01616e9f9"
+id: "0b882bff-5aee-580c-8fd3-a93cca8be3f1"
 type: apex-lending-user
 ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
 attributes:
-  username: "sam.rivera"
-  password: "{{.APEX_LENDING_USER_PASSWORD}}"
-  email: "sam@greenleaf.example"
-  given_name: "Sam"
-  family_name: "Rivera"
+  username: "alex.morgan.biz"
+  # The same person as the retail customer Alex Morgan (`alex.morgan`; a username is unique across the whole identity
+  # server, so this one carries a suffix), with the retail password so the one password signs in to both apps.
+  password: "{{.APEX_USER_PASSWORD}}"
+  email: "alex.morgan@greenleaf.example"
+  given_name: "Alex"
+  family_name: "Morgan"
   business_id: "biz-greenleaf"
 ---
 # Northside Print Co (a decline)
 resource_type: user
 projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
-id: "8f2e0e22-4cdb-5753-a14a-a8a5fa4662a5"
+id: "9363be3c-50b9-5423-878c-4e1e868bf2f7"
 type: apex-lending-user
 ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
 attributes:
-  username: "jordan.lee"
+  username: "priya.nair"
   password: "{{.APEX_LENDING_USER_PASSWORD}}"
-  email: "jordan@northside.example"
-  given_name: "Jordan"
-  family_name: "Lee"
+  email: "priya.nair@northside.example"
+  given_name: "Priya"
+  family_name: "Nair"
   business_id: "biz-northside"
 ---
 # Harbour Foods (a watch-list case)
 resource_type: user
 projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
-id: "7db59273-212a-5354-9b2e-2188d4441e15"
+id: "d0e240de-1f94-5bfc-be5f-f4ef08612fdb"
 type: apex-lending-user
 ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
 attributes:
-  username: "riley.chen"
+  username: "marcus.webb"
   password: "{{.APEX_LENDING_USER_PASSWORD}}"
-  email: "riley@harbour.example"
-  given_name: "Riley"
-  family_name: "Chen"
+  email: "marcus.webb@harbour.example"
+  given_name: "Marcus"
+  family_name: "Webb"
   business_id: "biz-harbour"
 ---
 # credit officer
 resource_type: user
 projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
-id: "f775ce34-5e71-5b1c-a9bb-eed49e28645c"
+id: "204fdc2e-cf7d-5e65-bf55-952c597de927"
 type: apex-lending-user
 ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
 attributes:
-  username: "casey.nguyen"
+  username: "naomi.whitfield"
   password: "{{.APEX_LENDING_USER_PASSWORD}}"
-  email: "casey@apexbank.example"
-  given_name: "Casey"
-  family_name: "Nguyen"
+  email: "naomi.whitfield@apexbank.example"
+  given_name: "Naomi"
+  family_name: "Whitfield"
 ---
 resource_type: group
 projectId: "{{.APEX_LENDING_IAM_PROJECT_ID}}"
@@ -205,11 +207,11 @@ name: Apex Lending Business Owners
 description: People who apply for a loan for their own business
 ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
 members:
-  - id: "bb2d4289-6fc3-5399-a853-37c01616e9f9"
+  - id: "0b882bff-5aee-580c-8fd3-a93cca8be3f1"
     type: user
-  - id: "8f2e0e22-4cdb-5753-a14a-a8a5fa4662a5"
+  - id: "9363be3c-50b9-5423-878c-4e1e868bf2f7"
     type: user
-  - id: "7db59273-212a-5354-9b2e-2188d4441e15"
+  - id: "d0e240de-1f94-5bfc-be5f-f4ef08612fdb"
     type: user
 ---
 resource_type: group
@@ -219,7 +221,7 @@ name: Apex Lending Credit Officers
 description: People who review and decide loan applications
 ouId: "adecaaf8-7320-4fb1-9a58-b2ca85646c5d"
 members:
-  - id: "f775ce34-5e71-5b1c-a9bb-eed49e28645c"
+  - id: "204fdc2e-cf7d-5e65-bf55-952c597de927"
     type: user
 ---
 resource_type: role

@@ -25,7 +25,7 @@ function app(scopes: string[], path = '/') {
 describe('the area follows the token', () => {
   it('shows an owner their own pages, and sends them home from an officer URL', async () => {
     app(OWN, '/review/app-1');
-    expect(await screen.findByRole('heading', { name: 'Welcome back, Sam' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back, Alex' })).toBeInTheDocument();
     expect(screen.getByText('Business loans')).toBeInTheDocument();
     expect(screen.getAllByText('Apply for a loan').length).toBeGreaterThan(0);
   });
@@ -45,8 +45,8 @@ describe('the area follows the token', () => {
     render(<OxygenUIThemeProvider theme={theme}><SessionContext.Provider value={session}><TestClientProvider value={fakeClient({ listOwn: vi.fn(async () => []) })}><Routed /></TestClientProvider></SessionContext.Provider></OxygenUIThemeProvider>);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Account menu' }));
-    expect(screen.getByText('Sam Rivera')).toBeInTheDocument();
-    expect(screen.getByText('sam.rivera@example.test')).toBeInTheDocument();
+    expect(screen.getByText('Alex Morgan')).toBeInTheDocument();
+    expect(screen.getByText('alex.morgan@example.test')).toBeInTheDocument();
     expect(screen.getByText('Business owner')).toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     expect(session.signOut).toHaveBeenCalled();
