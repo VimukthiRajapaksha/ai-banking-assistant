@@ -237,3 +237,13 @@ describe('The owner\'s landing page', () => {
     expect(await screen.findByRole('link', { name: 'app-11' })).toBeInTheDocument();
   });
 });
+
+describe('What to fix', () => {
+  it('says "Received" once for a paper that is fine, and what to do only for one that is not', async () => {
+    page(ownerApp({ status: 'WAITING_FOR_OWNER', toFix: [{ paper: 'annual_accounts', status: 'PRESENT' }, { paper: 'bank_statements', status: 'MISSING' }] }));
+    const region = await screen.findByRole('region', { name: 'What to fix' });
+    expect(within(region).getAllByText('Received')).toHaveLength(1);
+    expect(within(region).getByText('Missing')).toBeInTheDocument();
+    expect(within(region).getByText('Please upload this paper as a PDF.')).toBeInTheDocument();
+  });
+});

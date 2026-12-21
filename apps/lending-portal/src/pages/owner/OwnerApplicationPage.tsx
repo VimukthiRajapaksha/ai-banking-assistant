@@ -58,7 +58,8 @@ function ActionNeeded({ app, onDone }: { app: OwnerApplication; onDone: () => vo
           <Stack component="li" key={p.paper} direction="row" spacing={2} alignItems="baseline">
             <Typography sx={{ minWidth: 180, fontWeight: 600 }}>{paperLabel(p.paper)}</Typography>
             <ChipLabel color={p.status === 'PRESENT' ? 'success' : 'warning'}>{p.status === 'PRESENT' ? 'Received' : p.status === 'UNREADABLE' ? 'Could not read' : 'Missing'}</ChipLabel>
-            <Typography variant="body2" color="text.secondary">{paperAction(p.status)}</Typography>
+            {/* The chip already says "Received"; the line underneath is for what the owner has to do. */}
+            {p.status === 'PRESENT' ? null : <Typography variant="body2" color="text.secondary">{paperAction(p.status)}</Typography>}
           </Stack>
         ))}
       </Stack>
