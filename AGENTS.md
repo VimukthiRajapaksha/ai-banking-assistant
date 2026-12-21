@@ -27,6 +27,7 @@ consent, and a passkey that approves each payment. Start with
 | `backends/bank-backend/` | Bank backend API | JavaScript, Express |
 | `platform/identity/thunderid/` | Identity bundle (YAML, imported into ThunderID) | YAML |
 | `platform/consent/asgardeo/` | Consent model seed scripts | Bash |
+| `samples/sme-lending/` | Sample papers for the SME lending demo, and the script that makes them | Python (reportlab) |
 | `docs/` | Documentation ([map](docs/index.md)) | Markdown |
 
 ## Commands
