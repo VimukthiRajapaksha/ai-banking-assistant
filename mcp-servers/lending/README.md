@@ -4,6 +4,8 @@ The only way the Document agent and the Credit agent reach the loan system. It
 is a separate server from the retail one (`../banking`): the caller is a
 background agent, there is no customer present, and nothing here moves money.
 
+To see it work end to end, follow [Try the SME lending demo](../../docs/sme-lending/try-it.md).
+
 See [ADR 0020](../../docs/decisions/0020-lending-mcp-server.md) and
 [docs/sme-lending/](../../docs/sme-lending/).
 

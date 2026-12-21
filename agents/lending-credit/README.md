@@ -9,6 +9,8 @@ the server's own, calculated and stored beside the agent's words. The Document a
 see [ADR 0021](../../docs/decisions/0021-lending-agents-and-their-trigger.md) and
 [ADR 0022](../../docs/decisions/0022-credit-agent.md).
 
+To see it work end to end, follow [Try the SME lending demo](../../docs/sme-lending/try-it.md).
+
 **Twin of `agents/lending-document/`.** `server.py`, `identity.py`, `__init__.py` and `settings.py`
 are copies apart from the package name, defaults and the run limits (`max_tokens`,
 `max_runs_per_application`, the limiter in `server.py`). A fix in one is applied to the other.

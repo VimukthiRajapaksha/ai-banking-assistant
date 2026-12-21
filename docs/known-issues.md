@@ -141,15 +141,6 @@ failures you can resolve yourself are in [Troubleshoot](how-to/troubleshoot.md).
 - **Status:** accepted for now. A rare sweep that finds stuck applications would be the fix. See
   [ADR 0021](decisions/0021-lending-agents-and-their-trigger.md).
 
-## An owner's re-upload has no way to restart the Document agent
-
-- **What:** the loan API changes a status only when the caller sends it, and that needs
-  `apex:bank:loans:update`, a scope that lets a caller set nearly any status.
-- **Effect:** after `WAITING_FOR_OWNER`, nothing moves the application back to `SUBMITTED`, so the Document agent
-  does not start again. The scope cannot go to a customer token.
-- **Status:** open. To be solved when the lending web app is designed, for example by a small service with its own
-  narrow client that only adds papers and sets `SUBMITTED`.
-
 ## Text from outside reaches the Credit agent's model
 
 - **What:** the Credit agent never reads a paper, but its tools return text that came from

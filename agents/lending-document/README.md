@@ -6,6 +6,8 @@ the loan system only through the [lending MCP server](../../mcp-servers/lending/
 never decides anything. The Credit agent is a separate agent; see
 [ADR 0021](../../docs/decisions/0021-lending-agents-and-their-trigger.md).
 
+To see it work end to end, follow [Try the SME lending demo](../../docs/sme-lending/try-it.md).
+
 ## How it starts
 
 The API gateway's `interceptor-service` policy is attached to the loan API's `POST /applications`

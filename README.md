@@ -38,6 +38,10 @@ flowchart LR
 | [`backends/bank-backend/`](backends/bank-backend/) | Bank backend API | Node.js, Express |
 | [`platform/identity/thunderid/`](platform/identity/thunderid/) | Identity bundle: apps, agent, roles, scopes, sign-in flows | ThunderID |
 | [`platform/consent/asgardeo/`](platform/consent/asgardeo/) | Consent model seed: elements and purposes | Asgardeo Consent Management |
+| [`apps/lending-portal/`](apps/lending-portal/) | Lending web app: business owners apply, credit officers decide | React, Vite |
+| [`agents/lending-document/`](agents/lending-document/), [`agents/lending-credit/`](agents/lending-credit/) | Document agent and Credit agent for the SME lending demo | Python, Pydantic AI |
+| [`mcp-servers/lending/`](mcp-servers/lending/) | Lending MCP server: the two agents' tools | Python, MCP SDK |
+| [`samples/sme-lending/`](samples/sme-lending/) | Sample papers for the lending demo | Python, reportlab |
 
 Each component builds on its own: it has a `Dockerfile`, a `.env.example` and a
 README. A component that serves an interface keeps its spec beside its code:
@@ -113,6 +117,38 @@ The gateways and the MCP proxy sit between these hops and check tokens and
 scopes. For the details, see [How a question flows](docs/explanation/request-flow.md)
 and [Payment step-up](docs/explanation/payment-step-up.md).
 
+## SME lending demo
+
+A second demo in the same repository. A small business applies for a loan online. Two AI agents check the papers and
+analyse the loan in the background. A credit officer reviews their work and makes the decision. The agents never decide.
+
+```mermaid
+flowchart LR
+  owner([SME owner]) --> web[Lending web app]
+  officer([Credit officer]) --> web
+  web --> loan[Loan API<br/>gateway and backend]
+  loan -. "gateway starts" .-> doc[Document agent]
+  loan -. "gateway starts" .-> cred[Credit agent]
+  doc & cred -- MCP tools --> mcp[Lending MCP server]
+  mcp --> loan
+```
+
+To try it, you need a deployed stack and its demo password (see
+[Try the SME lending demo](docs/sme-lending/try-it.md)). Then:
+
+1. Open the lending web app and sign in as Alex Morgan (`alex.morgan.biz`), the owner of GreenLeaf Packaging.
+2. Choose **Apply for a business loan**: amount `250000`, term `5` years, purpose `Equipment`, and the three PDFs in
+   [`samples/sme-lending/01-approve-greenleaf/`](samples/sme-lending/01-approve-greenleaf/). Within about 45 seconds the
+   application is **Under review**.
+3. In a private window, sign in as Naomi Whitfield (`naomi.whitfield`), the credit officer, and open the application.
+   The Credit agent suggests **Approve**; the calculator shows a repayment of $5,129.13 and a cash cover of 1.18.
+4. Choose **Approve**.
+5. As Alex, open the offer and accept it.
+
+The walkthrough also covers a decline, a business held for screening, a missing paper, an unreadable scan, the file
+check and a hostile paper. For a 10 minute presenter script see the [demo script](docs/sme-lending/demo-script.md); for
+the architecture, use cases and user stories see the [SME lending docs](docs/sme-lending/index.md).
+
 ## Getting started
 
 - **Try it:** [Your first conversation](docs/tutorials/first-conversation.md)
@@ -129,6 +165,7 @@ The development deployment on WSO2 Cloud:
 |---|---|
 | Bank portal (chat with the assistant) | <https://web-apex-bank-por-development-wc-01a1cfad--372d46e6.gateway.dp.dev.cloud.wso2.com> |
 | Consent portal (review and withdraw consents) | <https://xhgdmq9g96-gw-p1.gateway.dp.dev.cloud.wso2.com/apex-consent-portal-web> |
+| Lending portal (SME loans; see above) | <https://web-apex-lending--development-wc-01a1cfad--823641b8.gateway.dp.dev.cloud.wso2.com> |
 
 These are development URLs. They change if the components are recreated; the
 current ones are on each component's endpoint in the WSO2 Cloud console. Sign

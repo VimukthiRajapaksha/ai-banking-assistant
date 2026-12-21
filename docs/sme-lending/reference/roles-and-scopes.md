@@ -2,7 +2,7 @@
 title: SME lending roles and scopes
 description: The two portal roles and the scopes each holds, the system scopes that stay with the lending MCP server, and what the agents hold.
 audience: [developers, agents]
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-21
 ---
 
 # SME lending roles and scopes
@@ -41,4 +41,6 @@ Neither holds a decide or system scope. The MCP proxy checks each tool's scope; 
 ## Demo people
 
 Owners for each seeded business (`alex.morgan.biz` for GreenLeaf, `priya.nair` for Northside, `marcus.webb` for Harbour)
-and one officer (`naomi.whitfield`). The password is `APEX_LENDING_USER_PASSWORD` in the git-ignored env file.
+and one officer (`naomi.whitfield`). All of them sign in with `APEX_LENDING_USER_PASSWORD` from the git-ignored identity env file,
+except `alex.morgan.biz`, who is the same person as the retail customer Alex Morgan and uses the retail password,
+`APEX_USER_PASSWORD`. The environment's owner chooses both when importing the identity bundle.

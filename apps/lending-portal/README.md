@@ -9,6 +9,8 @@ starts the agents, and the app sees the status change. Screens and what was left
 [Loan API](../../docs/sme-lending/reference/loan-api.md) and
 [ADR 0023](../../docs/decisions/0023-loan-api-ownership-and-roles.md).
 
+To see it work end to end, follow [Try the SME lending demo](../../docs/sme-lending/try-it.md).
+
 ## Run and check
 
 ```text
