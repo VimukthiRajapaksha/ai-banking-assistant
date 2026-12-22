@@ -2,7 +2,7 @@
 title: Try the SME lending demo
 description: Sign in to the lending web app and run the SME loan demo yourself, scenario by scenario, with sample papers and the results to expect.
 audience: [developers, operators]
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-22
 ---
 
 # Try the SME lending demo
@@ -12,7 +12,8 @@ loan. A credit officer reviews their work and makes the decision. The agents nev
 
 This page takes you through it with sample papers from [`samples/sme-lending/`](../../samples/sme-lending/README.md).
 Each scenario below ends with what you should see, so you can tell a working stack from a broken one.
-It takes about 15 minutes for the main scenario and 10 for the rest.
+It takes about 15 minutes for the main scenario and 10 for the rest. To see it first, watch the
+[demo videos](demo-videos.md).
 
 ## Before you start
 

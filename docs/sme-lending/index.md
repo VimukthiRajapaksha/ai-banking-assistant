@@ -2,7 +2,7 @@
 title: SME lending documentation
 description: Map of the SME loan demo documentation, in which AI agents prepare a small business loan and a credit officer decides.
 audience: [developers, agents]
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-22
 ---
 
 # SME lending documentation
@@ -16,6 +16,7 @@ decision. The bank's existing systems are not changed.
 | Page | Contents |
 |---|---|
 | [Try the SME lending demo](try-it.md) | Sign in and run seven scenarios with sample papers, and the results to expect |
+| [Demo videos](demo-videos.md) | Four short clips of the demo, who each is for and which scenario it matches |
 | [Demo script](demo-script.md) | A 10 minute talk track for presenting it |
 | [Sample papers](../../samples/sme-lending/README.md) | The PDFs, and the script that makes them |
 

@@ -145,6 +145,9 @@ To try it, you need a deployed stack and its demo password (see
 4. Choose **Approve**.
 5. As Alex, open the offer and accept it.
 
+To see it first, watch the [demo videos](docs/sme-lending/demo-videos.md): four short clips for the owner, the credit
+officer and the administrator.
+
 The walkthrough also covers a decline, a business held for screening, a missing paper, an unreadable scan, the file
 check and a hostile paper. For a 10 minute presenter script see the [demo script](docs/sme-lending/demo-script.md); for
 the architecture, use cases and user stories see the [SME lending docs](docs/sme-lending/index.md).
@@ -152,6 +155,8 @@ the architecture, use cases and user stories see the [SME lending docs](docs/sme
 ## Getting started
 
 - **Try it:** [Your first conversation](docs/tutorials/first-conversation.md)
+- **Watch it:** the retail assistant's [demo videos](https://drive.google.com/drive/folders/1GUv2nQ_AzSkkgumuUJwXvXFCKT6IfbQN?usp=sharing) (six short clips for customers and admins) and the SME
+  lending [demo videos](https://drive.google.com/drive/folders/1IV8sgBYYTF_TB5M53qeXXebwER4RfEV8?usp=sharing) (see the [clip guide](docs/sme-lending/demo-videos.md))
 - **Run it on your machine:** [Run locally](docs/how-to/run-locally.md)
 - **Deploy it:** [Deploy to WSO2 Cloud](docs/how-to/deploy-to-wso2-cloud.md)
 - **Understand it:** [Overview](docs/explanation/overview.md) and
