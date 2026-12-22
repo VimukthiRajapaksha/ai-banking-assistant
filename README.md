@@ -174,20 +174,32 @@ The development deployment on WSO2 Cloud:
 
 These are development URLs. They change if the components are recreated; the
 current ones are on each component's endpoint in the WSO2 Cloud console. Sign
-in with the demo customer below.
+in with the demo people below.
 
 ### Demo sign-in
 
-The identity bundle creates one demo customer, used for both portals:
+The identity bundle creates the demo people. Passwords are not fixed defaults: each deployment sets its own when
+you provision identity, so they never appear in the repository. See
+[Configure identity](docs/how-to/configure-identity.md).
 
-| Field | Value |
-|---|---|
-| Username | `alex.morgan` |
-| Email | `alex@apexbank.com` |
-| Password | The value of `APEX_USER_PASSWORD` in `platform/identity/thunderid/apex-thunderid.env`, set when you provision identity |
+**Retail assistant** (bank portal and consent portal):
 
-The password is not a fixed default: each deployment sets its own, so it
-never appears in the repository. See [Configure identity](docs/how-to/configure-identity.md).
+| Username | Name | Password |
+|---|---|---|
+| `alex.morgan` | Alex Morgan (`alex@apexbank.com`), the retail customer | `APEX_USER_PASSWORD` in `platform/identity/thunderid/apex-thunderid.env` |
+
+**SME lending demo** (lending portal):
+
+| Username | Name and role | Business | Password |
+|---|---|---|---|
+| `alex.morgan.biz` | Alex Morgan, business owner (the same person as the retail customer) | GreenLeaf Packaging | `APEX_USER_PASSWORD` |
+| `priya.nair` | Priya Nair, business owner | Northside Print Co | `APEX_LENDING_USER_PASSWORD` |
+| `marcus.webb` | Marcus Webb, business owner | Harbour Foods | `APEX_LENDING_USER_PASSWORD` |
+| `naomi.whitfield` | Naomi Whitfield, credit officer | | `APEX_LENDING_USER_PASSWORD` |
+
+Both variables are in `platform/identity/thunderid/apex-thunderid.env`, a git-ignored copy of
+`apex-thunderid.env.example`. Which owner suits which scenario, and what to expect, is in
+[Try the SME lending demo](docs/sme-lending/try-it.md).
 
 The full map of the documentation is in [docs/index.md](docs/index.md).
 Coding agents should start with [AGENTS.md](AGENTS.md).
