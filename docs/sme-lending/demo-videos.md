@@ -24,7 +24,7 @@ file, a credit officer decides, the owner accepts. The clips follow that story f
 
 | Clip | Seat | Length |
 |---|---|---|
-| 01 Apply and track | Business owner | 70 s |
+| 01 Apply and track | Business owner | 72 s |
 | 02 Review and decide | Credit officer | 55 s |
 | 03 Agents and traces | Administrator | 41 s |
 | 04 Fix a paper | Business owner | 69 s |
